@@ -66,4 +66,15 @@ public class ApiAuthorizationTests(ApiFactory factory) : IClassFixture<ApiFactor
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
+
+    // The landing page links to /scalar/v1, which reads /openapi/v1.json.
+    [Theory]
+    [InlineData("/scalar/v1", "<html")]
+    [InlineData("/openapi/v1.json", "/members")]
+    public async Task TheApiDocumentationLoads(string route, string expected)
+    {
+        var body = await factory.CreateClient().GetStringAsync(new Uri(route, UriKind.Relative), TestContext.Current.CancellationToken);
+
+        Assert.Contains(expected, body, StringComparison.OrdinalIgnoreCase);
+    }
 }
