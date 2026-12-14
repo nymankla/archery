@@ -336,4 +336,119 @@ public class CompetitionDetailViewModelTests
         Assert.Single(vm.Results);
         Assert.Equal("Cannot delete a published result.", vm.ErrorMessage);
     }
+
+    [Fact]
+    public async Task DeleteResult_ConfirmsThenDropsTheRow()
+    {
+        var (vm, api, _, dialogs) = Build(results: [R("Someone", 500)]);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
+
+        await vm.DeleteResultCommand.ExecuteAsync(vm.Results[0]);
+
+        Assert.Equal(["Delete result"], dialogs.Confirmations);
+        Assert.Contains(api.Calls, c => c.StartsWith("DeleteResult", StringComparison.Ordinal));
+        Assert.Empty(vm.Results);
+    }
+
+    [Fact]
+    public async Task DecliningTheConfirmation_DeletesNothing()
+    {
+        var (vm, api, _, dialogs) = Build([P("Someone", memberId: Guid.NewGuid())], [R("Someone", 500)]);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
+        dialogs.ConfirmResult = false;
+
+        await vm.RemoveParticipantCommand.ExecuteAsync(vm.Participants[0]);
+        await vm.DeleteResultCommand.ExecuteAsync(vm.Results[0]);
+
+        Assert.Equal(2, dialogs.Confirmations.Count);
+        Assert.Single(vm.Participants);
+        Assert.Single(vm.Results);
+        Assert.DoesNotContain(api.Calls, c => c.StartsWith("Remove", StringComparison.Ordinal)
+            || c.StartsWith("Delete", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task RowCommandsWithoutARow_DoNothing()
+    {
+        var (vm, _, nav, dialogs) = Build();
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
+
+        await vm.AddResultForCommand.ExecuteAsync(null);
+        await vm.EditResultCommand.ExecuteAsync(null);
+        await vm.RemoveParticipantCommand.ExecuteAsync(null);
+        await vm.DeleteResultCommand.ExecuteAsync(null);
+
+        Assert.Empty(nav.Routes);
+        Assert.Empty(dialogs.Confirmations);
+    }
+
+    [Fact]
+    public async Task NavigationCommands_PassTheCompetition()
+    {
+        var (vm, _, nav, _) = Build();
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
+
+        await vm.EditCommand.ExecuteAsync(null);
+        Assert.Equal(CompetitionId, nav.LastParameters?[Routes.CompetitionIdKey]);
+        await vm.RegisterParticipantCommand.ExecuteAsync(null);
+        Assert.Equal(CompetitionId, nav.LastParameters?[Routes.CompetitionIdKey]);
+        await vm.AddResultCommand.ExecuteAsync(null);
+        Assert.Equal(CompetitionId, nav.LastParameters?[Routes.CompetitionIdKey]);
+
+        Assert.Equal([Routes.CompetitionEdit, Routes.ParticipantRegister, Routes.ResultEdit], nav.Routes);
+    }
+
+    [Fact]
+    public async Task EditResult_PassesTheResult()
+    {
+        var (vm, _, nav, _) = Build(results: [R("Someone", 500)]);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
+
+        await vm.EditResultCommand.ExecuteAsync(vm.Results[0]);
+
+        Assert.Equal([Routes.ResultEdit], nav.Routes);
+        Assert.Equal(vm.Results[0].Id, nav.LastParameters?[Routes.ResultIdKey]);
+        Assert.Equal(CompetitionId, nav.LastParameters?[Routes.CompetitionIdKey]);
+    }
+
+    [Fact]
+    public async Task Search_IgnoresCaseAndPaddingInBothLists()
+    {
+        var (vm, _, _, _) = Build(
+            [P("Anna", memberId: Guid.NewGuid()), P("Bo", memberId: Guid.NewGuid())],
+            [R("Anna", 500), R("Bo", 400)]);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
+
+        vm.ResultSearch = " ANNA ";
+
+        Assert.StartsWith("Anna", Assert.Single(vm.Participants).ParticipantName, StringComparison.Ordinal);
+        Assert.StartsWith("Anna", Assert.Single(vm.Results).ParticipantName, StringComparison.Ordinal);
+        Assert.Equal("1 of 2 registered", vm.ParticipantSummary);
+        Assert.Equal("1 of 2 results", vm.ResultSummary);
+    }
+
+    [Fact]
+    public async Task Refresh_LoadsNewResultsAndStopsTheSpinner()
+    {
+        var (vm, api, _, _) = Build();
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
+        api.Results = [R("Late", 300)];
+
+        await vm.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Single(vm.Results);
+        Assert.False(vm.IsRefreshing);
+    }
+
+    [Fact]
+    public async Task ShowParticipantsTab_GoesBackFromResults()
+    {
+        var (vm, _, _, _) = Build();
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
+        vm.ShowResultsTabCommand.Execute(null);
+
+        vm.ShowParticipantsTabCommand.Execute(null);
+
+        Assert.True(vm.ShowParticipants);
+    }
 }

@@ -116,7 +116,11 @@ public class ExternalParticipantServiceTests
 
         Assert.Equal(1, result.Imported);
         Assert.Equal(0, result.Updated);
+        Assert.Empty(result.Errors);
         var saved = await db.ExternalParticipants.SingleAsync(ct);
+        Assert.NotEqual(Guid.Empty, saved.Id);
+        Assert.Equal("Bo", saved.FirstName);
+        Assert.Equal("Berg", saved.LastName);
         Assert.Equal("bo@example.se", saved.Email);
         Assert.Equal("070", saved.Phone);
         Assert.Equal("Lunds BK", saved.ClubAffiliation);
@@ -143,6 +147,37 @@ public class ExternalParticipantServiceTests
     }
 
     [Fact]
+    public async Task ImportAsync_BlankOptionalColumnsClearTheExistingGuest()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = TestDb.Create();
+        var svc = new ExternalParticipantService(db);
+        var existing = Guest();
+        existing.Phone = "070";
+        existing.ClubAffiliation = "Lunds BK";
+        await svc.CreateAsync(existing, ct);
+
+        await svc.ImportAsync(TestDb.Csv(Header + "Bo,Berg,bo@example.se,,\n"), ct);
+
+        var saved = await db.ExternalParticipants.SingleAsync(ct);
+        Assert.Null(saved.Phone);
+        Assert.Null(saved.ClubAffiliation);
+    }
+
+    [Fact]
+    public async Task ImportAsync_KeepsTheValidRowsAroundAnInvalidOne()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = TestDb.Create();
+
+        var result = await new ExternalParticipantService(db).ImportAsync(
+            TestDb.Csv(Header + "Bo,Berg,,,\n,Ek,,,\nCia,Dahl,,,\n"), ct);
+
+        Assert.Equal(2, result.Imported);
+        Assert.Equal("Row 3: FirstName is required.", Assert.Single(result.Errors));
+    }
+
+    [Fact]
     public async Task ImportAsync_RowsWithoutEmailAreAlwaysNew()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -158,6 +193,7 @@ public class ExternalParticipantServiceTests
     [Theory]
     [InlineData(",Berg,,,", "Row 2: FirstName is required.")]
     [InlineData("Bo,,,,", "Row 2: LastName is required.")]
+    [InlineData(",,bo@example.se,,", "Row 2: FirstName is required.")]
     public async Task ImportAsync_ReportsAnInvalidRow(string row, string expectedError)
     {
         var ct = TestContext.Current.CancellationToken;

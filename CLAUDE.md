@@ -13,7 +13,7 @@ dotnet test Archery.sln                                 # unit + integration; in
 dotnet test UnitTests                                   # fast, no containers
 dotnet test UnitTests --filter "FullyQualifiedName~CodeHealthTests"  # code-health gate alone
 dotnet test Tests --filter "FullyQualifiedName~WebTests"
-dotnet test Archery.sln --collect:"XPlat Code Coverage"  # coverage; one cobertura report per test project
+dotnet test UnitTests -p:Threshold=0                    # coverage table without the gate; report in TestResults/
 dotnet format Archery.sln --verify-no-changes           # lint; drop the flag to fix
 dotnet build Archery.Mobile -f net11.0-android -t:Run   # needs maui-android workload + JAVA_HOME=JDK 21
 aspire publish | aspire deploy
@@ -33,6 +33,9 @@ URLs. Culture defaults to `sv-SE` (`Locale` config key).
   or add to its `Baseline`. The `code-health` skill explains the metrics and ranks refactoring candidates.
 - Tests run on xunit's VSTest runner (`xunit.v3.mtp-off`), not Microsoft.Testing.Platform, which refuses
   VSTest on .NET 10+ SDKs. Keep `xunit.v3.mtp-off`, not `xunit.v3`, which pulls that platform back in.
+- Coverage gate: `dotnet test` on the three fast test projects fails when an assembly they own has under 90 % line
+  coverage (`Coverage.props`; generated code and migrations don't count, `--filter` runs aren't measured). Never lower
+  the threshold or exclude hand-written code: add tests.
 - Coverlet only measures assemblies loaded in the test process, so `aspire.Web`, `aspire.MigrationService`
   and `Archery.Mobile` report nothing, and integration tests don't count toward the API they start.
 - `UnitTests/ApiFactory.cs` hosts the real API in-process (test auth, in-memory EF) for endpoint tests;

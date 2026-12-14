@@ -6,10 +6,10 @@ using Microsoft.EntityFrameworkCore;
 namespace aspire.ApiService.Services;
 
 /// <summary>
-/// One run of a member import: adds or updates a member per row and collects the row errors. Nothing is saved; that is
-/// up to the caller. Members are loaded once instead of queried per row.
+/// One run of a member import. A row updates the member with the same email and birth date. Members are loaded once
+/// instead of queried per row.
 /// </summary>
-sealed class MemberImport
+sealed class MemberImport : SpreadsheetImport
 {
     readonly ArcheryDbContext _db;
 
@@ -20,18 +20,12 @@ sealed class MemberImport
     // Rows claim their personnummer as they are accepted, so a number repeated within the file is caught as well.
     readonly Dictionary<string, Guid> _personnummerOwners;
 
-    readonly List<string> _errors = [];
-    int _imported;
-    int _updated;
-
     MemberImport(ArcheryDbContext db, List<Member> membersWithEmail, Dictionary<string, Guid> personnummerOwners)
     {
         _db = db;
         _membersByKey = membersWithEmail.GroupBy(m => (m.Email, m.DateOfBirth)).ToDictionary(g => g.Key, g => g.ToList());
         _personnummerOwners = personnummerOwners;
     }
-
-    public ImportResult Result => new(_imported, _updated, _errors);
 
     public static async Task<MemberImport> StartAsync(ArcheryDbContext db, CancellationToken ct)
     {
@@ -45,12 +39,7 @@ sealed class MemberImport
         return new MemberImport(db, withEmail, personnummerOwners);
     }
 
-    /// <summary>Imports one row, or records why it was rejected. A rejected row changes nothing.</summary>
-    public void Add(Dictionary<string, string> row, int rowNumber)
-        => _errors.AddRange(TryAdd(row).Select(error => $"Row {rowNumber}: {error}"));
-
-    /// <summary>Returns the reasons the row was rejected, empty when it was accepted.</summary>
-    IReadOnlyList<string> TryAdd(Dictionary<string, string> row)
+    protected override IReadOnlyList<string> TryAdd(Dictionary<string, string> row)
     {
         var parsed = MemberImportRow.Parse(row);
         if (!parsed.IsSuccess)
@@ -71,7 +60,7 @@ sealed class MemberImport
         if (existing is null)
             AddNew(member);
         else
-            _updated++;
+            Updated++;
         return [];
     }
 
@@ -83,7 +72,7 @@ sealed class MemberImport
         _db.Members.Add(member);
         if (member.Email is not null)
             _membersByKey[(member.Email, member.DateOfBirth)] = [member];
-        _imported++;
+        Imported++;
     }
 
     /// <summary>Validates the number and reserves it for the member, releasing the one the member had before.</summary>
