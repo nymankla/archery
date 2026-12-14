@@ -27,6 +27,8 @@ URLs. Culture defaults to `sv-SE` (`Locale` config key).
 
 - Every code addition ships with tests in the same change; keep coverage high. Lint everything: `dotnet format`
   clean and no build warnings. `.claude/hooks/verify.sh` runs lint and the fast tests when a Claude turn ends.
+- `UnitTests/CodeHealth` fails the tests on methods over 30 lines or too complex. Split the code; never raise a limit
+  or add to its `Baseline`. The `code-health` skill explains the metrics and ranks refactoring candidates.
 - Tests run on xunit's VSTest runner (`xunit.v3.mtp-off`), not Microsoft.Testing.Platform, which refuses
   VSTest on .NET 10+ SDKs. Keep `xunit.v3.mtp-off`, not `xunit.v3`, which pulls that platform back in.
 - Coverlet only measures assemblies loaded in the test process, so `aspire.Web`, `aspire.MigrationService`

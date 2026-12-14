@@ -11,6 +11,7 @@
   <ItemGroup>
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
     <!-- Pinned to match what Aspire's health-checks package pulls in transitively through
          aspire.ApiService. Too low and NuGet reports a downgrade (NU1605, an error here); the
