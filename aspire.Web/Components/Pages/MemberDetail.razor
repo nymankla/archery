@@ -7,7 +7,15 @@
 
 @if (member == null)
 {
-    <p><em>Loading...</em></p>
+    @if (loadError is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        <LoadFailure What="the member" Error="loadError" OnRetry="LoadAsync" NotFoundText="This member doesn't exist. They may have been deleted." />
+        <a href="/members" class="btn btn-outline-secondary">Back</a>
+    }
 }
 else
 {
@@ -97,9 +105,14 @@ else
         </div>
     }
 
+    <LoadFailure What="the fees" Error="loadError" OnRetry="ReloadFees" />
+
     @if (fees == null)
     {
-        <p><em>Loading fees...</em></p>
+        @if (loadError is null)
+        {
+            <p><em>Loading fees...</em></p>
+        }
     }
     else if (fees.Length == 0)
     {
@@ -148,6 +161,7 @@ else
 
     ConfirmDialog confirm = default!;
     ApiError? pageError;
+    ApiError? loadError;
 
     Member? member;
     MembershipFee[]? fees;
@@ -164,15 +178,20 @@ else
 
     void OnSort(string column) => sort.Toggle(column);
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    async Task LoadAsync()
     {
-        member = await Api.GetMemberAsync(Id);
-        await ReloadFees();
+        (member, loadError) = await Api.GetMemberAsync(Id).TryAsync();
+        if (loadError is null)
+            await ReloadFees();
     }
 
     async Task ReloadFees()
     {
-        fees = await Api.GetFeesByMemberAsync(Id) ?? [];
+        (var loaded, loadError) = await Api.GetFeesByMemberAsync(Id).TryAsync();
+        if (loadError is null)
+            fees = loaded ?? [];
     }
 
     void ShowAddFeeForm()

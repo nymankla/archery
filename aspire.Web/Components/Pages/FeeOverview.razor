@@ -24,6 +24,8 @@
     <div class="alert alert-danger">@formError</div>
 }
 
+<LoadFailure What="the fees" Error="loadError" OnRetry="Reload" />
+
 @if (showBulkCreate)
 {
     var noFeeCount = BulkEligible.Count();
@@ -78,7 +80,10 @@
 
 @if (rows == null)
 {
-    <p><em>Loading...</em></p>
+    @if (loadError is null)
+    {
+        <p><em>Loading...</em></p>
+    }
 }
 else
 {
@@ -228,6 +233,7 @@ else
     bool showBulkCreate;
     bool busy;
     string? formError;
+    ApiError? loadError;
 
     decimal defaultAmount = 500;
     DateOnly defaultDueDate;
@@ -291,8 +297,11 @@ else
 
     async Task Reload()
     {
+        // Cleared first: another year's fees must not stay on screen under this year.
         rows = null;
-        rows = (await Api.GetFeeOverviewAsync(selectedYear))?.ToList() ?? [];
+        (var loaded, loadError) = await Api.GetFeeOverviewAsync(selectedYear).TryAsync();
+        if (loadError is null)
+            rows = loaded?.ToList() ?? [];
     }
 
     void ToggleBulkCreate() => showBulkCreate = !showBulkCreate;

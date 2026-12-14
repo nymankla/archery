@@ -37,6 +37,11 @@ public sealed class FakeApi : HttpMessageHandler
     public void Fails(string request, params string[] errors) =>
         _responses[request] = () => new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = JsonContent.Create(new { errors }) };
 
+    public void IsMissing(string url) => _responses[$"GET {url}"] = () => new HttpResponseMessage(HttpStatusCode.NotFound);
+
+    /// <summary>Fails the request the way a stopped server does: without any answer.</summary>
+    public void IsUnreachable(string url) => _responses[$"GET {url}"] = () => throw new HttpRequestException("Connection refused");
+
     /// <summary>Keeps the request waiting until the returned source completes.</summary>
     public TaskCompletionSource Hold(string request)
     {

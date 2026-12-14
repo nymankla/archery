@@ -18,6 +18,7 @@
 </div>
 
 <ErrorAlert @bind-Error="pageError" />
+<LoadFailure What="the members" Error="loadError" OnRetry="Reload" />
 
 @if (showImport)
 {
@@ -144,7 +145,10 @@
 
 @if (members == null)
 {
-    <p><em>Loading...</em></p>
+    @if (loadError is null)
+    {
+        <p><em>Loading...</em></p>
+    }
 }
 else if (members.Length == 0)
 {
@@ -213,6 +217,7 @@ else
     bool showImport;
     List<string> validationErrors = [];
     ApiError? pageError;
+    ApiError? loadError;
 
     string searchText = string.Empty;
     string statusFilter = string.Empty;
@@ -250,7 +255,9 @@ else
 
     async Task Reload()
     {
-        members = await Api.GetMembersAsync() ?? [];
+        (var loaded, loadError) = await Api.GetMembersAsync().TryAsync();
+        if (loadError is null)
+            members = loaded ?? [];
     }
 
     void ShowAddForm()

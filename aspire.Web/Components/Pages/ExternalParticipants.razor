@@ -13,6 +13,7 @@
 </div>
 
 <ErrorAlert @bind-Error="pageError" />
+<LoadFailure What="the external participants" Error="loadError" OnRetry="Reload" />
 
 @if (showImport)
 {
@@ -91,7 +92,10 @@
 
 @if (participants == null)
 {
-    <p><em>Loading...</em></p>
+    @if (loadError is null)
+    {
+        <p><em>Loading...</em></p>
+    }
 }
 else if (participants.Length == 0)
 {
@@ -141,6 +145,7 @@ else
 @code {
     ConfirmDialog confirm = default!;
     ApiError? pageError;
+    ApiError? loadError;
 
     ExternalParticipant[]? participants;
     ExternalParticipant? editing;
@@ -181,7 +186,9 @@ else
 
     async Task Reload()
     {
-        participants = await Api.GetExternalParticipantsAsync() ?? [];
+        (var loaded, loadError) = await Api.GetExternalParticipantsAsync().TryAsync();
+        if (loadError is null)
+            participants = loaded ?? [];
     }
 
     void ShowAddForm()

@@ -1,0 +1,44 @@
+@* Shown when a page couldn't load its data. Use as
+   <LoadFailure What="the members" Error="loadError" OnRetry="Reload" />; the page hides its own "Loading..." meanwhile. *@
+
+@if (Error is not null)
+{
+    <div class="alert alert-danger" role="alert">
+        @if (Error.StatusCode == 404 && NotFoundText is not null)
+        {
+            @NotFoundText
+        }
+        else
+        {
+            <span class="me-3">Could not load @What. @Error.Summary</span>
+            <button type="button" class="btn btn-sm btn-outline-danger" disabled="@retrying" @onclick="RetryAsync">Try again</button>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>What is missing, as it reads after "Could not load".</summary>
+    [Parameter, EditorRequired] public string What { get; set; } = string.Empty;
+
+    [Parameter] public ApiError? Error { get; set; }
+
+    /// <summary>Replaces the message when the record doesn't exist, where trying again is no use.</summary>
+    [Parameter] public string? NotFoundText { get; set; }
+
+    [Parameter, EditorRequired] public EventCallback OnRetry { get; set; }
+
+    bool retrying;
+
+    async Task RetryAsync()
+    {
+        retrying = true;
+        try
+        {
+            await OnRetry.InvokeAsync();
+        }
+        finally
+        {
+            retrying = false;
+        }
+    }
+}
