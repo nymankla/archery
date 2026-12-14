@@ -15,8 +15,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Aspire 13.6 targets EF Core 10; pin the provider to the EF Core 11 line until Aspire catches up.
-         Projects referencing this one get the 11 provider transitively. -->
+    <!-- Npgsql only asks for EF Core 11.0.0. Referencing EF Core here lifts every project that uses this
+         one to our central version; otherwise they mix two EF Core patch versions (MSB3277). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>

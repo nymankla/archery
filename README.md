@@ -234,4 +234,4 @@ Key settings (via `appsettings*.json`, user secrets, or environment variables):
 
 ## Tech stack
 
-.NET 11 · Aspire 13.6 · ASP.NET Core Minimal APIs · Blazor (interactive server) · .NET MAUI (Android) · CommunityToolkit.Mvvm · Duende.IdentityModel.OidcClient · Entity Framework Core + Npgsql (PostgreSQL) · Keycloak (OIDC / JWT) · OpenTelemetry · Scalar/OpenAPI · CsvHelper + ClosedXML · xUnit.
+.NET 11 · Aspire 17.0 · ASP.NET Core Minimal APIs · Blazor (interactive server) · .NET MAUI (Android) · CommunityToolkit.Mvvm · Duende.IdentityModel.OidcClient · Entity Framework Core + Npgsql (PostgreSQL) · Keycloak (OIDC / JWT) · OpenTelemetry · Scalar/OpenAPI · CsvHelper + ClosedXML · xUnit.

@@ -51,9 +51,11 @@ URLs. Culture defaults to `sv-SE` (`Locale` config key).
 - Expected domain failures return `400 {"errors":[...]}` via `Result<T>`; `Result<T>.NotFound` gives 404.
   Nothing returns 409.
 
-## .NET 11 RC workarounds (remove on .NET 11 GA / next Aspire)
+## Package pins to revisit on the next Aspire update
 
-Targets .NET 11 RC3 (SDK pinned in `global.json`); Aspire 13.6 is built against .NET 10.
+.NET 11 and Aspire 17.0. The Aspire CLI must match the packages' major version: the AppHost gets its
+dashboard and orchestrator from the CLI bundle (`aspire update --self`).
 
-- `Archery.Data` references `Npgsql.EntityFrameworkCore.PostgreSQL` directly, or Aspire resolves the
-  EF Core 10 provider. Keep it on the EF Core line. GA swap: edit the RC3 group in `Directory.Packages.props`.
+- `Archery.Data` references `Microsoft.EntityFrameworkCore.Relational` directly so every project gets the central
+  EF Core patch version; Npgsql only asks for 11.0.0.
+- `aspire.Web` and `aspire.ApiService` pin `Microsoft.Bcl.Cryptography` past a vulnerable version.

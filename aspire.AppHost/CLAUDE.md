@@ -1,6 +1,7 @@
 # aspire.AppHost
 
-Orchestration only, no business logic. Each resource uses `WithReference(...)` + `WaitFor(...)`.
+Orchestration only, no business logic. Projects are added by path with `AddDotnetProject`; `AddProject` and
+`Aspire.AppHost.Sdk` are obsolete, so there are no project references here. Each resource uses `WithReference(...)` + `WaitFor(...)`.
 `apiservice` has `.WithExternalHttpEndpoints()` because the Android app can't use service discovery.
 
 ## Keycloak

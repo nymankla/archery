@@ -52,13 +52,13 @@ if (builder.ExecutionContext.IsPublishMode)
 
 // Applies the EF Core migrations and exits. The API waits for it to complete successfully, so
 // the schema is current before any API instance starts and replicas never race to migrate.
-var migrations = builder.AddProject<Projects.aspire_MigrationService>("migrations")
+var migrations = builder.AddDotnetProject("migrations", "../aspire.MigrationService/aspire.MigrationService.csproj")
     .WithReference(db)
     .WaitFor(db);
 
 // The Android client cannot use Aspire service discovery, so unlike the Blazor frontend it
 // needs the API published on a real address it can reach from the emulator (10.0.2.2).
-var apiService = builder.AddProject<Projects.aspire_ApiService>("apiservice")
+var apiService = builder.AddDotnetProject("apiservice", "../aspire.ApiService/aspire.ApiService.csproj")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health")
     .WithReference(db)
@@ -66,7 +66,7 @@ var apiService = builder.AddProject<Projects.aspire_ApiService>("apiservice")
     .WithReference(keycloak)
     .WaitFor(keycloak);
 
-builder.AddProject<Projects.aspire_Web>("webfrontend")
+builder.AddDotnetProject("webfrontend", "../aspire.Web/aspire.Web.csproj")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health")
     .WithReference(apiService)
