@@ -1,0 +1,64 @@
+---
+name: code-health
+description: Measure this repo's code health - method length, cyclomatic and cognitive complexity, nesting, parameter counts, type and file size, the @code blocks of Razor pages, and copies across files - and report ranked refactoring opportunities. Use when asked about code health, code quality, complexity, long methods, hotspots, technical debt, "code stinks" or refactor candidates, or when CodeHealthTests fails. Read-only - it changes no code unless the user then asks for a refactor.
+---
+
+Measure, read the hotspots, recommend. Don't change code in this skill: refactors are a follow-up the user picks.
+
+The metrics live in one place: `UnitTests/CodeHealth/CodeMetrics.cs` (Roslyn, syntax only). `CodeHealthTests` uses them as a gate in every `dotnet test UnitTests`, and so in the Stop hook. This skill uses the same code for the full report.
+
+## 1. Measure
+
+```bash
+r='<scratchpad>/code-health.json'
+ARCHERY_CODE_HEALTH_REPORT="$r" dotnet test UnitTests --filter "FullyQualifiedName~CodeHealthTests"
+node .claude/skills/code-health/scripts/summarize.js "$r"
+```
+
+Give the report an absolute Windows path (`C:/...`). The test writes it before asserting, so it is there even when the gate fails.
+
+The report has every method (`lines`, `cc`, `cognitive`, `nesting`, `parameters`, `awaits`, `file:line`), type (lines, members, fields, largest constructor), file (lines, code lines) and duplicated 10-line block across production files. The area is the project; `Tests`, `UnitTests` and `*.Tests` count as tests.
+
+Not measured: Razor markup, EF migrations, and top-level statements (`Program.cs`, `AppHost.cs`). A Razor `@code` block is measured as a class named after the component, on the lines of the `.razor` file.
+
+## 2. Judge
+
+Only production code drives recommendations; give tests one line.
+
+| Metric | What it counts | Good | Acceptable = limit |
+|---|---|---|---|
+| Method lines | The declaration, signature to closing brace | 1-15 | 16-30 |
+| Cyclomatic | 1 + each `if`, loop, `case`, switch arm, `catch`, `?:`, `&&`, `\|\|`, `??`, `?.` | 1-5 | 6-10 |
+| Cognitive | Each branch or loop costs 1 plus its nesting depth; `else` and each run of `&&` / `\|\|` cost 1 | 1-5 | 6-15 |
+| Nesting | Deepest control flow; the method body is 0, so an `if` in a loop is 2 | 0-1 | 2 |
+| Parameters | Declared parameters; constructors aren't gated | 0-3 | 4 |
+| Type size | Lines of one type declaration | < 200 | 200-500 |
+| Duplication | Production lines in a 10-line block that also appears elsewhere | 0 % | up to 3 % |
+
+Above "acceptable" the build's gate fails, except for the methods in `Baseline` in `CodeHealthTests`. Those were over when the gate was added and may not get worse. **Never raise a limit or add a baseline entry to let new code in**: split the code. Ways out, in order: guard clauses for nesting, a well-named method for length and complexity, a small record for parameters that travel together, a new type for size.
+
+Name anything that fails the gate first, then the baseline methods, which are the refactoring candidates. Compare with earlier runs:
+
+| When | Methods | Max lines | Max cc | Max cognitive | Max nesting | In the baseline | Duplication |
+|---|---|---|---|---|---|---|---|
+| Gate added (Dec 2026) | 498 | 144 (`OnModelCreating`) | 29 (`GetDashboardAsync`) | 25 (`MemberService.ImportAsync`) | 3 | 32 | 1.2 % |
+
+## 3. Read before recommending
+
+Open every method in the top six by cognitive complexity and by length; never recommend from numbers alone. For each, name a concrete change that keeps the behaviour, and the tests that hold it:
+
+- **Imports.** `ImportAsync` in `MemberService`, `CompetitionService` and `ExternalParticipantService` follow the same steps. Keep their rule that a row matching several records is a row error, and extract per-row parsing and matching before considering a shared helper.
+- **Long but flat.** `ArcheryDbContext.OnModelCreating` and `MauiProgram.CreateMauiApp` are straight configuration: low risk, so rank them below a short method with deep branching. Splitting the model configuration must leave `dotnet ef migrations has-pending-model-changes --project Archery.Data` clean.
+- **High cyclomatic, low cognitive.** `DashboardService.GetDashboardAsync` mostly counts `??` defaults and lambdas in queries. It is long rather than tangled.
+- **EF queries.** In-memory EF proves neither SQL translation nor constraints. A refactor that changes a query needs `Tests/PostgresPersistenceTests.cs` or a run against PostgreSQL.
+- **Copies that are deliberate.** `Archery.Client/Models` (wire types) and `Archery.Data/Models` (entities) look alike on purpose: the API must never bind or return entities. Don't suggest merging them.
+- **Layers.** Logic in an endpoint belongs in `Services/`. Logic shared by Web and Mobile belongs in `Archery.Client`, which must stay trimmable and free of ASP.NET. Mobile logic goes in `Archery.Mobile.Core`, where it can be tested.
+- **Untested code.** `aspire.Web` and `Archery.Mobile` have no unit tests, and coverage reports nothing for them. Say so when recommending a change there, and rank it lower or propose moving the logic somewhere testable first.
+
+## 4. Report
+
+1. A short verdict, and first anything that fails the gate.
+2. The production scorecard per metric, with one line for tests.
+3. Ranked refactoring opportunities, each with a clickable `file:line`, its numbers, the change and the tests that cover it.
+4. Say that a refactor is done only when `.claude/hooks/verify.sh` passes, and that its `Baseline` entry is then lowered or removed.
+5. The path of the report, for a later run to compare with. When a refactor lands, add a row to the table above.
