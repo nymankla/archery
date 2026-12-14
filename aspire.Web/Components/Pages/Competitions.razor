@@ -13,6 +13,7 @@
 </div>
 
 <ErrorAlert @bind-Error="pageError" />
+<LoadFailure What="the competitions" Error="loadError" OnRetry="Reload" />
 
 @if (showImport)
 {
@@ -75,7 +76,10 @@
 
 @if (competitions == null)
 {
-    <p><em>Loading...</em></p>
+    @if (loadError is null)
+    {
+        <p><em>Loading...</em></p>
+    }
 }
 else if (competitions.Length == 0)
 {
@@ -119,6 +123,7 @@ else
 @code {
     ConfirmDialog confirm = default!;
     ApiError? pageError;
+    ApiError? loadError;
 
     Competition[]? competitions;
     Competition? editing;
@@ -139,7 +144,9 @@ else
 
     async Task Reload()
     {
-        competitions = await Api.GetCompetitionsAsync() ?? [];
+        (var loaded, loadError) = await Api.GetCompetitionsAsync().TryAsync();
+        if (loadError is null)
+            competitions = loaded ?? [];
     }
 
     void ShowAddForm()

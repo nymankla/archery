@@ -22,7 +22,13 @@
 	</div>
 </div>
 
-@if (members == null || externalParticipants == null)
+<LoadFailure What="the attendance" Error="loadError" OnRetry="LoadAsync" />
+
+@if (loadError is not null)
+{
+	@* Nothing to tick or save: saving would replace the chosen date's attendance with another date's. *@
+}
+else if (members == null || externalParticipants == null)
 {
 	<p><em>Loading...</em></p>
 }
@@ -109,7 +115,7 @@ else
 			<strong>Total selected:</strong> @(selectedMemberIds.Count + selectedExternalIds.Count)
 		</div>
 		<div>
-			<button class="btn btn-primary" @onclick="Save" disabled="@saving">
+			<button class="btn btn-primary" @onclick="Save" disabled="@(saving || loading)">
 				@if (saving)
 				{
 					<span class="spinner-border spinner-border-sm me-1"></span>
@@ -143,14 +149,20 @@ else
 	string externalSearch = string.Empty;
 
 	bool saving;
+	bool loading;
 	string? saveMessage;
 	ApiError? saveError;
+	ApiError? loadError;
 
-	protected override async Task OnInitializedAsync()
+	protected override Task OnInitializedAsync() => LoadAsync();
+
+	async Task LoadAsync()
 	{
-		members = await Api.GetMembersAsync() ?? [];
-		externalParticipants = await Api.GetExternalParticipantsAsync() ?? [];
-		await LoadAttendance();
+		(members, loadError) = await Api.GetMembersAsync().TryAsync();
+		if (loadError is null)
+			(externalParticipants, loadError) = await Api.GetExternalParticipantsAsync().TryAsync();
+		if (loadError is null)
+			await LoadAttendance();
 	}
 
 	async Task OnDateChanged()
@@ -161,7 +173,15 @@ else
 
 	async Task LoadAttendance()
 	{
-		var detail = await Api.GetTrainingAttendanceByDateAsync(selectedDate);
+		// The ticks belong to the previous date until the answer is here, so saving waits for it.
+		loading = true;
+		var date = selectedDate;
+		(var detail, var error) = await Api.GetTrainingAttendanceByDateAsync(date).TryAsync();
+		if (date != selectedDate)
+			return; // Another date was picked meanwhile; its own answer counts.
+
+		loading = false;
+		loadError = error;
 		if (detail is not null)
 		{
 			notes = detail.Notes;

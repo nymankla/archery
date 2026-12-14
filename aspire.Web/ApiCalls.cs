@@ -1,3 +1,5 @@
+using Polly;
+
 namespace aspire.Web;
 
 /// <summary>
@@ -5,8 +7,9 @@ namespace aspire.Web;
 /// </summary>
 /// <remarks>
 /// Every <see cref="ArcheryApiClient"/> call throws <see cref="ArcheryApiException"/> on a
-/// non-success status. An unhandled one tears down the Blazor circuit, so mutating calls from a
-/// page go through <see cref="TryAsync(Task)"/> and render the returned error instead.
+/// non-success status, and something else when the API can't be reached. An unhandled exception
+/// tears down the Blazor circuit, so every call from a page, loading included, goes through
+/// <see cref="TryAsync(Task)"/> and the page renders the returned error instead.
 /// </remarks>
 public static class ApiCalls
 {
@@ -18,9 +21,9 @@ public static class ApiCalls
             await call;
             return null;
         }
-        catch (ArcheryApiException ex)
+        catch (Exception ex) when (ErrorFor(ex) is not null)
         {
-            return ex.Error;
+            return ErrorFor(ex);
         }
     }
 
@@ -31,9 +34,19 @@ public static class ApiCalls
         {
             return (await call, null);
         }
-        catch (ArcheryApiException ex)
+        catch (Exception ex) when (ErrorFor(ex) is not null)
         {
-            return (default, ex.Error);
+            return (default, ErrorFor(ex));
         }
     }
+
+    /// <summary>The error to show, or null when the exception is a bug and must not be hidden.</summary>
+    static ApiError? ErrorFor(Exception exception) => exception switch
+    {
+        ArcheryApiException api => api.Error,
+        // No connection, HttpClient's timeout, and the resilience handler's timeout or open circuit.
+        HttpRequestException or TaskCanceledException { InnerException: TimeoutException } or ExecutionRejectedException
+            => new ApiError(StatusCodes.Status503ServiceUnavailable, ["The server did not answer."]),
+        _ => null
+    };
 }

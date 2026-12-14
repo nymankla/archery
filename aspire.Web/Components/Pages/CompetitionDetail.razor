@@ -6,7 +6,15 @@
 
 @if (competition == null)
 {
-    <p><em>Loading...</em></p>
+    @if (loadError is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else
+    {
+        <LoadFailure What="the competition" Error="loadError" OnRetry="LoadAsync" NotFoundText="This competition doesn't exist. It may have been deleted." />
+        <a href="/competitions" class="btn btn-outline-secondary">Back</a>
+    }
 }
 else
 {
@@ -16,6 +24,7 @@ else
     </div>
 
     <ErrorAlert @bind-Error="pageError" />
+    <LoadFailure What="the latest changes" Error="loadError" OnRetry="LoadAsync" />
 
     <dl class="row mb-4">
         <dt class="col-sm-2">Date</dt>
@@ -422,6 +431,7 @@ else
 
     ConfirmDialog confirm = default!;
     ApiError? pageError;
+    ApiError? loadError;
 
     enum ParticipantType { Member, External }
 
@@ -487,32 +497,47 @@ else
 
     void ClearResultFilters() { resultSearchText = string.Empty; resultBowClassFilter = string.Empty; resultGenderFilter = string.Empty; }
 
-    protected override async Task OnInitializedAsync()
-    {
-        // Start everything at once, then await each: a failure surfaces as itself rather than
-        // wrapped in the AggregateException that ContinueWith(t => t.Result) produced.
-        var competitionTask = Api.GetCompetitionAsync(Id);
-        var membersTask = Api.GetMembersAsync();
-        var externalsTask = Api.GetExternalParticipantsAsync();
-        var participantsTask = ReloadParticipants();
-        var resultsTask = ReloadResults();
+    protected override Task OnInitializedAsync() => LoadAsync();
 
-        competition = await competitionTask;
-        members = await membersTask ?? [];
-        externalParticipants = await externalsTask ?? [];
-        await participantsTask;
-        await resultsTask;
+    async Task LoadAsync()
+    {
+        // Start everything at once, then await each.
+        var competitionTask = Api.GetCompetitionAsync(Id).TryAsync();
+        var membersTask = Api.GetMembersAsync().TryAsync();
+        var externalsTask = Api.GetExternalParticipantsAsync().TryAsync();
+        var participantsTask = LoadParticipants();
+        var resultsTask = LoadResults();
+
+        (var loaded, var competitionError) = await competitionTask;
+        (members, var membersError) = await membersTask;
+        (externalParticipants, var externalsError) = await externalsTask;
+        var participantsError = await participantsTask;
+        var resultsError = await resultsTask;
+
+        // All or nothing: without the members or the results, the forms would offer the wrong choices.
+        loadError = competitionError ?? membersError ?? externalsError ?? participantsError ?? resultsError;
+        competition = loadError is null ? loaded : null;
     }
 
-    async Task ReloadParticipants()
+    async Task<ApiError?> LoadParticipants()
     {
-        competitionParticipants = await Api.GetParticipantsByCompetitionAsync(Id) ?? [];
+        (var loaded, var error) = await Api.GetParticipantsByCompetitionAsync(Id).TryAsync();
+        if (error is null)
+            competitionParticipants = loaded ?? [];
+        return error;
     }
 
-    async Task ReloadResults()
+    async Task<ApiError?> LoadResults()
     {
-        results = await Api.GetResultsByCompetitionAsync(Id) ?? [];
+        (var loaded, var error) = await Api.GetResultsByCompetitionAsync(Id).TryAsync();
+        if (error is null)
+            results = loaded ?? [];
+        return error;
     }
+
+    async Task ReloadParticipants() => loadError = await LoadParticipants();
+
+    async Task ReloadResults() => loadError = await LoadResults();
 
     void ShowAddParticipantForm()
     {

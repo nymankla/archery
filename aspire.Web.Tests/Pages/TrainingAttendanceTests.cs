@@ -157,6 +157,63 @@ public class TrainingAttendanceTests : WebTest
         Assert.Empty(cut.FindAll(".alert-success"));
     }
 
+    // Saving replaces the whole day, so another day's ticks must never be saved on it.
+    [Fact]
+    public async Task DateThatCannotLoad_HidesTheListsUntilItDoes()
+    {
+        var other = Today.AddDays(-7);
+        Api.IsUnreachable(ByDate(other));
+        var cut = RenderPage(Session("Indoor", new TrainingAttendeeInfo { MemberId = Anna.Id }));
+
+        await cut.Field("Training Date").TypeAsync($"{other:yyyy-MM-dd}");
+
+        Assert.Contains("Could not load the attendance. The server did not answer.", cut.Alert(), StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll("input[type=checkbox]"));
+        Assert.DoesNotContain(cut.FindAll("button"), b => b.Text() == "Save Attendance");
+
+        Api.Returns(ByDate(other), Session(null, new TrainingAttendeeInfo { ExternalParticipantId = Olle.Id }));
+        await cut.Button("Try again").ClickAsync();
+
+        Assert.False(Box(cut, Anna.Id).HasAttribute("checked"));
+        Assert.True(Box(cut, Olle.Id).HasAttribute("checked"));
+    }
+
+    [Fact]
+    public async Task WhileADateLoads_SavingIsOff()
+    {
+        var other = Today.AddDays(-7);
+        var gate = Api.Hold($"GET {ByDate(other)}");
+        Api.Returns(ByDate(other), null);
+        var cut = RenderPage(Session("Indoor", new TrainingAttendeeInfo { MemberId = Anna.Id }));
+
+        var loading = cut.Field("Training Date").TypeAsync($"{other:yyyy-MM-dd}");
+        Assert.True(cut.Button("Save Attendance").HasAttribute("disabled"));
+
+        gate.SetResult();
+        await loading;
+        Assert.False(cut.Button("Save Attendance").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public async Task LateAnswerForAnEarlierChoice_IsIgnored()
+    {
+        var slow = Today.AddDays(-7);
+        var quick = Today.AddDays(-14);
+        var gate = Api.Hold($"GET {ByDate(slow)}");
+        Api.Returns(ByDate(slow), Session("Slow", new TrainingAttendeeInfo { MemberId = Anna.Id }));
+        Api.Returns(ByDate(quick), Session("Quick", new TrainingAttendeeInfo { ExternalParticipantId = Olle.Id }));
+        var cut = RenderPage();
+
+        var first = cut.Field("Training Date").TypeAsync($"{slow:yyyy-MM-dd}");
+        await cut.Field("Training Date").TypeAsync($"{quick:yyyy-MM-dd}");
+        gate.SetResult();
+        await first;
+
+        Assert.Equal("Quick", cut.Field("Notes (optional)").GetAttribute("value"));
+        Assert.False(Box(cut, Anna.Id).HasAttribute("checked"));
+        Assert.False(cut.Button("Save Attendance").HasAttribute("disabled"));
+    }
+
     [Fact]
     public async Task DateWithoutASession_StartsEmpty()
     {

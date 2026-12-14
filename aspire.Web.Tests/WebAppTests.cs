@@ -79,6 +79,18 @@ public sealed class WebAppTests : IDisposable
     }
 
     [Fact]
+    public async Task LinkToADeletedMember_GetsAPageThatSaysSo()
+    {
+        var id = Guid.NewGuid();
+        _web.Api.IsMissing($"/members/{id}");
+        var browser = await _web.CreateSignedInBrowserAsync();
+
+        var html = await browser.GetStringAsync($"/members/{id}", Ct);
+
+        Assert.Contains("They may have been deleted.", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Activity_KeepsTheSessionAlive()
     {
         var browser = await _web.CreateSignedInBrowserAsync();
