@@ -85,11 +85,7 @@ public class MemberService(ArcheryDbContext db) : IMemberService
     {
         var rows = SpreadsheetParser.Parse(file);
         var import = await MemberImport.StartAsync(db, ct);
-
-        // Row 1 of the file is the header.
-        for (var i = 0; i < rows.Count; i++)
-            import.Add(rows[i], rowNumber: i + 2);
-
+        import.AddRows(rows);
         await db.SaveChangesAsync(ct);
         return import.Result;
     }

@@ -129,7 +129,11 @@ public class CompetitionServiceTests
         Assert.Equal(0, result.Updated);
         Assert.Empty(result.Errors);
         var saved = await db.Competitions.SingleAsync(ct);
+        Assert.NotEqual(Guid.Empty, saved.Id);
+        Assert.Equal("Club Open", saved.Name);
         Assert.Equal(Date, saved.Date);
+        Assert.Equal("Lund", saved.Location);
+        Assert.Equal("WA720", saved.RoundType);
         Assert.Equal(CompetitionType.Outdoor, saved.Type);
         Assert.Equal("Annual", saved.Description);
     }
@@ -154,6 +158,24 @@ public class CompetitionServiceTests
         Assert.Equal("WA18", saved.RoundType);
         Assert.Equal(CompetitionType.Field, saved.Type);
         Assert.Equal("Moved", saved.Description);
+    }
+
+    [Fact]
+    public async Task ImportAsync_BlankOptionalColumnsResetTheExistingCompetition()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = TestDb.Create();
+        var svc = new CompetitionService(db);
+        var existing = NewCompetition();
+        existing.Description = "Annual";
+        await svc.CreateAsync(existing, ct);
+
+        await svc.ImportAsync(TestDb.Csv(
+            "Name,Date,Location,RoundType,Type,Description\nClub Open,2025-06-01,Lund,WA720,,\n"), ct);
+
+        var saved = await db.Competitions.SingleAsync(ct);
+        Assert.Null(saved.Description);
+        Assert.Equal(CompetitionType.Indoor, saved.Type);
     }
 
     [Fact]
@@ -189,6 +211,7 @@ public class CompetitionServiceTests
     [InlineData("Open,2025-06-01,,WA720", "Row 2: Location is required.")]
     [InlineData("Open,2025-06-01,Lund,", "Row 2: RoundType is required.")]
     [InlineData("Open,not-a-date,Lund,WA720", "Row 2: Date is required.")]
+    [InlineData(",not-a-date,,", "Row 2: Name is required.")]
     public async Task ImportAsync_ReportsAnInvalidRowAndSavesNothingForIt(string row, string expectedError)
     {
         var ct = TestContext.Current.CancellationToken;
