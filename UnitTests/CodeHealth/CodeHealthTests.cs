@@ -73,8 +73,6 @@ public sealed class CodeHealthTests
         ["CompetitionService.ImportAsync"] = new(Lines: 66, Cognitive: 16),
         ["DashboardService.GetDashboardAsync"] = new(Lines: 110, Cyclomatic: 29),
         ["ExternalParticipantService.ImportAsync"] = new(Lines: 62, Nesting: 3),
-        ["MemberService.ImportAsync"] = new(Lines: 114, Cyclomatic: 17, Cognitive: 25, Nesting: 3),
-        ["MemberService.local:TryClaimPersonnummer"] = new(Parameters: 5),
         ["MembershipFeeService.BulkCreateAsync"] = new(Lines: 40, Parameters: 6),
         ["TrainingAttendanceService.SaveAttendanceAsync"] = new(Lines: 63),
         ["Extensions.ConfigureOpenTelemetry"] = new(Lines: 33),

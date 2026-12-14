@@ -316,6 +316,59 @@ public class MemberServiceTests
     }
 
     [Fact]
+    public async Task ImportAsync_RejectsAPersonnummerOwnedByAnotherMember()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = TestDb.Create();
+        var svc = new MemberService(db);
+        await svc.CreateAsync(NewMember(personnummer: Personnummer), ct);
+
+        var result = await svc.ImportAsync(TestDb.Csv(
+            "FirstName,LastName,DateOfBirth,Email,Personnummer\n" +
+            $"Bo,Dahl,1985-05-05,bo@example.se,{Personnummer}\n"), ct);
+
+        Assert.Equal("Row 2: A member with this personnummer already exists.", Assert.Single(result.Errors));
+        Assert.Equal(0, result.Imported);
+        Assert.Equal("Anna", (await db.Members.SingleAsync(ct)).FirstName);
+    }
+
+    [Fact]
+    public async Task ImportAsync_RejectsAPersonnummerUsedEarlierInTheFile()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = TestDb.Create();
+
+        // The rejected row 3 must leave row 4 unaffected.
+        var result = await new MemberService(db).ImportAsync(TestDb.Csv(
+            "FirstName,LastName,DateOfBirth,Email,Personnummer\n" +
+            $"Anna,Berg,1990-01-01,anna@example.se,{Personnummer}\n" +
+            $"Bo,Dahl,1985-05-05,bo@example.se,{Personnummer}\n" +
+            $"Cia,Ek,1980-03-03,,{OtherPersonnummer}\n"), ct);
+
+        Assert.Equal("Row 3: A member with this personnummer already exists.", Assert.Single(result.Errors));
+        Assert.Equal(2, result.Imported);
+        Assert.False(await db.Members.AnyAsync(m => m.FirstName == "Bo", ct));
+    }
+
+    [Fact]
+    public async Task ImportAsync_ARejectedPersonnummerLeavesTheExistingMemberUnchanged()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = TestDb.Create();
+        var svc = new MemberService(db);
+        await svc.CreateAsync(NewMember("Anna", email: "anna@example.se"), ct);
+        await svc.CreateAsync(NewMember("Bo", email: "bo@example.se", personnummer: Personnummer), ct);
+
+        var result = await svc.ImportAsync(TestDb.Csv(
+            "FirstName,LastName,DateOfBirth,Email,Personnummer\n" +
+            $"Ny,Namn,1990-01-01,anna@example.se,{Personnummer}\n"), ct);
+
+        Assert.Single(result.Errors);
+        Assert.Equal(0, result.Updated);
+        Assert.Equal("Anna", (await db.Members.AsNoTracking().SingleAsync(m => m.Email == "anna@example.se", ct)).FirstName);
+    }
+
+    [Fact]
     public async Task ImportAsync_ReportsARowMatchingBothTwinsAndLeavesThemAlone()
     {
         var ct = TestContext.Current.CancellationToken;
