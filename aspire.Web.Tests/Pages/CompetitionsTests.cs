@@ -136,6 +136,17 @@ public class CompetitionsTests : WebTest
         Assert.Equal(["Autumn Open"], cut.Column(0));
     }
 
+    // The server imports an unknown type as Indoor without an error, so the text has to name the real ones.
+    [Fact]
+    public async Task ImportHelp_NamesTheRealTypes()
+    {
+        var cut = RenderPage();
+
+        await cut.Button("Import").ClickAsync();
+
+        Assert.Contains("(Indoor/Outdoor/ThreeD/Field)", cut.Markup, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Import_UploadsTheFileAndReloads()
     {

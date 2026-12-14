@@ -22,7 +22,7 @@
         OnClose="ToggleImport">
         <ColumnHint>
             Expected columns: <code>Name</code>, <code>Date</code> (YYYY-MM-DD), <code>Location</code>, <code>RoundType</code> (required),
-            optionally <code>Type</code> (Internal/External/Regional/National), <code>Description</code>.
+            optionally <code>Type</code> (@string.Join("/", Enum.GetNames<CompetitionType>())), <code>Description</code>.
         </ColumnHint>
     </ImportPanel>
 }
