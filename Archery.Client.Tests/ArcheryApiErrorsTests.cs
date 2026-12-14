@@ -138,6 +138,58 @@ public class ArcheryApiErrorsTests
         Assert.Single(error.Messages);
     }
 
+    [Theory]
+    [InlineData("\"  \"")]
+    [InlineData("[1,2]")]
+    [InlineData("42")]
+    [InlineData("""{"errors":{"Name":"not an array"}}""")]
+    [InlineData("""{"errors":[1,""]}""")]
+    [InlineData("""{"message":5}""")]
+    public async Task JsonWithoutAUsableMessageFallsBackToStatusMessage(string body)
+    {
+        using var response = new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent(body) };
+
+        var error = await ArcheryApiErrors.ReadAsync(response, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["Not found."], error.Messages);
+    }
+
+    sealed class BrokenContent(Exception failure) : HttpContent
+    {
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) => Task.FromException(failure);
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
+    }
+
+    [Fact]
+    public async Task UnreadableBodyFallsBackToStatusMessage()
+    {
+        using var response = new HttpResponseMessage(HttpStatusCode.NotFound)
+        {
+            Content = new BrokenContent(new IOException("connection reset"))
+        };
+
+        var error = await ArcheryApiErrors.ReadAsync(response, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["Not found."], error.Messages);
+    }
+
+    [Fact]
+    public async Task CancellationWhileReadingIsNotSwallowed()
+    {
+        using var response = new HttpResponseMessage(HttpStatusCode.NotFound)
+        {
+            Content = new BrokenContent(new OperationCanceledException())
+        };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => ArcheryApiErrors.ReadAsync(response, TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task EmptyErrorsArrayFallsBackToStatusMessage()
     {

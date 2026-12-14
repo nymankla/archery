@@ -247,6 +247,8 @@ public sealed class FakeAuthService : IAuthService
 
     public Exception? SignInThrows { get; set; }
 
+    public Exception? RestoreThrows { get; set; }
+
     public event EventHandler? SessionEnded;
 
     public Task<bool> SignInAsync(CancellationToken ct = default) =>
@@ -259,7 +261,8 @@ public sealed class FakeAuthService : IAuthService
         return Task.CompletedTask;
     }
 
-    public Task<bool> TryRestoreSessionAsync(CancellationToken ct = default) => Task.FromResult(RestoreResult);
+    public Task<bool> TryRestoreSessionAsync(CancellationToken ct = default) =>
+        RestoreThrows is not null ? Task.FromException<bool>(RestoreThrows) : Task.FromResult(RestoreResult);
 
     public void RaiseSessionEnded() => SessionEnded?.Invoke(this, EventArgs.Empty);
 }

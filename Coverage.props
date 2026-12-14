@@ -1,0 +1,24 @@
+<Project>
+  <!-- Coverage gate for the fast test projects: `dotnet test` fails when an assembly the project owns (its
+       CoverageInclude) has fewer than 90 % of its hand-written lines covered. Never lower the threshold: add tests. -->
+  <PropertyGroup>
+    <!-- A filtered run covers only part of the code, so it isn't measured. -->
+    <CollectCoverage Condition="'$(VSTestTestCaseFilter)' == ''">true</CollectCoverage>
+    <Threshold>90</Threshold>
+    <ThresholdType>line</ThresholdType>
+    <!-- Each assembly on its own, so a well-tested one can't hide another. -->
+    <ThresholdStat>minimum</ThresholdStat>
+    <Include>$(CoverageInclude)</Include>
+    <!-- Source generator output and EF migrations aren't written by hand. -->
+    <ExcludeByFile>**/obj/**/*,**/Migrations/*.cs</ExcludeByFile>
+    <CoverletOutputFormat>cobertura</CoverletOutputFormat>
+    <CoverletOutput>$(MSBuildProjectDirectory)/TestResults/</CoverletOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.msbuild">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

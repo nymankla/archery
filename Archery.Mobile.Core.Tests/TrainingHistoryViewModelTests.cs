@@ -24,6 +24,51 @@ public class TrainingHistoryViewModelTests
     }
 
     [Fact]
+    public async Task Refresh_ReloadsTheDatesAndReopensTheLatest()
+    {
+        var (vm, api) = Build(new DateOnly(2026, 3, 9));
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
+        api.TrainingDates = [new DateOnly(2026, 3, 9), new DateOnly(2026, 3, 16)];
+
+        await vm.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, vm.Dates.Count);
+        Assert.Equal(new DateTime(2026, 3, 16), vm.SelectedDate);
+        Assert.Equal("GetTrainingAttendance:2026-03-16", api.Calls[^1]);
+        Assert.False(vm.IsRefreshing);
+    }
+
+    [Fact]
+    public async Task ClearingTheDate_EmptiesTheAttendeeLists()
+    {
+        var (vm, api) = Build(new DateOnly(2026, 3, 9));
+        api.Detail = new TrainingSessionDetail
+        {
+            SessionId = Guid.NewGuid(),
+            Date = new DateOnly(2026, 3, 9),
+            Attendees =
+            [
+                new TrainingAttendeeInfo { MemberId = Guid.NewGuid(), MemberFirstName = "Alex", MemberLastName = "Anderson" },
+                new TrainingAttendeeInfo
+                {
+                    ExternalParticipantId = Guid.NewGuid(),
+                    ExternalParticipantFirstName = "Bo",
+                    ExternalParticipantLastName = "Ek"
+                }
+            ]
+        };
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
+        Assert.NotEmpty(vm.MemberAttendees);
+        Assert.NotEmpty(vm.ExternalAttendees);
+
+        vm.SelectedDate = null;
+
+        Assert.Empty(vm.MemberAttendees);
+        Assert.Empty(vm.ExternalAttendees);
+        Assert.Equal(string.Empty, vm.Summary);
+    }
+
+    [Fact]
     public async Task NoDates_LeavesTheScreenEmptyWithoutError()
     {
         var (vm, _) = Build();
