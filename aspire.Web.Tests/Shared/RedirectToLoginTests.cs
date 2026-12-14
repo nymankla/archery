@@ -14,7 +14,7 @@ public class RedirectToLoginTests : WebTest
 
         Render<RedirectToLogin>();
 
-        Assert.Equal("http://localhost/login?returnUrl=http%3A%2F%2Flocalhost%2Fmembers%3Fx%3D1", navigation.Uri);
+        Assert.Equal("http://localhost/login?returnUrl=%2Fmembers%3Fx%3D1", navigation.Uri);
         Assert.True(navigation.History.First().Options.ForceLoad);
     }
 }

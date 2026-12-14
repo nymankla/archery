@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -130,7 +131,8 @@ app.MapStaticAssets();
 
 app.MapGet("/login", (string? returnUrl) =>
     Results.Challenge(
-        new AuthenticationProperties { RedirectUri = returnUrl ?? "/" },
+        // Only pages of this app: anyone can write a login link, and it must not lead to another site.
+        new AuthenticationProperties { RedirectUri = RedirectHttpResult.IsLocalUrl(returnUrl) ? returnUrl : "/" },
         [OpenIdConnectDefaults.AuthenticationScheme]))
     .AllowAnonymous();
 
