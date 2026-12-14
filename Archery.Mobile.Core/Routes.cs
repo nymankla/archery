@@ -1,4 +1,4 @@
-﻿namespace Archery.Mobile.Core;
+namespace Archery.Mobile.Core;
 
 /// <summary>
 /// Shell route names. Declared here so view models can navigate without referencing MAUI, and

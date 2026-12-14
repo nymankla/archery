@@ -1,7 +1,7 @@
 var builder = DistributedApplication.CreateBuilder(args);
 // Enable Docker 
- builder.AddDockerComposeEnvironment("production");
- 
+builder.AddDockerComposeEnvironment("production");
+
 var postgres = builder.AddPostgres("postgres")
     .WithDataVolume("dbdata-pg18")
     .WithLifetime(ContainerLifetime.Persistent)

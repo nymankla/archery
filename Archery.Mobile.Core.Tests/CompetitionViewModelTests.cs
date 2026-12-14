@@ -29,7 +29,7 @@ public class CompetitionsViewModelTests
     {
         var (vm, _, _, _) = Build(C("Old", 2020), C("New", 2026), C("Middle", 2023));
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(["New", "Middle", "Old"], vm.Competitions.Select(c => c.Name));
     }
@@ -39,7 +39,7 @@ public class CompetitionsViewModelTests
     {
         var (vm, _, _, _) = Build(C("Winter Cup", 2026, "Sundsvall"), C("Spring Open", 2026, "Umeå"));
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         vm.SearchText = "sundsv";
         Assert.Single(vm.Competitions);
@@ -53,7 +53,7 @@ public class CompetitionsViewModelTests
     public async Task Delete_WarnsThatChildRecordsGoTooAndRemovesOnConfirm()
     {
         var (vm, api, _, dialogs) = Build(C("Winter Cup", 2026));
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         await vm.DeleteCommand.ExecuteAsync(vm.Competitions[0]);
 
@@ -66,7 +66,7 @@ public class CompetitionsViewModelTests
     public async Task Open_NavigatesWithTheCompetitionId()
     {
         var (vm, _, nav, _) = Build(C("Winter Cup", 2026));
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
         var target = vm.Competitions[0];
 
         await vm.OpenCommand.ExecuteAsync(target);
@@ -90,7 +90,7 @@ public class CompetitionEditViewModelTests
     public async Task RequiresNameLocationAndRound()
     {
         var (vm, _, _) = Build();
-        await vm.InitialiseAsync(null);
+        await vm.InitialiseAsync(null, TestContext.Current.CancellationToken);
 
         Assert.True(vm.IsNew);
         Assert.False(vm.CanSave);
@@ -107,7 +107,7 @@ public class CompetitionEditViewModelTests
     public async Task Save_TrimsAndSendsNullForABlankDescription()
     {
         var (vm, api, nav) = Build();
-        await vm.InitialiseAsync(null);
+        await vm.InitialiseAsync(null, TestContext.Current.CancellationToken);
         vm.Name = "  Winter Cup  ";
         vm.Location = " Sundsvall ";
         vm.RoundType = " WA 18m ";
@@ -137,7 +137,7 @@ public class CompetitionEditViewModelTests
         };
         var (vm, api, _) = Build(existing);
 
-        await vm.InitialiseAsync(existing.Id);
+        await vm.InitialiseAsync(existing.Id, TestContext.Current.CancellationToken);
         Assert.False(vm.IsNew);
         Assert.Equal("Winter Cup", vm.Name);
         Assert.Equal(new DateTime(2026, 11, 21), vm.Date);
@@ -180,15 +180,15 @@ public class CompetitionDetailViewModelTests
 
     static CompetitionResult R(string name, int score, int x = 0, Guid? memberId = null,
         BowClass bow = BowClass.Recurve) => new()
-    {
-        Id = Guid.NewGuid(),
-        CompetitionId = CompetitionId,
-        MemberId = memberId ?? Guid.NewGuid(),
-        Member = new Member { Id = memberId ?? Guid.NewGuid(), FirstName = name, LastName = "X" },
-        BowClass = bow,
-        TotalScore = score,
-        XCount = x
-    };
+        {
+            Id = Guid.NewGuid(),
+            CompetitionId = CompetitionId,
+            MemberId = memberId ?? Guid.NewGuid(),
+            Member = new Member { Id = memberId ?? Guid.NewGuid(), FirstName = name, LastName = "X" },
+            BowClass = bow,
+            TotalScore = score,
+            XCount = x
+        };
 
     static (CompetitionDetailViewModel Vm, FakeApiClient Api, FakeNavigationService Nav, FakeDialogService Dialogs)
         Build(CompetitionParticipant[]? participants = null, CompetitionResult[]? results = null)
@@ -217,7 +217,7 @@ public class CompetitionDetailViewModelTests
             R("TieMoreX", 560, x: 12)
         ]);
 
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
 
         Assert.Equal(["TieMoreX", "TieFewerX", "Low"], vm.Results.Select(r => r.ParticipantName.Split(' ')[0]));
     }
@@ -232,7 +232,7 @@ public class CompetitionDetailViewModelTests
             participants: [P("Scored", memberId: scoredMember), P("Unscored", memberId: unscoredMember)],
             results: [R("Scored", 500, memberId: scoredMember)]);
 
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
 
         Assert.True(vm.HasAwaitingResult);
         Assert.Single(vm.AwaitingResult);
@@ -247,7 +247,7 @@ public class CompetitionDetailViewModelTests
             participants: [P("Scored", memberId: memberId)],
             results: [R("Scored", 500, memberId: memberId)]);
 
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
 
         Assert.False(vm.HasAwaitingResult);
         Assert.Empty(vm.AwaitingResult);
@@ -260,7 +260,7 @@ public class CompetitionDetailViewModelTests
             participants: [P("Rec", memberId: Guid.NewGuid()), P("Comp", memberId: Guid.NewGuid(), bow: BowClass.Compound)],
             results: [R("Rec", 500), R("Comp", 520, bow: BowClass.Compound)]);
 
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
         Assert.Equal(2, vm.Participants.Count);
         Assert.Equal(2, vm.Results.Count);
 
@@ -274,7 +274,7 @@ public class CompetitionDetailViewModelTests
     public async Task Tabs_AreMutuallyExclusive()
     {
         var (vm, _, _, _) = Build();
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
 
         Assert.True(vm.ShowParticipants);
         Assert.False(vm.ShowResults);
@@ -289,7 +289,7 @@ public class CompetitionDetailViewModelTests
     {
         var (vm, _, _, _) = Build();
 
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
 
         Assert.Equal("No participants registered yet.", vm.ParticipantSummary);
         Assert.Equal("No results recorded yet.", vm.ResultSummary);
@@ -300,7 +300,7 @@ public class CompetitionDetailViewModelTests
     {
         var participant = P("Unscored", memberId: Guid.NewGuid());
         var (vm, _, nav, _) = Build(participants: [participant]);
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
 
         await vm.AddResultForCommand.ExecuteAsync(vm.AwaitingResult[0]);
 
@@ -313,7 +313,7 @@ public class CompetitionDetailViewModelTests
     public async Task RemoveParticipant_ConfirmsThenDropsTheRow()
     {
         var (vm, api, _, dialogs) = Build(participants: [P("Someone", memberId: Guid.NewGuid())]);
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
 
         await vm.RemoveParticipantCommand.ExecuteAsync(vm.Participants[0]);
 
@@ -326,7 +326,7 @@ public class CompetitionDetailViewModelTests
     public async Task DeleteResult_KeepsTheRowWhenTheServerRefuses()
     {
         var (vm, api, _, _) = Build(results: [R("Someone", 500)]);
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
 
         api.MutationStatus = HttpStatusCode.BadRequest;
         api.MutationBody = """{"errors":["Cannot delete a published result."]}""";

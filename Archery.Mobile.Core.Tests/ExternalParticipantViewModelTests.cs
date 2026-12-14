@@ -28,7 +28,7 @@ public class ExternalParticipantsViewModelTests
     {
         var (vm, _, _, _) = Build(E("Erik", "Johansson"), E("Anna", "Lindqvist"));
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(["Anna", "Erik"], vm.Participants.Select(p => p.FirstName));
         Assert.Equal("2 guests", vm.CountSummary);
@@ -45,7 +45,7 @@ public class ExternalParticipantsViewModelTests
             E("Björn", "Eriksson"),
             E("Sofia", "Nilsson", "Stockholms BK"));
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         // The sentinel leads; duplicates and blanks are dropped.
         Assert.Equal([ExternalParticipantsViewModel.AllClubs, "Göteborgs BK", "Stockholms BK"], vm.Clubs);
@@ -58,7 +58,7 @@ public class ExternalParticipantsViewModelTests
             E("Anna", "Lindqvist", "Stockholms BK"),
             E("Erik", "Johansson", "Göteborgs BK"));
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         vm.ClubFilter = "Stockholms BK";
         Assert.Single(vm.Participants);
@@ -75,7 +75,7 @@ public class ExternalParticipantsViewModelTests
     {
         var onlyGuestInClub = E("Anna", "Lindqvist", "Stockholms BK");
         var (vm, api, _, _) = Build(onlyGuestInClub, E("Erik", "Johansson", "Göteborgs BK"));
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         vm.ClubFilter = "Stockholms BK";
         Assert.Single(vm.Participants);
@@ -93,7 +93,7 @@ public class ExternalParticipantsViewModelTests
         var (vm, _, _, _) = Build(
             E("Anna", "Lindqvist", "Stockholms BK"),
             E("Sofia", "Nilsson", "Stockholms BK"));
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         vm.ClubFilter = "Stockholms BK";
         await vm.LoadCommand.ExecuteAsync(null);
@@ -108,7 +108,7 @@ public class ExternalParticipantsViewModelTests
             E("Anna", "Lindqvist", "Stockholms BK", "anna@example.com"),
             E("Erik", "Johansson", "Göteborgs BK", "erik@example.com"));
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         vm.SearchText = "lindq";
         Assert.Single(vm.Participants);
@@ -125,7 +125,7 @@ public class ExternalParticipantsViewModelTests
     public async Task Delete_ConfirmsThenRemoves()
     {
         var (vm, api, _, dialogs) = Build(E("Anna", "Lindqvist"));
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         await vm.DeleteCommand.ExecuteAsync(vm.Participants[0]);
 
@@ -138,7 +138,7 @@ public class ExternalParticipantsViewModelTests
     public async Task Delete_KeepsTheRowWhenTheServerRefuses()
     {
         var (vm, api, _, _) = Build(E("Anna", "Lindqvist"));
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         api.MutationStatus = HttpStatusCode.BadRequest;
         api.MutationBody = """{"errors":["Guest has competition results and cannot be deleted."]}""";
@@ -153,7 +153,7 @@ public class ExternalParticipantsViewModelTests
     public async Task Open_NavigatesWithTheGuestId()
     {
         var (vm, _, nav, _) = Build(E("Anna", "Lindqvist"));
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
         var target = vm.Participants[0];
 
         await vm.OpenCommand.ExecuteAsync(target);
@@ -178,7 +178,7 @@ public class ExternalParticipantEditViewModelTests
     public async Task RequiresBothNames()
     {
         var (vm, _, _) = Build();
-        await vm.InitialiseAsync(null);
+        await vm.InitialiseAsync(null, TestContext.Current.CancellationToken);
 
         Assert.True(vm.IsNew);
         Assert.False(vm.CanSave);
@@ -194,7 +194,7 @@ public class ExternalParticipantEditViewModelTests
     public async Task Save_TrimsAndNullsBlankOptionalFields()
     {
         var (vm, api, nav) = Build();
-        await vm.InitialiseAsync(null);
+        await vm.InitialiseAsync(null, TestContext.Current.CancellationToken);
         vm.FirstName = "  Anna ";
         vm.LastName = " Lindqvist ";
         vm.ClubAffiliation = "  Stockholms BK ";
@@ -223,7 +223,7 @@ public class ExternalParticipantEditViewModelTests
         };
         var (vm, api, _) = Build(existing);
 
-        await vm.InitialiseAsync(existing.Id);
+        await vm.InitialiseAsync(existing.Id, TestContext.Current.CancellationToken);
 
         Assert.False(vm.IsNew);
         Assert.Equal("Anna", vm.FirstName);
@@ -240,7 +240,7 @@ public class ExternalParticipantEditViewModelTests
     public async Task Save_ShowsTheServersMessageAndStaysPut()
     {
         var (vm, api, nav) = Build();
-        await vm.InitialiseAsync(null);
+        await vm.InitialiseAsync(null, TestContext.Current.CancellationToken);
         vm.FirstName = "Anna";
         vm.LastName = "Lindqvist";
 

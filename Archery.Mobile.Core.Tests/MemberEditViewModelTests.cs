@@ -17,7 +17,7 @@ public class MemberEditViewModelTests
     {
         var (vm, _, _) = Build();
 
-        await vm.InitialiseAsync(null);
+        await vm.InitialiseAsync(null, TestContext.Current.CancellationToken);
 
         Assert.True(vm.IsNew);
         Assert.Equal(DateTime.Today, vm.DateOfBirth.Date);
@@ -29,7 +29,7 @@ public class MemberEditViewModelTests
     public async Task CannotSaveWithoutBothNames()
     {
         var (vm, _, _) = Build();
-        await vm.InitialiseAsync(null);
+        await vm.InitialiseAsync(null, TestContext.Current.CancellationToken);
 
         Assert.False(vm.CanSave);
 
@@ -48,7 +48,7 @@ public class MemberEditViewModelTests
     public async Task RejectsAFutureDateOfBirth()
     {
         var (vm, _, _) = Build();
-        await vm.InitialiseAsync(null);
+        await vm.InitialiseAsync(null, TestContext.Current.CancellationToken);
         vm.FirstName = "Alex";
         vm.LastName = "Anderson";
 
@@ -63,7 +63,7 @@ public class MemberEditViewModelTests
     public async Task RejectsAJoinDateBeforeBirth()
     {
         var (vm, _, _) = Build();
-        await vm.InitialiseAsync(null);
+        await vm.InitialiseAsync(null, TestContext.Current.CancellationToken);
         vm.FirstName = "Alex";
         vm.LastName = "Anderson";
 
@@ -78,7 +78,7 @@ public class MemberEditViewModelTests
     public async Task Save_CreatesWhenNewAndGoesBack()
     {
         var (vm, api, nav) = Build();
-        await vm.InitialiseAsync(null);
+        await vm.InitialiseAsync(null, TestContext.Current.CancellationToken);
         vm.FirstName = "Alex";
         vm.LastName = "Anderson";
         vm.PreferredBowClass = BowClass.Barebow;
@@ -106,7 +106,7 @@ public class MemberEditViewModelTests
             IsActive = true
         });
 
-        await vm.InitialiseAsync(id);
+        await vm.InitialiseAsync(id, TestContext.Current.CancellationToken);
         Assert.False(vm.IsNew);
         Assert.Equal("Alex", vm.FirstName);
         Assert.Equal(BowClass.Compound, vm.PreferredBowClass);
@@ -123,7 +123,7 @@ public class MemberEditViewModelTests
     public async Task Save_TrimsNamesAndSendsBlankOptionalFieldsAsNull()
     {
         var (vm, api, _) = Build();
-        await vm.InitialiseAsync(null);
+        await vm.InitialiseAsync(null, TestContext.Current.CancellationToken);
         vm.FirstName = "  Alex  ";
         vm.LastName = "  Anderson ";
         vm.Email = "   ";
@@ -142,7 +142,7 @@ public class MemberEditViewModelTests
     public async Task Save_ShowsTheServersValidationMessageAndStaysOnThePage()
     {
         var (vm, api, nav) = Build();
-        await vm.InitialiseAsync(null);
+        await vm.InitialiseAsync(null, TestContext.Current.CancellationToken);
         vm.FirstName = "Alex";
         vm.LastName = "Anderson";
         vm.Personnummer = "19900517-0000";
@@ -160,7 +160,7 @@ public class MemberEditViewModelTests
     public async Task Save_DoesNothingWhenValidationFails()
     {
         var (vm, api, nav) = Build();
-        await vm.InitialiseAsync(null);
+        await vm.InitialiseAsync(null, TestContext.Current.CancellationToken);
         // No names set.
 
         await vm.SaveCommand.ExecuteAsync(null);
@@ -173,7 +173,7 @@ public class MemberEditViewModelTests
     public async Task Cancel_GoesBackWithoutSaving()
     {
         var (vm, api, nav) = Build();
-        await vm.InitialiseAsync(null);
+        await vm.InitialiseAsync(null, TestContext.Current.CancellationToken);
 
         await vm.CancelCommand.ExecuteAsync(null);
 

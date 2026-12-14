@@ -9,7 +9,7 @@ public class DashboardService(ArcheryDbContext db) : IDashboardService
     public async Task<DashboardStats> GetDashboardAsync(CancellationToken ct = default)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var year  = today.Year;
+        var year = today.Year;
 
         var memberStats = await db.Members
             .AsNoTracking()
@@ -22,9 +22,9 @@ public class DashboardService(ArcheryDbContext db) : IDashboardService
             })
             .SingleOrDefaultAsync(ct);
 
-        var totalActive   = memberStats?.Active ?? 0;
+        var totalActive = memberStats?.Active ?? 0;
         var totalInactive = memberStats?.Inactive ?? 0;
-        var newThisYear   = memberStats?.NewThisYear ?? 0;
+        var newThisYear = memberStats?.NewThisYear ?? 0;
 
         var feeStats = await db.MembershipFees
             .AsNoTracking()
@@ -41,11 +41,11 @@ public class DashboardService(ArcheryDbContext db) : IDashboardService
             })
             .SingleOrDefaultAsync(ct);
 
-        var paid             = feeStats?.Paid ?? 0;
-        var unpaid           = feeStats?.Unpaid ?? 0;
-        var partial          = feeStats?.Partial ?? 0;
-        var noFee            = Math.Max(totalActive - (feeStats?.Total ?? 0), 0);
-        var totalCollected   = feeStats?.TotalCollected ?? 0;
+        var paid = feeStats?.Paid ?? 0;
+        var unpaid = feeStats?.Unpaid ?? 0;
+        var partial = feeStats?.Partial ?? 0;
+        var noFee = Math.Max(totalActive - (feeStats?.Total ?? 0), 0);
+        var totalCollected = feeStats?.TotalCollected ?? 0;
         var totalOutstanding = feeStats?.TotalOutstanding ?? 0;
         var collectionRatePct = totalActive > 0
             ? (int)Math.Round(paid * 100.0 / totalActive)

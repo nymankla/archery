@@ -48,7 +48,7 @@ public class DashboardViewModelTests
     {
         var (vm, api, _) = Build(Full());
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.True(vm.HasData);
         Assert.Single(api.Calls);
@@ -67,7 +67,7 @@ public class DashboardViewModelTests
     {
         var (vm, _, _) = Build(Full());
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(0.98d, vm.CollectionRate, 3);
     }
@@ -82,7 +82,7 @@ public class DashboardViewModelTests
         data.Fees.CollectionRatePct = reported;
         var (vm, _, _) = Build(data);
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(expected, vm.CollectionRate, 3);
     }
@@ -92,7 +92,7 @@ public class DashboardViewModelTests
     {
         var (vm, _, _) = Build(Full());
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.True(vm.HasNextCompetition);
         Assert.Equal("Winter Championship Qualifier · 2026-11-21 · Sundsvall Arena",
@@ -106,7 +106,7 @@ public class DashboardViewModelTests
         data.Competitions.NextCompetition = null;
         var (vm, _, _) = Build(data);
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.False(vm.HasNextCompetition);
         Assert.Equal(string.Empty, vm.NextCompetitionSummary);
@@ -120,7 +120,7 @@ public class DashboardViewModelTests
         data.RecentCompetitions = [];
         var (vm, _, _) = Build(data);
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.False(vm.HasTopScorers);
         Assert.False(vm.HasRecentCompetitions);
@@ -131,7 +131,7 @@ public class DashboardViewModelTests
     {
         var (vm, _, _) = Build(null);
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.False(vm.HasData);
         Assert.False(vm.HasNextCompetition);
@@ -143,7 +143,7 @@ public class DashboardViewModelTests
     public async Task Reload_ReplacesRatherThanAppends()
     {
         var (vm, _, _) = Build(Full());
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
         Assert.Single(vm.TopScorers);
 
         await vm.LoadCommand.ExecuteAsync(null);
@@ -158,7 +158,7 @@ public class DashboardViewModelTests
         var (vm, api, _) = Build(Full());
         api.Throws = new HttpRequestException("down");
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.True(vm.HasError);
         Assert.Equal("Cannot reach the server. Check your connection and try again.", vm.ErrorMessage);
@@ -168,7 +168,7 @@ public class DashboardViewModelTests
     public async Task TilesNavigateToTheirSections()
     {
         var (vm, _, nav) = Build(Full());
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         await vm.OpenMembersCommand.ExecuteAsync(null);
         Assert.Equal(Routes.Members, nav.Routes[^1]);

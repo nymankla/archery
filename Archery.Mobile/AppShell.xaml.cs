@@ -1,4 +1,4 @@
-﻿using Archery.Mobile.Core;
+using Archery.Mobile.Core;
 using Archery.Mobile.Views;
 
 namespace Archery.Mobile;

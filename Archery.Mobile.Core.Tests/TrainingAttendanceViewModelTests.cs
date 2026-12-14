@@ -43,7 +43,7 @@ public class TrainingAttendanceViewModelTests
         var (vm, api, _) = Build([M("Alex", "Anderson")], [E("Björn", "Eriksson")]);
         api.Detail = new TrainingSessionDetail { SessionId = null, Date = DateOnly.FromDateTime(DateTime.Today) };
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.False(vm.HasError);
         Assert.False(vm.HasExistingSession);
@@ -72,7 +72,7 @@ public class TrainingAttendanceViewModelTests
             ]
         };
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.True(vm.HasExistingSession);
         Assert.Equal("Indoor, 18m", vm.Notes);
@@ -88,7 +88,7 @@ public class TrainingAttendanceViewModelTests
     public async Task SelectionSurvivesSearching()
     {
         var (vm, _, _) = Build([M("Alex", "Anderson"), M("Bo", "Berg")]);
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         var alex = vm.MemberRows.First(r => r.Name.StartsWith("Alex", StringComparison.Ordinal));
         vm.ToggleCommand.Execute(alex);
@@ -110,7 +110,7 @@ public class TrainingAttendanceViewModelTests
             [M("Alex", "Anderson"), M("Bo", "Berg", active: false)],
             [E("Björn", "Eriksson")]);
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.True(vm.ActiveOnly);
         Assert.Single(vm.MemberRows);
@@ -128,7 +128,7 @@ public class TrainingAttendanceViewModelTests
         var bo = M("Bo", "Berg");
         var guest = E("Björn", "Eriksson");
         var (vm, api, _) = Build([alex, bo], [guest]);
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         vm.ToggleCommand.Execute(vm.MemberRows.First(r => r.Id == alex.Id));
         vm.ToggleCommand.Execute(vm.ExternalRows[0]);
@@ -148,7 +148,7 @@ public class TrainingAttendanceViewModelTests
     public async Task Save_UsesTheSelectedDateAndTrimsNotes()
     {
         var (vm, api, _) = Build([M("Alex", "Anderson")]);
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         vm.SelectedDate = new DateTime(2026, 3, 9);
         vm.Notes = "   Indoor   ";
@@ -163,7 +163,7 @@ public class TrainingAttendanceViewModelTests
     public async Task Save_SendsNullRatherThanBlankNotes()
     {
         var (vm, api, _) = Build([M("Alex", "Anderson")]);
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
         vm.Notes = "   ";
 
         await vm.SaveCommand.ExecuteAsync(null);
@@ -176,7 +176,7 @@ public class TrainingAttendanceViewModelTests
     {
         // Unticking everyone and saving is how a session gets emptied, so it must still send.
         var (vm, api, _) = Build([M("Alex", "Anderson")]);
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         await vm.SaveCommand.ExecuteAsync(null);
 
@@ -189,7 +189,7 @@ public class TrainingAttendanceViewModelTests
     public async Task Save_ReportsTheServersMessageAndSetsNoSuccess()
     {
         var (vm, api, _) = Build([M("Alex", "Anderson")]);
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         api.MutationStatus = System.Net.HttpStatusCode.BadRequest;
         api.MutationBody = """{"errors":["One or more selected participants are already registered."]}""";
@@ -205,7 +205,7 @@ public class TrainingAttendanceViewModelTests
     {
         var alex = M("Alex", "Anderson");
         var (vm, api, _) = Build([alex]);
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         vm.ToggleCommand.Execute(vm.MemberRows[0]);
         Assert.Equal(1, vm.SelectedCount);
@@ -223,7 +223,7 @@ public class TrainingAttendanceViewModelTests
     public async Task ClearSelection_AsksFirstAndUnticksEverything()
     {
         var (vm, _, dialogs) = Build([M("Alex", "Anderson"), M("Bo", "Berg")]);
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
         vm.ToggleCommand.Execute(vm.MemberRows[0]);
         vm.ToggleCommand.Execute(vm.MemberRows[1]);
 
@@ -237,7 +237,7 @@ public class TrainingAttendanceViewModelTests
     public async Task ClearSelection_CancelledKeepsTheTicks()
     {
         var (vm, _, dialogs) = Build([M("Alex", "Anderson")]);
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
         vm.ToggleCommand.Execute(vm.MemberRows[0]);
         dialogs.ConfirmResult = false;
 
@@ -252,7 +252,7 @@ public class TrainingAttendanceViewModelTests
         var (vm, api, _) = Build([M("Alex", "Anderson")]);
         api.Throws = new HttpRequestException("down");
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.True(vm.HasError);
         Assert.Equal("Cannot reach the server. Check your connection and try again.", vm.ErrorMessage);

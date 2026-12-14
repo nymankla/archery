@@ -19,7 +19,7 @@ public class ArcheryApiErrorsTests
         using var response = Response(HttpStatusCode.BadRequest,
             """{"errors":["First name is required.","Personnummer is invalid."]}""");
 
-        var error = await ArcheryApiErrors.ReadAsync(response);
+        var error = await ArcheryApiErrors.ReadAsync(response, TestContext.Current.CancellationToken);
 
         Assert.Equal(400, error.StatusCode);
         Assert.Equal(["First name is required.", "Personnummer is invalid."], error.Messages);
@@ -41,7 +41,7 @@ public class ArcheryApiErrorsTests
                        "Year":["The field Year must be between 2000 and 2100."]}}
             """);
 
-        var error = await ArcheryApiErrors.ReadAsync(response);
+        var error = await ArcheryApiErrors.ReadAsync(response, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             ["The FirstName field is required.", "The field Year must be between 2000 and 2100."],
@@ -54,7 +54,7 @@ public class ArcheryApiErrorsTests
         using var response = Response(HttpStatusCode.InternalServerError,
             """{"title":"An error occurred while processing your request.","status":500}""");
 
-        var error = await ArcheryApiErrors.ReadAsync(response);
+        var error = await ArcheryApiErrors.ReadAsync(response, TestContext.Current.CancellationToken);
 
         Assert.Equal(["An error occurred while processing your request."], error.Messages);
     }
@@ -65,7 +65,7 @@ public class ArcheryApiErrorsTests
         using var response = Response(HttpStatusCode.BadRequest,
             """{"title":"Bad Request","detail":"The competition date is in the past."}""");
 
-        var error = await ArcheryApiErrors.ReadAsync(response);
+        var error = await ArcheryApiErrors.ReadAsync(response, TestContext.Current.CancellationToken);
 
         Assert.Equal(["The competition date is in the past."], error.Messages);
     }
@@ -75,7 +75,7 @@ public class ArcheryApiErrorsTests
     {
         using var response = Response(HttpStatusCode.Conflict, """{"message":"Already registered."}""");
 
-        var error = await ArcheryApiErrors.ReadAsync(response);
+        var error = await ArcheryApiErrors.ReadAsync(response, TestContext.Current.CancellationToken);
 
         Assert.Equal(["Already registered."], error.Messages);
     }
@@ -86,7 +86,7 @@ public class ArcheryApiErrorsTests
     {
         using var response = Response(HttpStatusCode.BadRequest, "\"Unsupported file type.\"");
 
-        var error = await ArcheryApiErrors.ReadAsync(response);
+        var error = await ArcheryApiErrors.ReadAsync(response, TestContext.Current.CancellationToken);
 
         Assert.Equal(["Unsupported file type."], error.Messages);
     }
@@ -97,7 +97,7 @@ public class ArcheryApiErrorsTests
         using var response = Response(HttpStatusCode.BadGateway,
             "upstream connect error", "text/plain");
 
-        var error = await ArcheryApiErrors.ReadAsync(response);
+        var error = await ArcheryApiErrors.ReadAsync(response, TestContext.Current.CancellationToken);
 
         Assert.Equal(["upstream connect error"], error.Messages);
     }
@@ -107,7 +107,7 @@ public class ArcheryApiErrorsTests
     {
         using var response = Response(HttpStatusCode.BadRequest, """{"Errors":["Nope."]}""");
 
-        var error = await ArcheryApiErrors.ReadAsync(response);
+        var error = await ArcheryApiErrors.ReadAsync(response, TestContext.Current.CancellationToken);
 
         Assert.Equal(["Nope."], error.Messages);
     }
@@ -122,7 +122,7 @@ public class ArcheryApiErrorsTests
     {
         using var response = Response(status, string.Empty);
 
-        var error = await ArcheryApiErrors.ReadAsync(response);
+        var error = await ArcheryApiErrors.ReadAsync(response, TestContext.Current.CancellationToken);
 
         Assert.Equal([expected], error.Messages);
     }
@@ -132,7 +132,7 @@ public class ArcheryApiErrorsTests
     {
         using var response = Response(HttpStatusCode.BadRequest, "{\"errors\":[");
 
-        var error = await ArcheryApiErrors.ReadAsync(response);
+        var error = await ArcheryApiErrors.ReadAsync(response, TestContext.Current.CancellationToken);
 
         // Surfaces the raw text rather than throwing.
         Assert.Single(error.Messages);
@@ -143,7 +143,7 @@ public class ArcheryApiErrorsTests
     {
         using var response = Response(HttpStatusCode.BadRequest, """{"errors":[]}""");
 
-        var error = await ArcheryApiErrors.ReadAsync(response);
+        var error = await ArcheryApiErrors.ReadAsync(response, TestContext.Current.CancellationToken);
 
         Assert.Equal(["The server rejected the request."], error.Messages);
     }
