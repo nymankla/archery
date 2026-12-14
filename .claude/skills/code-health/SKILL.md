@@ -42,12 +42,13 @@ Name anything that fails the gate first, then the baseline methods, which are th
 | When | Methods | Max lines | Max cc | Max cognitive | Max nesting | In the baseline | Duplication |
 |---|---|---|---|---|---|---|---|
 | Gate added (Dec 2026) | 498 | 144 (`OnModelCreating`) | 29 (`GetDashboardAsync`) | 25 (`MemberService.ImportAsync`) | 3 | 32 | 1.2 % |
+| Member import split up (Dec 2026) | 506 | 144 (`OnModelCreating`) | 29 (`GetDashboardAsync`) | 19 (`ArcheryApiErrors.Parse`) | 3 | 30 | 1.0 % |
 
 ## 3. Read before recommending
 
 Open every method in the top six by cognitive complexity and by length; never recommend from numbers alone. For each, name a concrete change that keeps the behaviour, and the tests that hold it:
 
-- **Imports.** `ImportAsync` in `MemberService`, `CompetitionService` and `ExternalParticipantService` follow the same steps. Keep their rule that a row matching several records is a row error, and extract per-row parsing and matching before considering a shared helper.
+- **Imports.** `ImportAsync` in `CompetitionService` and `ExternalParticipantService` still do everything in one method. `MemberImport` (one run) and `MemberImportRow` (one parsed row) show the pattern to follow. Keep the rule that a row matching several records is a row error.
 - **Long but flat.** `ArcheryDbContext.OnModelCreating` and `MauiProgram.CreateMauiApp` are straight configuration: low risk, so rank them below a short method with deep branching. Splitting the model configuration must leave `dotnet ef migrations has-pending-model-changes --project Archery.Data` clean.
 - **High cyclomatic, low cognitive.** `DashboardService.GetDashboardAsync` mostly counts `??` defaults and lambdas in queries. It is long rather than tangled.
 - **EF queries.** In-memory EF proves neither SQL translation nor constraints. A refactor that changes a query needs `Tests/PostgresPersistenceTests.cs` or a run against PostgreSQL.
