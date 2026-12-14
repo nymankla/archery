@@ -15,7 +15,9 @@ public class MembershipFeeServiceTests
 
     static Member ActiveMember(string first, string last) => new()
     {
-        Id = Guid.NewGuid(), FirstName = first, LastName = last,
+        Id = Guid.NewGuid(),
+        FirstName = first,
+        LastName = last,
         IsActive = true,
         DateOfBirth = new DateOnly(1990, 1, 1),
         JoinDate = new DateOnly(2020, 1, 1)
@@ -31,8 +33,12 @@ public class MembershipFeeServiceTests
         db.Members.Add(ActiveMember("Alice", "Active"));
         db.Members.Add(new Member
         {
-            Id = Guid.NewGuid(), FirstName = "Bob", LastName = "Inactive",
-            IsActive = false, DateOfBirth = new DateOnly(1985, 5, 1), JoinDate = new DateOnly(2019, 1, 1)
+            Id = Guid.NewGuid(),
+            FirstName = "Bob",
+            LastName = "Inactive",
+            IsActive = false,
+            DateOfBirth = new DateOnly(1985, 5, 1),
+            JoinDate = new DateOnly(2019, 1, 1)
         });
         await db.SaveChangesAsync(ct);
 
@@ -53,9 +59,13 @@ public class MembershipFeeServiceTests
         db.Members.Add(member);
         db.MembershipFees.Add(new MembershipFee
         {
-            Id = Guid.NewGuid(), MemberId = member.Id, Year = year,
-            Amount = 500, DueDate = new DateOnly(year, 3, 31),
-            Status = FeeStatus.Paid, PaidDate = new DateOnly(year, 2, 1)
+            Id = Guid.NewGuid(),
+            MemberId = member.Id,
+            Year = year,
+            Amount = 500,
+            DueDate = new DateOnly(year, 3, 31),
+            Status = FeeStatus.Paid,
+            PaidDate = new DateOnly(year, 2, 1)
         });
         await db.SaveChangesAsync(ct);
 
@@ -108,13 +118,17 @@ public class MembershipFeeServiceTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = CreateDb();
         var year = DateTime.Today.Year;
-        var withFee    = ActiveMember("Maja", "Berg");
+        var withFee = ActiveMember("Maja", "Berg");
         var withoutFee = ActiveMember("Klas", "Holm");
         db.Members.AddRange(withFee, withoutFee);
         db.MembershipFees.Add(new MembershipFee
         {
-            Id = Guid.NewGuid(), MemberId = withFee.Id, Year = year,
-            Amount = 400, DueDate = new DateOnly(year, 3, 31), Status = FeeStatus.Unpaid
+            Id = Guid.NewGuid(),
+            MemberId = withFee.Id,
+            Year = year,
+            Amount = 400,
+            DueDate = new DateOnly(year, 3, 31),
+            Status = FeeStatus.Unpaid
         });
         await db.SaveChangesAsync(ct);
 
@@ -135,8 +149,12 @@ public class MembershipFeeServiceTests
         db.Members.Add(ActiveMember("Active", "Member"));
         db.Members.Add(new Member
         {
-            Id = Guid.NewGuid(), FirstName = "Inactive", LastName = "Member",
-            IsActive = false, DateOfBirth = new DateOnly(1980, 1, 1), JoinDate = new DateOnly(2015, 1, 1)
+            Id = Guid.NewGuid(),
+            FirstName = "Inactive",
+            LastName = "Member",
+            IsActive = false,
+            DateOfBirth = new DateOnly(1980, 1, 1),
+            JoinDate = new DateOnly(2015, 1, 1)
         });
         await db.SaveChangesAsync(ct);
 
@@ -152,7 +170,7 @@ public class MembershipFeeServiceTests
     {
         var ct = TestContext.Current.CancellationToken;
         await using var db = CreateDb();
-        var year    = DateTime.Today.Year;
+        var year = DateTime.Today.Year;
         var dueDate = new DateOnly(year, 3, 31);
         db.Members.Add(ActiveMember("Test", "User"));
         await db.SaveChangesAsync(ct);
