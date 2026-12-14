@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <PackageReference Include="Aspire.Keycloak.Authentication" />
+    <!-- Lifts the 11.0.0 that Aspire.Keycloak.Authentication asks for past GHSA-jhxf-6qff-p2jg. Drop when Aspire does. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>
 
 </Project>

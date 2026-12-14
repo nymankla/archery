@@ -1,4 +1,5 @@
 using Aspire.Hosting;
+using Aspire.Hosting.Dotnet;
 using Microsoft.Extensions.Logging;
 
 namespace Tests;
@@ -6,7 +7,8 @@ namespace Tests;
 /// <summary>Builds and starts the real AppHost for an integration test.</summary>
 static class TestAppHost
 {
-    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
+    // Starting builds the projects and waits for Keycloak: 30-45 s, more when a container is recreated.
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(2);
 
     public static async Task<DistributedApplication> StartAsync(LogLevel logLevel, CancellationToken ct)
     {
@@ -23,7 +25,7 @@ static class TestAppHost
         // The testing builder runs without the dashboard but still hands every project an OTLP
         // endpoint. Exporters then retry against nothing on shutdown, which held the migrations
         // worker — and so the API waiting on it — for ~20s. No dashboard, no export.
-        foreach (var project in appHost.Resources.OfType<ProjectResource>())
+        foreach (var project in appHost.Resources.OfType<DotnetProjectResource>())
         {
             project.Annotations.Add(new EnvironmentCallbackAnnotation(
                 context => context.EnvironmentVariables.Remove("OTEL_EXPORTER_OTLP_ENDPOINT")));
