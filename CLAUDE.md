@@ -11,6 +11,7 @@ dotnet run --project aspire.AppHost                     # whole stack; dashboard
 dotnet build Archery.sln
 dotnet test Archery.sln                                 # unit + integration; integration needs Docker/Podman
 dotnet test UnitTests                                   # fast, no containers
+dotnet test UnitTests --filter "FullyQualifiedName~CodeHealthTests"  # code-health gate alone
 dotnet test Tests --filter "FullyQualifiedName~WebTests"
 dotnet test Archery.sln --collect:"XPlat Code Coverage"  # coverage; one cobertura report per test project
 dotnet format Archery.sln --verify-no-changes           # lint; drop the flag to fix
@@ -25,9 +26,10 @@ URLs. Culture defaults to `sv-SE` (`Locale` config key).
 
 ## Tests and lint
 
-- Every code addition ships with tests in the same change; keep coverage high. Lint everything: `dotnet format`
-  clean and no build warnings. `.claude/hooks/verify.sh` runs lint and the fast tests when a Claude turn ends.
-- `UnitTests/CodeHealth` fails the tests on methods over 30 lines or too complex. Split the code; never raise a limit
+- Strive for really high test coverage. Every code addition ships with tests in the same change, error paths and
+  edge cases included; before changing untested code, add tests for what it does now.
+- Lint everything: `dotnet format` clean and no build warnings. `.claude/hooks/verify.sh` runs lint and the fast tests when a Claude turn ends.
+- Code health runs as part of the test suite: `UnitTests/CodeHealth` fails the tests on methods over 30 lines or too complex. Split the code; never raise a limit
   or add to its `Baseline`. The `code-health` skill explains the metrics and ranks refactoring candidates.
 - Tests run on xunit's VSTest runner (`xunit.v3.mtp-off`), not Microsoft.Testing.Platform, which refuses
   VSTest on .NET 10+ SDKs. Keep `xunit.v3.mtp-off`, not `xunit.v3`, which pulls that platform back in.
