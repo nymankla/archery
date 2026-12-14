@@ -3,13 +3,6 @@
 Orchestration only, no business logic. Each resource uses `WithReference(...)` + `WaitFor(...)`.
 `apiservice` has `.WithExternalHttpEndpoints()` because the Android app can't use service discovery.
 
-## Adding a service
-
-1. Reference the project from the AppHost.
-2. `builder.AddProject<Projects.X>("name").WithHttpHealthCheck("/health")`.
-3. `builder.AddServiceDefaults()` in its `Program.cs`.
-4. Wire dependents with `.WithReference(...)` + `.WaitFor(...)`.
-
 ## Keycloak
 
 - HTTPS on host 8080 (container 8443, self-signed). Port 8081 exposes plain HTTP for the Android emulator,

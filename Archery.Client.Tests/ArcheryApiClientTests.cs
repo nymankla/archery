@@ -19,7 +19,7 @@ public class ArcheryApiClientTests
     public async Task GetMembers_CallsExpectedRoute()
     {
         var (client, handler) = Build(StubHttpMessageHandler.Json("[]"));
-        await client.GetMembersAsync();
+        await client.GetMembersAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpMethod.Get, handler.LastRequest.Method);
         Assert.Equal("/members", handler.LastRequest.RequestUri!.PathAndQuery);
@@ -30,7 +30,7 @@ public class ArcheryApiClientTests
     {
         var id = Guid.Parse("11111111-2222-3333-4444-555555555555");
         var (client, handler) = Build(StubHttpMessageHandler.Json("{}"));
-        await client.GetMemberAsync(id);
+        await client.GetMemberAsync(id, TestContext.Current.CancellationToken);
 
         Assert.Equal($"/members/{id}", handler.LastRequest.RequestUri!.PathAndQuery);
     }
@@ -40,7 +40,7 @@ public class ArcheryApiClientTests
     {
         var id = Guid.NewGuid();
         var (client, handler) = Build(StubHttpMessageHandler.Status(HttpStatusCode.NoContent));
-        await client.DeleteMemberAsync(id);
+        await client.DeleteMemberAsync(id, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpMethod.Delete, handler.LastRequest.Method);
         Assert.Equal($"/members/{id}", handler.LastRequest.RequestUri!.PathAndQuery);
@@ -51,7 +51,7 @@ public class ArcheryApiClientTests
     {
         var id = Guid.NewGuid();
         var (client, handler) = Build(StubHttpMessageHandler.Status(HttpStatusCode.NoContent));
-        await client.UpdateMemberAsync(id, new Member());
+        await client.UpdateMemberAsync(id, new Member(), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpMethod.Put, handler.LastRequest.Method);
         Assert.Equal($"/members/{id}", handler.LastRequest.RequestUri!.PathAndQuery);
@@ -61,7 +61,7 @@ public class ArcheryApiClientTests
     public async Task GetFeeOverview_PassesYearAsQuery()
     {
         var (client, handler) = Build(StubHttpMessageHandler.Json("[]"));
-        await client.GetFeeOverviewAsync(2026);
+        await client.GetFeeOverviewAsync(2026, TestContext.Current.CancellationToken);
 
         Assert.Equal("/membership-fees/overview?year=2026", handler.LastRequest.RequestUri!.PathAndQuery);
     }
@@ -71,7 +71,7 @@ public class ArcheryApiClientTests
     {
         var id = Guid.NewGuid();
         var (client, handler) = Build(StubHttpMessageHandler.Json("[]"));
-        await client.GetParticipantsByCompetitionAsync(id);
+        await client.GetParticipantsByCompetitionAsync(id, TestContext.Current.CancellationToken);
 
         Assert.Equal($"/competition-participants/competition/{id}", handler.LastRequest.RequestUri!.PathAndQuery);
     }
@@ -93,7 +93,7 @@ public class ArcheryApiClientTests
         {
             var (client, handler) = Build(StubHttpMessageHandler.Json(
                 NoSessionJson));
-            await client.GetTrainingAttendanceByDateAsync(new DateOnly(2026, 3, 9));
+            await client.GetTrainingAttendanceByDateAsync(new DateOnly(2026, 3, 9), TestContext.Current.CancellationToken);
 
             Assert.Equal("/training-attendance/by-date?date=2026-03-09",
                 handler.LastRequest.RequestUri!.PathAndQuery);
@@ -118,7 +118,7 @@ public class ArcheryApiClientTests
     {
         var (client, _) = Build(StubHttpMessageHandler.Json(NoSessionJson));
 
-        var detail = await client.GetTrainingAttendanceByDateAsync(new DateOnly(2026, 3, 9));
+        var detail = await client.GetTrainingAttendanceByDateAsync(new DateOnly(2026, 3, 9), TestContext.Current.CancellationToken);
 
         Assert.NotNull(detail);
         Assert.Null(detail.SessionId);
@@ -131,7 +131,7 @@ public class ArcheryApiClientTests
     {
         var (client, _) = Build(StubHttpMessageHandler.Json("""["2026-03-09","2026-03-02"]"""));
 
-        var dates = await client.GetTrainingDatesAsync();
+        var dates = await client.GetTrainingDatesAsync(TestContext.Current.CancellationToken);
 
         Assert.NotNull(dates);
         Assert.Equal([new DateOnly(2026, 3, 9), new DateOnly(2026, 3, 2)], dates);
@@ -143,7 +143,7 @@ public class ArcheryApiClientTests
     public async Task AttachesBearerToken_WhenProviderReturnsOne()
     {
         var (client, handler) = Build(StubHttpMessageHandler.Json("[]"), token: "abc.def.ghi");
-        await client.GetMembersAsync();
+        await client.GetMembersAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("Bearer", handler.LastRequest.Headers.Authorization?.Scheme);
         Assert.Equal("abc.def.ghi", handler.LastRequest.Headers.Authorization?.Parameter);
@@ -153,7 +153,7 @@ public class ArcheryApiClientTests
     public async Task OmitsAuthorizationHeader_WhenProviderReturnsNull()
     {
         var (client, handler) = Build(StubHttpMessageHandler.Json("[]"), token: null);
-        await client.GetMembersAsync();
+        await client.GetMembersAsync(TestContext.Current.CancellationToken);
 
         Assert.Null(handler.LastRequest.Headers.Authorization);
     }
@@ -162,7 +162,7 @@ public class ArcheryApiClientTests
     public async Task AttachesBearerToken_OnMutatingCallsToo()
     {
         var (client, handler) = Build(StubHttpMessageHandler.Status(HttpStatusCode.Created), token: "t");
-        await client.CreateMemberAsync(new Member());
+        await client.CreateMemberAsync(new Member(), TestContext.Current.CancellationToken);
 
         Assert.Equal("t", handler.LastRequest.Headers.Authorization?.Parameter);
     }
@@ -187,7 +187,7 @@ public class ArcheryApiClientTests
             JoinDate = new DateOnly(2020, 1, 2),
             IsActive = true,
             PreferredBowClass = BowClass.Compound
-        });
+        }, TestContext.Current.CancellationToken);
 
         using var doc = JsonDocument.Parse(handler.LastBody);
         var root = doc.RootElement;
@@ -206,7 +206,7 @@ public class ArcheryApiClientTests
     public async Task DoesNotSerializeComputedDisplayProperties()
     {
         var (client, handler) = Build(StubHttpMessageHandler.Status(HttpStatusCode.Created));
-        await client.CreateMemberAsync(new Member { FirstName = "A", LastName = "B" });
+        await client.CreateMemberAsync(new Member { FirstName = "A", LastName = "B" }, TestContext.Current.CancellationToken);
 
         using var doc = JsonDocument.Parse(handler.LastBody);
         Assert.False(doc.RootElement.TryGetProperty("fullName", out _));
@@ -222,7 +222,7 @@ public class ArcheryApiClientTests
             MemberId = Guid.NewGuid(),
             TotalScore = 560,
             XCount = 12
-        });
+        }, TestContext.Current.CancellationToken);
 
         using var doc = JsonDocument.Parse(handler.LastBody);
         Assert.False(doc.RootElement.TryGetProperty("participantName", out _));
@@ -236,13 +236,12 @@ public class ArcheryApiClientTests
         var externalId = Guid.NewGuid();
         var (client, handler) = Build(StubHttpMessageHandler.Status(HttpStatusCode.OK));
 
-        await client.SaveTrainingAttendanceAsync(new DateOnly(2026, 3, 9),
-            new SaveTrainingAttendanceRequest
-            {
-                Notes = "Indoor",
-                MemberIds = [memberId],
-                ExternalParticipantIds = [externalId]
-            });
+        await client.SaveTrainingAttendanceAsync(new DateOnly(2026, 3, 9), new SaveTrainingAttendanceRequest
+        {
+            Notes = "Indoor",
+            MemberIds = [memberId],
+            ExternalParticipantIds = [externalId]
+        }, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpMethod.Put, handler.LastRequest.Method);
         using var doc = JsonDocument.Parse(handler.LastBody);
@@ -261,7 +260,7 @@ public class ArcheryApiClientTests
               "preferredBowClass":2}]
             """));
 
-        var members = await client.GetMembersAsync();
+        var members = await client.GetMembersAsync(TestContext.Current.CancellationToken);
 
         Assert.NotNull(members);
         Assert.Equal(BowClass.Barebow, members[0].PreferredBowClass);
@@ -276,7 +275,7 @@ public class ArcheryApiClientTests
         var (client, _) = Build(StubHttpMessageHandler.Status(
             HttpStatusCode.BadRequest, """{"errors":["Personnummer is invalid."]}"""));
 
-        var ex = await Assert.ThrowsAsync<ArcheryApiException>(() => client.GetMembersAsync());
+        var ex = await Assert.ThrowsAsync<ArcheryApiException>(() => client.GetMembersAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(400, ex.Error.StatusCode);
         Assert.Equal(["Personnummer is invalid."], ex.Error.Messages);
@@ -293,7 +292,7 @@ public class ArcheryApiClientTests
         var caughtAsBase = false;
         try
         {
-            await client.GetMembersAsync();
+            await client.GetMembersAsync(TestContext.Current.CancellationToken);
         }
         catch (HttpRequestException)
         {
@@ -308,7 +307,7 @@ public class ArcheryApiClientTests
     {
         var (client, _) = Build(StubHttpMessageHandler.Status(HttpStatusCode.Unauthorized));
 
-        var ex = await Assert.ThrowsAsync<ArcheryApiException>(() => client.GetDashboardAsync());
+        var ex = await Assert.ThrowsAsync<ArcheryApiException>(() => client.GetDashboardAsync(TestContext.Current.CancellationToken));
 
         Assert.True(ex.IsUnauthorized);
     }
@@ -320,7 +319,7 @@ public class ArcheryApiClientTests
     {
         var (client, _) = Build(StubHttpMessageHandler.Status(HttpStatusCode.BadRequest));
 
-        await Assert.ThrowsAsync<ArcheryApiException>(() => client.ExportMembersAsync("csv"));
+        await Assert.ThrowsAsync<ArcheryApiException>(() => client.ExportMembersAsync("csv", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -329,7 +328,7 @@ public class ArcheryApiClientTests
         var (client, _) = Build(StubHttpMessageHandler.Json(
             """{"errors":["A member with this personnummer already exists."]}""", HttpStatusCode.BadRequest));
 
-        var ex = await Assert.ThrowsAsync<ArcheryApiException>(() => client.CreateMemberAsync(new Member()));
+        var ex = await Assert.ThrowsAsync<ArcheryApiException>(() => client.CreateMemberAsync(new Member(), TestContext.Current.CancellationToken));
 
         Assert.Equal(400, ex.Error.StatusCode);
         Assert.Equal(["A member with this personnummer already exists."], ex.Error.Messages);
@@ -341,7 +340,7 @@ public class ArcheryApiClientTests
         var (client, _) = Build(StubHttpMessageHandler.Json("""{"errors":["The file could not be read."]}""", HttpStatusCode.BadRequest));
 
         var ex = await Assert.ThrowsAsync<ArcheryApiException>(
-            () => client.ImportMembersAsync([1, 2, 3], "members.csv"));
+            () => client.ImportMembersAsync([1, 2, 3], "members.csv", TestContext.Current.CancellationToken));
 
         Assert.Equal("The file could not be read.", ex.Error.Summary);
     }
@@ -362,7 +361,7 @@ public class ArcheryApiClientTests
         });
 
         var (client, _) = Build(handler);
-        var file = await client.ExportMembersAsync("csv");
+        var file = await client.ExportMembersAsync("csv", TestContext.Current.CancellationToken);
 
         Assert.NotNull(file);
         Assert.Equal("members.csv", file.FileName);

@@ -44,7 +44,7 @@ public class ParticipantRegisterViewModelTests
     {
         var (vm, _, _) = Build(members: [M("Alex")]);
 
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
 
         Assert.False(vm.CanSave);
         vm.Selected = vm.Options[0];
@@ -58,7 +58,7 @@ public class ParticipantRegisterViewModelTests
     {
         var alex = M("Alex");
         var (vm, api, nav) = Build(members: [alex], externals: [E("Björn")]);
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
 
         vm.Kind = ParticipantKind.Member;
         vm.Selected = vm.Options.First(o => o.Id == alex.Id);
@@ -81,7 +81,7 @@ public class ParticipantRegisterViewModelTests
     {
         var bjorn = E("Björn", "Göteborgs BK");
         var (vm, api, _) = Build(members: [M("Alex")], externals: [bjorn]);
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
 
         vm.Kind = ParticipantKind.External;
         vm.Selected = vm.Options.First(o => o.Id == bjorn.Id);
@@ -98,7 +98,7 @@ public class ParticipantRegisterViewModelTests
     public async Task SwitchingKind_DropsThePreviousSelection()
     {
         var (vm, _, _) = Build(members: [M("Alex")], externals: [E("Björn")]);
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
 
         vm.Selected = vm.Options[0];
         Assert.True(vm.CanSave);
@@ -127,7 +127,7 @@ public class ParticipantRegisterViewModelTests
                 new CompetitionParticipant { Id = Guid.NewGuid(), CompetitionId = CompetitionId, ExternalParticipantId = registeredGuest.Id }
             ]);
 
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
 
         Assert.Single(vm.Options);
         Assert.Equal("Free Archer", vm.Options[0].Name);
@@ -142,7 +142,7 @@ public class ParticipantRegisterViewModelTests
     {
         var (vm, _, _) = Build(members: [M("Active"), M("Inactive", active: false)]);
 
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
 
         Assert.Single(vm.Options);
         Assert.Equal("Active Archer", vm.Options[0].Name);
@@ -152,7 +152,7 @@ public class ParticipantRegisterViewModelTests
     public async Task Save_SurfacesADuplicateRegistrationFromTheServer()
     {
         var (vm, api, nav) = Build(members: [M("Alex")]);
-        await vm.InitialiseAsync(CompetitionId);
+        await vm.InitialiseAsync(CompetitionId, TestContext.Current.CancellationToken);
         vm.Selected = vm.Options[0];
 
         api.MutationStatus = HttpStatusCode.BadRequest;
@@ -196,7 +196,7 @@ public class ResultEditViewModelTests
     {
         var alex = M("Alex");
         var (vm, api, _) = Build(members: [alex]);
-        await vm.InitialiseAsync(CompetitionId, null, null);
+        await vm.InitialiseAsync(CompetitionId, null, null, TestContext.Current.CancellationToken);
 
         vm.Selected = vm.Options.First(o => o.Id == alex.Id);
         vm.TotalScore = "560";
@@ -227,7 +227,7 @@ public class ResultEditViewModelTests
         };
         var (vm, _, _) = Build(members: [alex], participants: [participant]);
 
-        await vm.InitialiseAsync(CompetitionId, null, participant.Id);
+        await vm.InitialiseAsync(CompetitionId, null, participant.Id, TestContext.Current.CancellationToken);
 
         Assert.Equal(alex.Id, vm.Selected?.Id);
         Assert.Equal(BowClass.Compound, vm.BowClass);
@@ -254,7 +254,7 @@ public class ResultEditViewModelTests
         };
         var (vm, api, _) = Build(members: [alex], results: [result]);
 
-        await vm.InitialiseAsync(CompetitionId, result.Id, null);
+        await vm.InitialiseAsync(CompetitionId, result.Id, null, TestContext.Current.CancellationToken);
 
         Assert.Equal("480", vm.TotalScore);
         Assert.Equal("3", vm.Placement);
@@ -277,7 +277,7 @@ public class ResultEditViewModelTests
     public async Task RejectsANonNumericOrNegativeScore(string score, string xCount)
     {
         var (vm, _, _) = Build(members: [M("Alex")]);
-        await vm.InitialiseAsync(CompetitionId, null, null);
+        await vm.InitialiseAsync(CompetitionId, null, null, TestContext.Current.CancellationToken);
         vm.Selected = vm.Options[0];
 
         vm.TotalScore = score;
@@ -291,7 +291,7 @@ public class ResultEditViewModelTests
     public async Task RejectsMoreXsThanPoints()
     {
         var (vm, _, _) = Build(members: [M("Alex")]);
-        await vm.InitialiseAsync(CompetitionId, null, null);
+        await vm.InitialiseAsync(CompetitionId, null, null, TestContext.Current.CancellationToken);
         vm.Selected = vm.Options[0];
 
         vm.TotalScore = "100";
@@ -305,7 +305,7 @@ public class ResultEditViewModelTests
     public async Task PlacementMayBeBlankButNotZero()
     {
         var (vm, api, _) = Build(members: [M("Alex")]);
-        await vm.InitialiseAsync(CompetitionId, null, null);
+        await vm.InitialiseAsync(CompetitionId, null, null, TestContext.Current.CancellationToken);
         vm.Selected = vm.Options[0];
         vm.TotalScore = "500";
 
@@ -332,7 +332,7 @@ public class ResultEditViewModelTests
         try
         {
             var (vm, api, _) = Build(members: [M("Alex")]);
-            await vm.InitialiseAsync(CompetitionId, null, null);
+            await vm.InitialiseAsync(CompetitionId, null, null, TestContext.Current.CancellationToken);
             vm.Selected = vm.Options[0];
             vm.TotalScore = "560";
             vm.XCount = "12";
@@ -352,7 +352,7 @@ public class ResultEditViewModelTests
     public async Task DisqualificationAndNotesRoundTrip()
     {
         var (vm, api, _) = Build(members: [M("Alex")]);
-        await vm.InitialiseAsync(CompetitionId, null, null);
+        await vm.InitialiseAsync(CompetitionId, null, null, TestContext.Current.CancellationToken);
         vm.Selected = vm.Options[0];
         vm.TotalScore = "0";
         vm.IsDisqualified = true;

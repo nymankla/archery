@@ -1,6 +1,5 @@
 using ClosedXML.Excel;
 using CsvHelper;
-using System.Globalization;
 
 namespace aspire.ApiService.Infrastructure;
 
@@ -21,6 +20,11 @@ public static class SpreadsheetWriter
     const string CsvContentType = "text/csv";
     const string XlsxContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     static readonly char[] FormulaTriggerChars = ['=', '+', '-', '@', '\t', '\r'];
+    static readonly CsvWriterOptions CsvOptions = new()
+    {
+        Quoting = CsvQuoting.WhenNeededOrWhitespace,
+        ValidateFieldCount = false
+    };
 
     /// <summary>
     /// Neutralizes CSV/formula injection: a cell value starting with a spreadsheet
@@ -47,18 +51,17 @@ public static class SpreadsheetWriter
     public static byte[] WriteCsv(IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string?>> rows)
     {
         using var stream = new MemoryStream();
-        using (var writer = new StreamWriter(stream, leaveOpen: true))
-        using (var csv = new CsvWriter(writer, CultureInfo.InvariantCulture))
+        using (var csv = CsvWriter.Create(stream, CsvOptions, leaveOpen: true))
         {
             foreach (var header in headers)
                 csv.WriteField(header);
-            csv.NextRecord();
+            csv.EndRecord();
 
             foreach (var row in rows)
             {
                 foreach (var cell in row)
                     csv.WriteField(SanitizeCell(cell ?? string.Empty));
-                csv.NextRecord();
+                csv.EndRecord();
             }
         }
         return stream.ToArray();

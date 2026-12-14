@@ -9,9 +9,8 @@
   them thin; logic goes in `Services/` (scoped, behind `I*Service` interfaces, returning `Result<T>`).
   Turn outcomes into statuses only through `EndpointResults` (`ToHttpResult`, `OkOrNotFound`, ...).
 - Imports: a service implements `ISpreadsheetImporter` and gets a route in `ImportEndpoints`. Unreadable
-  files surface as `SpreadsheetFormatException` → 400; other exceptions go to the global handler.
-- `Infrastructure/SpreadsheetParser.cs`: CSV/xlsx import (CsvHelper + ClosedXML).
-- Dev only: Scalar at `/scalar/v1`, OpenAPI at `/openapi/v1.json`.
+  files surface as `SpreadsheetFormatException` → 400; other exceptions go to the global handler. Match
+  keys aren't unique in the database, so a row matching several records is a row error, never a guess.
 
 ## Config
 

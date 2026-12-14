@@ -57,16 +57,16 @@ public class CompetitionResultService(ArcheryDbContext db) : ICompetitionResultS
 
         var result = await db.CompetitionResults.FindAsync([id], ct);
         if (result is null) return Result<CompetitionResult>.NotFound(NotFoundError);
-        result.BowClass                = input.BowClass;
-        result.AgeClass                = input.AgeClass;
-        result.Gender                  = input.Gender;
-        result.TotalScore              = input.TotalScore;
-        result.XCount                  = input.XCount;
-        result.Placement               = input.Placement;
-        result.IsDisqualified          = input.IsDisqualified;
-        result.Notes                   = input.Notes;
-        result.MemberId                = input.MemberId;
-        result.ExternalParticipantId   = input.ExternalParticipantId;
+        result.BowClass = input.BowClass;
+        result.AgeClass = input.AgeClass;
+        result.Gender = input.Gender;
+        result.TotalScore = input.TotalScore;
+        result.XCount = input.XCount;
+        result.Placement = input.Placement;
+        result.IsDisqualified = input.IsDisqualified;
+        result.Notes = input.Notes;
+        result.MemberId = input.MemberId;
+        result.ExternalParticipantId = input.ExternalParticipantId;
         try
         {
             await db.SaveChangesAsync(ct);

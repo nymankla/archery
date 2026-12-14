@@ -1,4 +1,4 @@
-﻿using Archery.Mobile.Core.Abstractions;
+using Archery.Mobile.Core.Abstractions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;

@@ -1,7 +1,5 @@
 using ClosedXML.Excel;
 using CsvHelper;
-using CsvHelper.Configuration;
-using System.Globalization;
 
 namespace aspire.ApiService.Infrastructure;
 
@@ -10,6 +8,14 @@ public sealed class SpreadsheetFormatException(string message, Exception inner) 
 
 public static class SpreadsheetParser
 {
+    // Comma only and strict: left to its defaults, CsvHelper guesses the separator and repairs bad quoting,
+    // which would import a damaged file as wrong data instead of rejecting it.
+    static readonly CsvReaderOptions CsvOptions = new()
+    {
+        Separator = ',',
+        MalformedData = CsvMalformedDataHandling.Throw
+    };
+
     /// <summary>Parses a CSV or .xlsx upload into rows. Each row is a case-insensitive column→value map.</summary>
     public static List<Dictionary<string, string>> Parse(IFormFile file)
     {
@@ -27,23 +33,18 @@ public static class SpreadsheetParser
 
     static List<Dictionary<string, string>> ParseCsv(Stream stream)
     {
-        using var reader = new StreamReader(stream);
-        using var csv = new CsvReader(reader, new CsvConfiguration(CultureInfo.InvariantCulture)
-        {
-            HeaderValidated = null,
-            MissingFieldFound = null
-        });
+        using var csv = CsvReader.Create(stream, CsvOptions);
 
-        csv.Read();
-        csv.ReadHeader();
-        var headers = csv.HeaderRecord ?? [];
+        var headers = csv.Headers;
+        if (headers.Count == 0)
+            throw new InvalidDataException("The file has no header row.");
 
         var rows = new List<Dictionary<string, string>>();
         while (csv.Read())
         {
             var row = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var header in headers)
-                row[header.Trim()] = csv.GetField(header)?.Trim() ?? string.Empty;
+                row[header.Trim()] = csv.GetString(header).Trim();
             rows.Add(row);
         }
         return rows;

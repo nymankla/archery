@@ -14,7 +14,7 @@ public class TrainingHistoryViewModelTests
         var (vm, api) = Build(new DateOnly(2026, 1, 5), new DateOnly(2026, 3, 9), new DateOnly(2026, 2, 1));
         api.Detail = new TrainingSessionDetail { SessionId = Guid.NewGuid(), Date = new DateOnly(2026, 3, 9) };
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.True(vm.HasDates);
         Assert.Equal(new DateTime(2026, 3, 9), vm.Dates[0]);
@@ -28,7 +28,7 @@ public class TrainingHistoryViewModelTests
     {
         var (vm, _) = Build();
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.False(vm.HasDates);
         Assert.Null(vm.SelectedDate);
@@ -62,7 +62,7 @@ public class TrainingHistoryViewModelTests
             ]
         };
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.Single(vm.MemberAttendees);
         Assert.Equal("Alex Anderson", vm.MemberAttendees[0].Name);
@@ -82,7 +82,7 @@ public class TrainingHistoryViewModelTests
         var (vm, api) = Build(new DateOnly(2026, 3, 9));
         api.Detail = new TrainingSessionDetail { SessionId = Guid.NewGuid(), Date = new DateOnly(2026, 3, 9) };
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.Empty(vm.MemberAttendees);
         Assert.False(vm.HasExternals);
@@ -100,7 +100,7 @@ public class TrainingHistoryViewModelTests
             Attendees = [new TrainingAttendeeInfo { MemberId = Guid.NewGuid(), MemberFirstName = "Alex", MemberLastName = "Anderson" }]
         };
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
         Assert.Single(vm.MemberAttendees);
 
         api.Detail = new TrainingSessionDetail
@@ -121,7 +121,7 @@ public class TrainingHistoryViewModelTests
         var (vm, api) = Build(new DateOnly(2026, 3, 9));
         api.Throws = new ArcheryApiException(new ApiError(500, []));
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.True(vm.HasError);
     }

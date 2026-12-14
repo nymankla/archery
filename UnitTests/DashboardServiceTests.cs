@@ -14,21 +14,32 @@ public class DashboardServiceTests
 
     static Member ActiveMember(string first, string last, DateOnly? joinDate = null) => new()
     {
-        Id = Guid.NewGuid(), FirstName = first, LastName = last,
-        IsActive = true, DateOfBirth = new DateOnly(1990, 1, 1),
+        Id = Guid.NewGuid(),
+        FirstName = first,
+        LastName = last,
+        IsActive = true,
+        DateOfBirth = new DateOnly(1990, 1, 1),
         JoinDate = joinDate ?? new DateOnly(2020, 1, 1)
     };
 
     static MembershipFee MakeFee(Guid memberId, int year, FeeStatus status, decimal amount) => new()
     {
-        Id = Guid.NewGuid(), MemberId = memberId, Year = year,
-        Amount = amount, Status = status, DueDate = new DateOnly(year, 3, 31)
+        Id = Guid.NewGuid(),
+        MemberId = memberId,
+        Year = year,
+        Amount = amount,
+        Status = status,
+        DueDate = new DateOnly(year, 3, 31)
     };
 
     static Competition MakeCompetition(string name, DateOnly date) => new()
     {
-        Id = Guid.NewGuid(), Name = name, Date = date,
-        Location = "Range", RoundType = "WA 18m", Type = CompetitionType.Indoor
+        Id = Guid.NewGuid(),
+        Name = name,
+        Date = date,
+        Location = "Range",
+        RoundType = "WA 18m",
+        Type = CompetitionType.Indoor
     };
 
     // ── Member stats ──────────────────────────────────────────────────────────
@@ -45,8 +56,12 @@ public class DashboardServiceTests
             ActiveMember("C", "D", new DateOnly(year - 1, 6, 1)),
             new Member
             {
-                Id = Guid.NewGuid(), FirstName = "E", LastName = "F", IsActive = false,
-                DateOfBirth = new DateOnly(1980, 1, 1), JoinDate = new DateOnly(2018, 1, 1)
+                Id = Guid.NewGuid(),
+                FirstName = "E",
+                LastName = "F",
+                IsActive = false,
+                DateOfBirth = new DateOnly(1980, 1, 1),
+                JoinDate = new DateOnly(2018, 1, 1)
             });
         await db.SaveChangesAsync(ct);
 
@@ -141,20 +156,20 @@ public class DashboardServiceTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = CreateDb();
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var year  = today.Year;
+        var year = today.Year;
 
-        db.Competitions.AddRange(
-            MakeCompetition("Past 1",    today.AddDays(-10)),
-            MakeCompetition("Past 2",    today.AddDays(-3)),
-            MakeCompetition("Future 1",  today.AddDays(7)),
-            MakeCompetition("Future 2",  today.AddDays(30)),
-            MakeCompetition("Last Year", new DateOnly(year - 1, 6, 1)));
+        // Near New Year some of these fall in the neighbouring year, so count the ones that don't.
+        DateOnly[] aroundToday = [today.AddDays(-10), today.AddDays(-3), today.AddDays(7), today.AddDays(30)];
+        var expectedThisYear = aroundToday.Count(d => d.Year == year);
+
+        db.Competitions.AddRange(aroundToday.Select(d => MakeCompetition($"On {d}", d)));
+        db.Competitions.Add(MakeCompetition("Last Year", new DateOnly(year - 1, 6, 1)));
         await db.SaveChangesAsync(ct);
 
         var svc = new DashboardService(db);
         var stats = await svc.GetDashboardAsync(ct);
 
-        Assert.Equal(4, stats.Competitions.TotalThisYear);
+        Assert.Equal(expectedThisYear, stats.Competitions.TotalThisYear);
         Assert.Equal(2, stats.Competitions.UpcomingCount);
     }
 
@@ -168,8 +183,8 @@ public class DashboardServiceTests
         var year = DateTime.Today.Year;
 
         var m1 = ActiveMember("High", "Scorer");
-        var m2 = ActiveMember("Mid",  "Scorer");
-        var m3 = ActiveMember("Low",  "Scorer");
+        var m2 = ActiveMember("Mid", "Scorer");
+        var m3 = ActiveMember("Low", "Scorer");
         db.Members.AddRange(m1, m2, m3);
 
         var comp = MakeCompetition("Test Cup", new DateOnly(year, 5, 1));
@@ -178,18 +193,33 @@ public class DashboardServiceTests
         db.CompetitionResults.AddRange(
             new CompetitionResult
             {
-                Id = Guid.NewGuid(), CompetitionId = comp.Id, MemberId = m1.Id,
-                TotalScore = 900, BowClass = BowClass.Recurve, AgeClass = AgeClass.Senior, Gender = Gender.Male
+                Id = Guid.NewGuid(),
+                CompetitionId = comp.Id,
+                MemberId = m1.Id,
+                TotalScore = 900,
+                BowClass = BowClass.Recurve,
+                AgeClass = AgeClass.Senior,
+                Gender = Gender.Male
             },
             new CompetitionResult
             {
-                Id = Guid.NewGuid(), CompetitionId = comp.Id, MemberId = m2.Id,
-                TotalScore = 820, BowClass = BowClass.Compound, AgeClass = AgeClass.Senior, Gender = Gender.Female
+                Id = Guid.NewGuid(),
+                CompetitionId = comp.Id,
+                MemberId = m2.Id,
+                TotalScore = 820,
+                BowClass = BowClass.Compound,
+                AgeClass = AgeClass.Senior,
+                Gender = Gender.Female
             },
             new CompetitionResult
             {
-                Id = Guid.NewGuid(), CompetitionId = comp.Id, MemberId = m3.Id,
-                TotalScore = 750, BowClass = BowClass.Barebow, AgeClass = AgeClass.Junior, Gender = Gender.Male
+                Id = Guid.NewGuid(),
+                CompetitionId = comp.Id,
+                MemberId = m3.Id,
+                TotalScore = 750,
+                BowClass = BowClass.Barebow,
+                AgeClass = AgeClass.Junior,
+                Gender = Gender.Male
             });
         await db.SaveChangesAsync(ct);
 

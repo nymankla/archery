@@ -12,29 +12,28 @@ dotnet build Archery.sln
 dotnet test Archery.sln                                 # unit + integration; integration needs Docker/Podman
 dotnet test UnitTests                                   # fast, no containers
 dotnet test Tests --filter "FullyQualifiedName~WebTests"
+dotnet test Archery.sln --collect:"XPlat Code Coverage"  # coverage; one cobertura report per test project
+dotnet format Archery.sln --verify-no-changes           # lint; drop the flag to fix
 dotnet build Archery.Mobile -f net11.0-android -t:Run   # needs maui-android workload + JAVA_HOME=JDK 21
 aspire publish | aspire deploy
 ```
 
 `Archery.Mobile` has no `Build.0` entries in `Archery.sln`, so the solution builds without the MAUI workload (CI).
 
-## Projects
-
-- **aspire.AppHost**: resource graph only. Postgres `postgres`→`db`, Keycloak `keycloak`
-  (persistent volumes) → `migrations` (runs to completion) → `apiservice` → `webfrontend`.
-- **aspire.ApiService**: minimal API, EF Core/Npgsql, Keycloak JWT bearer.
-- **aspire.Web**: Blazor interactive server, Keycloak OIDC.
-- **aspire.MigrationService**: worker that applies the EF Core migrations, then exits.
-- **aspire.ServiceDefaults**: OTel, service discovery, HTTP resilience, `/health` + `/alive`.
-- **Archery.Data** (`net11.0`): EF entities, `ArcheryDbContext`, migrations.
-- **Archery.Client** (`net11.0`): wire models + typed `ArcheryApiClient`, shared by Web and Mobile.
-- **Archery.Mobile.Core** (`net11.0`): mobile ViewModels + platform abstractions; no MAUI reference.
-- **Archery.Mobile** (`net11.0-android`): MAUI head.
-- **Tests**: integration, boots the full AppHost via `Aspire.Hosting.Testing`. **UnitTests**: services.
-  **Archery.Client.Tests**: contract tests over a stubbed `HttpMessageHandler`. **Archery.Mobile.Core.Tests**: ViewModels.
-
 Services find each other via Aspire service discovery (`https://apiservice`, `keycloak`), never hardcoded
 URLs. Culture defaults to `sv-SE` (`Locale` config key).
+
+## Tests and lint
+
+- Every code addition ships with tests in the same change; keep coverage high. Lint everything: `dotnet format`
+  clean and no build warnings. `.claude/hooks/verify.sh` runs lint and the fast tests when a Claude turn ends.
+- Tests run on xunit's VSTest runner (`xunit.v3.mtp-off`), not Microsoft.Testing.Platform, which refuses
+  VSTest on .NET 10+ SDKs. Keep `xunit.v3.mtp-off`, not `xunit.v3`, which pulls that platform back in.
+- Coverlet only measures assemblies loaded in the test process, so `aspire.Web`, `aspire.MigrationService`
+  and `Archery.Mobile` report nothing, and integration tests don't count toward the API they start.
+- `UnitTests/ApiFactory.cs` hosts the real API in-process (test auth, in-memory EF) for endpoint tests;
+  `TestDb` simulates PostgreSQL rejecting a save. In-memory EF proves neither SQL translation nor constraints:
+  those need `Tests/PostgresPersistenceTests.cs`. `ApiAuthorizationTests` fails on any route left unprotected.
 
 ## Build configuration
 
@@ -54,7 +53,7 @@ URLs. Culture defaults to `sv-SE` (`Locale` config key).
 
 ## .NET 11 RC workarounds (remove on .NET 11 GA / next Aspire)
 
-Targets .NET 11 RC2 (SDK pinned in `global.json`); Aspire 13.6 is built against .NET 10.
+Targets .NET 11 RC3 (SDK pinned in `global.json`); Aspire 13.6 is built against .NET 10.
 
-- `aspire.ApiService` references `Npgsql.EntityFrameworkCore.PostgreSQL` directly, or Aspire resolves the
-  EF Core 10 provider. Keep it on the EF Core line. GA swap: edit the RC2 group in `Directory.Packages.props`.
+- `Archery.Data` references `Npgsql.EntityFrameworkCore.PostgreSQL` directly, or Aspire resolves the
+  EF Core 10 provider. Keep it on the EF Core line. GA swap: edit the RC3 group in `Directory.Packages.props`.

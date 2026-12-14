@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Reflection;
 using Archery.Mobile.Auth;
 using Archery.Mobile.Configuration;

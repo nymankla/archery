@@ -34,7 +34,7 @@ public class MembersViewModelTests
     {
         var (vm, _, _, _, _) = Build(M("Alex", "Anderson"), M("Bo", "Berg"));
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(2, vm.Members.Count);
         Assert.False(vm.HasError);
@@ -46,7 +46,7 @@ public class MembersViewModelTests
     {
         var (vm, _, _, _, _) = Build(M("Alex", "Anderson"), M("Bo", "Berg", active: false));
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         Assert.True(vm.ActiveOnly);
         Assert.Single(vm.Members);
@@ -62,7 +62,7 @@ public class MembersViewModelTests
             M("Alex", "Anderson", email: "alex@example.com"),
             M("Bo", "Berg", email: "bo@example.com"));
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         vm.SearchText = "ANDER";
         Assert.Single(vm.Members);
@@ -79,7 +79,7 @@ public class MembersViewModelTests
             M("Alex", "Anderson", bow: BowClass.Recurve),
             M("Bo", "Berg", bow: BowClass.Compound));
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         vm.BowClassFilter = BowClass.Compound;
         Assert.Single(vm.Members);
@@ -96,7 +96,7 @@ public class MembersViewModelTests
             M("Old", "Member", joinYear: 2010),
             M("New", "Member", joinYear: 2024));
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         vm.Sort = MemberSort.JoinDateNewest;
         Assert.Equal("New", vm.Members[0].FirstName);
@@ -110,7 +110,7 @@ public class MembersViewModelTests
     {
         var (vm, _, _, _, _) = Build(M("Alex", "Anderson"), M("Bo", "Berg"));
 
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
         Assert.Equal("2 members", vm.CountSummary);
 
         vm.SearchText = "Alex";
@@ -121,7 +121,7 @@ public class MembersViewModelTests
     public async Task Delete_AsksFirstAndRemovesOnConfirm()
     {
         var (vm, api, _, dialogs, _) = Build(M("Alex", "Anderson"), M("Bo", "Berg"));
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
         var target = vm.Members[0];
 
         await vm.DeleteCommand.ExecuteAsync(target);
@@ -135,7 +135,7 @@ public class MembersViewModelTests
     public async Task Delete_DoesNothingWhenCancelled()
     {
         var (vm, api, _, dialogs, _) = Build(M("Alex", "Anderson"));
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
         dialogs.ConfirmResult = false;
 
         await vm.DeleteCommand.ExecuteAsync(vm.Members[0]);
@@ -148,7 +148,7 @@ public class MembersViewModelTests
     public async Task Delete_KeepsTheRowWhenTheServerRejectsIt()
     {
         var (vm, api, _, _, _) = Build(M("Alex", "Anderson"));
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         api.MutationStatus = HttpStatusCode.BadRequest;
         api.MutationBody = """{"errors":["Member has results and cannot be deleted."]}""";
@@ -163,7 +163,7 @@ public class MembersViewModelTests
     public async Task LoadFailure_SetsErrorAndLeavesTheListIntact()
     {
         var (vm, api, _, _, _) = Build(M("Alex", "Anderson"));
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
         Assert.Single(vm.Members);
 
         api.Throws = new HttpRequestException("no route to host");
@@ -189,7 +189,7 @@ public class MembersViewModelTests
     public async Task Open_NavigatesToDetailWithTheMemberId()
     {
         var (vm, _, nav, _, _) = Build(M("Alex", "Anderson"));
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
         var target = vm.Members[0];
 
         await vm.OpenCommand.ExecuteAsync(target);
@@ -202,7 +202,7 @@ public class MembersViewModelTests
     public async Task SignOut_ConfirmsThenClearsAndReturnsToLogin()
     {
         var (vm, _, nav, dialogs, auth) = Build(M("Alex", "Anderson"));
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
 
         await vm.SignOutCommand.ExecuteAsync(null);
 
@@ -216,7 +216,7 @@ public class MembersViewModelTests
     public async Task SignOut_CancelledLeavesTheSessionAlone()
     {
         var (vm, _, _, dialogs, auth) = Build(M("Alex", "Anderson"));
-        await vm.OnAppearingAsync();
+        await vm.OnAppearingAsync(TestContext.Current.CancellationToken);
         dialogs.ConfirmResult = false;
 
         await vm.SignOutCommand.ExecuteAsync(null);

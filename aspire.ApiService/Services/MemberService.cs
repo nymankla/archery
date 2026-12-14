@@ -43,19 +43,19 @@ public class MemberService(ArcheryDbContext db) : IMemberService
     {
         var member = await db.Members.FindAsync([id], ct);
         if (member is null) return Result<Member>.NotFound("Member not found.");
-        member.FirstName         = input.FirstName;
-        member.LastName          = input.LastName;
-        member.Address           = input.Address;
-        member.Phone             = input.Phone;
-        member.Email             = input.Email;
+        member.FirstName = input.FirstName;
+        member.LastName = input.LastName;
+        member.Address = input.Address;
+        member.Phone = input.Phone;
+        member.Email = input.Email;
         var personnummerResult = await NormalizeAndValidatePersonnummerAsync(input.Personnummer, id, ct);
         if (!personnummerResult.IsSuccess)
             return Result<Member>.Failure(personnummerResult.Errors);
 
-        member.Personnummer      = personnummerResult.Value;
-        member.DateOfBirth       = input.DateOfBirth;
-        member.JoinDate          = input.JoinDate;
-        member.IsActive          = input.IsActive;
+        member.Personnummer = personnummerResult.Value;
+        member.DateOfBirth = input.DateOfBirth;
+        member.JoinDate = input.JoinDate;
+        member.IsActive = input.IsActive;
         member.PreferredBowClass = input.PreferredBowClass;
         try
         {
@@ -85,9 +85,13 @@ public class MemberService(ArcheryDbContext db) : IMemberService
     {
         var rows = SpreadsheetParser.Parse(file);
 
-        var existingByKey = await db.Members
+        // Nothing makes email + birth date unique (twins sharing a parent's address), so a key can
+        // match several members. Those are reported rather than guessed at. Added rows join the
+        // lookup, so a row repeated in the file updates.
+        var withEmail = await db.Members
             .Where(m => m.Email != null)
-            .ToDictionaryAsync(m => (m.Email, m.DateOfBirth), ct);
+            .ToListAsync(ct);
+        var existingByKey = withEmail.GroupBy(m => (m.Email, m.DateOfBirth)).ToDictionary(g => g.Key, g => g.ToList());
 
         // Who owns each personnummer, loaded once instead of queried per row. Rows claim theirs as
         // they are accepted, so a number repeated within the file is caught as well.
@@ -96,16 +100,16 @@ public class MemberService(ArcheryDbContext db) : IMemberService
             .ToDictionaryAsync(m => m.Personnummer!, m => m.Id, ct);
 
         var imported = 0;
-        var updated  = 0;
-        var errors   = new List<string>();
+        var updated = 0;
+        var errors = new List<string>();
 
         for (var i = 0; i < rows.Count; i++)
         {
-            var row    = rows[i];
+            var row = rows[i];
             var rowNum = i + 2;
 
             var firstName = row.Col("FirstName");
-            var lastName  = row.Col("LastName");
+            var lastName = row.Col("LastName");
             if (string.IsNullOrWhiteSpace(firstName))
             { errors.Add($"Row {rowNum}: FirstName is required."); continue; }
             if (string.IsNullOrWhiteSpace(lastName))
@@ -113,45 +117,52 @@ public class MemberService(ArcheryDbContext db) : IMemberService
             if (!DateOnly.TryParse(row.Col("DateOfBirth"), out var dob))
             { errors.Add($"Row {rowNum}: Invalid DateOfBirth '{row.Col("DateOfBirth")}'."); continue; }
 
-            var email    = SpreadsheetParser.NullIfEmpty(row.Col("Email"));
+            var email = SpreadsheetParser.NullIfEmpty(row.Col("Email"));
             var personnummerRaw = SpreadsheetParser.NullIfEmpty(row.Col("Personnummer"));
             var joinDate = DateOnly.TryParse(row.Col("JoinDate"), out var jd) ? jd : DateOnly.FromDateTime(DateTime.Today);
             var isActive = bool.TryParse(row.Col("IsActive"), out var ia) ? ia : true;
             var bowClass = Enum.TryParse<BowClass>(row.Col("PreferredBowClass"), ignoreCase: true, out var bc) ? bc : BowClass.Recurve;
-            var existing = email is not null ? existingByKey.GetValueOrDefault((email, dob)) : null;
+            var matches = email is not null ? existingByKey.GetValueOrDefault((email, dob)) ?? [] : [];
+            if (matches.Count > 1)
+            { errors.Add($"Row {rowNum}: matches {matches.Count} existing members."); continue; }
+
+            var existing = matches.SingleOrDefault();
             var memberId = existing?.Id ?? Guid.NewGuid();
             if (!TryClaimPersonnummer(personnummerRaw, memberId, existing?.Personnummer, rowNum, out var normalizedPersonnummer))
                 continue;
 
             if (existing != null)
             {
-                existing.FirstName         = firstName;
-                existing.LastName          = lastName;
-                existing.Phone             = SpreadsheetParser.NullIfEmpty(row.Col("Phone"));
-                existing.Address           = SpreadsheetParser.NullIfEmpty(row.Col("Address"));
-                existing.Email             = email;
-                existing.Personnummer      = normalizedPersonnummer;
-                existing.JoinDate          = joinDate;
-                existing.IsActive          = isActive;
+                existing.FirstName = firstName;
+                existing.LastName = lastName;
+                existing.Phone = SpreadsheetParser.NullIfEmpty(row.Col("Phone"));
+                existing.Address = SpreadsheetParser.NullIfEmpty(row.Col("Address"));
+                existing.Email = email;
+                existing.Personnummer = normalizedPersonnummer;
+                existing.JoinDate = joinDate;
+                existing.IsActive = isActive;
                 existing.PreferredBowClass = bowClass;
                 updated++;
             }
             else
             {
-                db.Members.Add(new Member
+                var added = new Member
                 {
-                    Id                = memberId,
-                    FirstName         = firstName,
-                    LastName          = lastName,
-                    Email             = email,
-                    Personnummer      = normalizedPersonnummer,
-                    Phone             = SpreadsheetParser.NullIfEmpty(row.Col("Phone")),
-                    Address           = SpreadsheetParser.NullIfEmpty(row.Col("Address")),
-                    DateOfBirth       = dob,
-                    JoinDate          = joinDate,
-                    IsActive          = isActive,
+                    Id = memberId,
+                    FirstName = firstName,
+                    LastName = lastName,
+                    Email = email,
+                    Personnummer = normalizedPersonnummer,
+                    Phone = SpreadsheetParser.NullIfEmpty(row.Col("Phone")),
+                    Address = SpreadsheetParser.NullIfEmpty(row.Col("Address")),
+                    DateOfBirth = dob,
+                    JoinDate = joinDate,
+                    IsActive = isActive,
                     PreferredBowClass = bowClass
-                });
+                };
+                db.Members.Add(added);
+                if (email is not null)
+                    existingByKey[(email, dob)] = [added];
                 imported++;
             }
         }

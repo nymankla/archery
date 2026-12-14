@@ -89,12 +89,12 @@ public class MembershipFeeService(ArcheryDbContext db) : IMembershipFeeService
         foreach (var memberId in memberIds)
             db.MembershipFees.Add(new MembershipFee
             {
-                Id       = Guid.NewGuid(),
+                Id = Guid.NewGuid(),
                 MemberId = memberId,
-                Year     = year,
-                Amount   = amount,
-                DueDate  = dueDate,
-                Status   = FeeStatus.Unpaid
+                Year = year,
+                Amount = amount,
+                DueDate = dueDate,
+                Status = FeeStatus.Unpaid
             });
 
         try
@@ -116,11 +116,11 @@ public class MembershipFeeService(ArcheryDbContext db) : IMembershipFeeService
         if (await db.MembershipFees.AnyAsync(f => f.MemberId == fee.MemberId && f.Year == input.Year && f.Id != id, ct))
             return Result<MembershipFee>.Failure(DuplicateFeeError);
 
-        fee.Year     = input.Year;
-        fee.Amount   = input.Amount;
-        fee.DueDate  = input.DueDate;
+        fee.Year = input.Year;
+        fee.Amount = input.Amount;
+        fee.DueDate = input.DueDate;
         fee.PaidDate = input.PaidDate;
-        fee.Status   = input.Status;
+        fee.Status = input.Status;
         try
         {
             await db.SaveChangesAsync(ct);

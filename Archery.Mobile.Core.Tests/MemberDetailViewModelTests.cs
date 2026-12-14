@@ -38,7 +38,7 @@ public class MemberDetailViewModelTests
         var id = Guid.NewGuid();
         var (vm, _, _, _) = Build(Member(id), Fee(id, 2025), Fee(id, 2026));
 
-        await vm.InitialiseAsync(id);
+        await vm.InitialiseAsync(id, TestContext.Current.CancellationToken);
 
         Assert.True(vm.HasMember);
         Assert.Equal("Alex Anderson", vm.Title);
@@ -52,7 +52,7 @@ public class MemberDetailViewModelTests
         var id = Guid.NewGuid();
         var (vm, _, _, _) = Build(Member(id), Fee(id, 2024), Fee(id, 2026), Fee(id, 2025));
 
-        await vm.InitialiseAsync(id);
+        await vm.InitialiseAsync(id, TestContext.Current.CancellationToken);
 
         Assert.Equal([2026, 2025, 2024], vm.Fees.Select(f => f.Year));
     }
@@ -63,7 +63,7 @@ public class MemberDetailViewModelTests
         var id = Guid.NewGuid();
         var (vm, _, _, _) = Build(Member(id));
 
-        await vm.InitialiseAsync(id);
+        await vm.InitialiseAsync(id, TestContext.Current.CancellationToken);
 
         Assert.False(vm.HasFees);
         Assert.Empty(vm.Fees);
@@ -74,7 +74,7 @@ public class MemberDetailViewModelTests
     {
         var id = Guid.NewGuid();
         var (vm, api, _, _) = Build(Member(id), Fee(id, 2026));
-        await vm.InitialiseAsync(id);
+        await vm.InitialiseAsync(id, TestContext.Current.CancellationToken);
         var fee = vm.Fees[0];
 
         await vm.MarkPaidCommand.ExecuteAsync(fee);
@@ -92,7 +92,7 @@ public class MemberDetailViewModelTests
     {
         var id = Guid.NewGuid();
         var (vm, api, _, dialogs) = Build(Member(id), Fee(id, 2026));
-        await vm.InitialiseAsync(id);
+        await vm.InitialiseAsync(id, TestContext.Current.CancellationToken);
         dialogs.ConfirmResult = false;
 
         await vm.MarkPaidCommand.ExecuteAsync(vm.Fees[0]);
@@ -106,7 +106,7 @@ public class MemberDetailViewModelTests
     {
         var id = Guid.NewGuid();
         var (vm, api, _, dialogs) = Build(Member(id), Fee(id, 2026, FeeStatus.Paid));
-        await vm.InitialiseAsync(id);
+        await vm.InitialiseAsync(id, TestContext.Current.CancellationToken);
 
         await vm.MarkPaidCommand.ExecuteAsync(vm.Fees[0]);
 
@@ -119,7 +119,7 @@ public class MemberDetailViewModelTests
     {
         var id = Guid.NewGuid();
         var (vm, _, nav, _) = Build(Member(id));
-        await vm.InitialiseAsync(id);
+        await vm.InitialiseAsync(id, TestContext.Current.CancellationToken);
 
         await vm.EditCommand.ExecuteAsync(null);
 
