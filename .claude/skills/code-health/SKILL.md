@@ -55,7 +55,7 @@ Open every method in the top six by cognitive complexity and by length; never re
 - **EF queries.** In-memory EF proves neither SQL translation nor constraints. A refactor that changes a query needs `Tests/PostgresPersistenceTests.cs` or a run against PostgreSQL.
 - **Copies that are deliberate.** `Archery.Client/Models` (wire types) and `Archery.Data/Models` (entities) look alike on purpose: the API must never bind or return entities. Don't suggest merging them.
 - **Layers.** Logic in an endpoint belongs in `Services/`. Logic shared by Web and Mobile belongs in `Archery.Client`, which must stay trimmable and free of ASP.NET. Mobile logic goes in `Archery.Mobile.Core`, where it can be tested.
-- **Untested code.** `aspire.Web` and `Archery.Mobile` have no unit tests, and coverage reports nothing for them. Say so when recommending a change there, and rank it lower or propose moving the logic somewhere testable first.
+- **Untested code.** `Archery.Mobile` and `aspire.MigrationService` have no unit tests, and coverage reports nothing for them. Say so when recommending a change there, and rank it lower or propose moving the logic somewhere testable first.
 
 ## 4. Report
 

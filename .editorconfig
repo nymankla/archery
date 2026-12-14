@@ -32,5 +32,5 @@ generated_code = true
 dotnet_diagnostic.CA1000.severity = none
 
 # Test names use Method_Scenario underscores by convention.
-[{UnitTests,Tests,Archery.Client.Tests,Archery.Mobile.Core.Tests}/**.cs]
+[{UnitTests,Tests,Archery.Client.Tests,Archery.Mobile.Core.Tests,aspire.Web.Tests}/**.cs]
 dotnet_diagnostic.CA1707.severity = none

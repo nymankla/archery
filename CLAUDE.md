@@ -33,11 +33,13 @@ URLs. Culture defaults to `sv-SE` (`Locale` config key).
   or add to its `Baseline`. The `code-health` skill explains the metrics and ranks refactoring candidates.
 - Tests run on xunit's VSTest runner (`xunit.v3.mtp-off`), not Microsoft.Testing.Platform, which refuses
   VSTest on .NET 10+ SDKs. Keep `xunit.v3.mtp-off`, not `xunit.v3`, which pulls that platform back in.
-- Coverage gate: `dotnet test` on the three fast test projects fails when an assembly they own has under 90 % line
+- Coverage gate: `dotnet test` on the four fast test projects fails when an assembly they own has under 90 % line
   coverage (`Coverage.props`; generated code and migrations don't count, `--filter` runs aren't measured). Never lower
   the threshold or exclude hand-written code: add tests.
-- Coverlet only measures assemblies loaded in the test process, so `aspire.Web`, `aspire.MigrationService`
-  and `Archery.Mobile` report nothing, and integration tests don't count toward the API they start.
+- Coverlet only measures assemblies loaded in the test process, so `aspire.MigrationService` and
+  `Archery.Mobile` report nothing, and integration tests don't count toward the API they start.
+- `aspire.Web.Tests` (bUnit): components derive from `WebTest`, which runs the real `ArcheryApiClient` on a `FakeApi`;
+  an unplanned GET throws. `WebFactory` hosts the whole web app, with only Keycloak and the API swapped out.
 - `UnitTests/ApiFactory.cs` hosts the real API in-process (test auth, in-memory EF) for endpoint tests;
   `TestDb` simulates PostgreSQL rejecting a save. In-memory EF proves neither SQL translation nor constraints:
   those need `Tests/PostgresPersistenceTests.cs`. `ApiAuthorizationTests` fails on any route left unprotected.

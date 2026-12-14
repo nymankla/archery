@@ -1,0 +1,172 @@
+using AngleSharp.Dom;
+using aspire.Web.Components.Pages;
+
+namespace aspire.Web.Tests.Pages;
+
+public class TrainingAttendanceTests : WebTest
+{
+    static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.Today);
+
+    static readonly Member Anna = new() { Id = Guid.NewGuid(), FirstName = "Anna", LastName = "Berg" };
+    static readonly Member Bo = new() { Id = Guid.NewGuid(), FirstName = "Bo", LastName = "Ek", IsActive = false };
+    static readonly ExternalParticipant Gustav = new() { Id = Guid.NewGuid(), FirstName = "Gustav", LastName = "Holm", ClubAffiliation = "Umeå BK" };
+    static readonly ExternalParticipant Olle = new() { Id = Guid.NewGuid(), FirstName = "Olle", LastName = "Lund" };
+
+    static string ByDate(DateOnly date) => $"/training-attendance/by-date?date={date:yyyy-MM-dd}";
+
+    static TrainingSessionDetail Session(string? notes, params TrainingAttendeeInfo[] attendees) =>
+        new() { SessionId = Guid.NewGuid(), Notes = notes, Attendees = [.. attendees] };
+
+    IRenderedComponent<TrainingAttendance> RenderPage(TrainingSessionDetail? today = null)
+    {
+        Api.Returns("/members", new[] { Bo, Anna });
+        Api.Returns("/external-participants", new[] { Olle, Gustav });
+        Api.Returns(ByDate(Today), today);
+        return Render<TrainingAttendance>();
+    }
+
+    static IElement Box(IRenderedComponent<TrainingAttendance> cut, Guid id) => cut.Find($"input[type=checkbox][id$='{id}']");
+
+    static string[] Names(IRenderedComponent<TrainingAttendance> cut, string kind) =>
+        [.. cut.FindAll($"input[id^='{kind}-'] + label").Select(l => l.Text())];
+
+    static string Total(IRenderedComponent<TrainingAttendance> cut) =>
+        Assert.Single(cut.FindAll("strong"), s => s.Text() == "Total selected:").ParentElement!.Text();
+
+    [Fact]
+    public void WhileLoading_SaysSo()
+    {
+        var gate = Api.Hold("GET /external-participants");
+        var cut = RenderPage();
+        Assert.Contains("Loading...", cut.Markup, StringComparison.Ordinal);
+
+        gate.SetResult();
+
+        cut.WaitForAssertion(() => Assert.Equal("Total selected: 0", Total(cut)));
+    }
+
+    [Fact]
+    public void SavedAttendance_IsTickedFromTheStart()
+    {
+        var cut = RenderPage(Session("Indoor", new() { MemberId = Anna.Id }, new() { ExternalParticipantId = Gustav.Id }));
+
+        Assert.True(Box(cut, Anna.Id).HasAttribute("checked"));
+        Assert.True(Box(cut, Gustav.Id).HasAttribute("checked"));
+        Assert.False(Box(cut, Olle.Id).HasAttribute("checked"));
+        Assert.Equal("Indoor", cut.Field("Notes (optional)").GetAttribute("value"));
+        Assert.Equal("Total selected: 2", Total(cut));
+    }
+
+    [Fact]
+    public async Task InactiveMembers_AreHiddenUntilAskedFor()
+    {
+        var cut = RenderPage();
+        Assert.Equal(["Anna Berg"], Names(cut, "member"));
+
+        await cut.Find("#activeOnly").SetAsync(false);
+
+        Assert.Equal(["Anna Berg", "Bo Ek Inactive"], Names(cut, "member"));
+    }
+
+    [Fact]
+    public async Task Search_NarrowsEachListOnItsOwn()
+    {
+        var cut = RenderPage();
+        Assert.Equal(["Gustav Holm (Umeå BK)", "Olle Lund"], Names(cut, "external"));
+
+        await cut.Find("input[placeholder='Search members...']").TypeAsync("nobody");
+        Assert.Empty(Names(cut, "member"));
+        Assert.Equal(2, Names(cut, "external").Length);
+
+        await cut.Find("input[placeholder='Search external participants...']").TypeAsync("UMEÅ");
+        Assert.Equal(["Gustav Holm (Umeå BK)"], Names(cut, "external"));
+    }
+
+    [Fact]
+    public async Task Save_SendsWhoIsTicked()
+    {
+        var cut = RenderPage(Session(null, new TrainingAttendeeInfo { ExternalParticipantId = Olle.Id }));
+        await Box(cut, Anna.Id).SetAsync(true);
+        await Box(cut, Gustav.Id).SetAsync(true);
+        await Box(cut, Olle.Id).SetAsync(false);
+        await cut.Field("Notes (optional)").SetAsync("Windy");
+
+        await cut.Button("Save Attendance").ClickAsync();
+
+        var sent = Api.Sent<SaveTrainingAttendanceRequest>($"PUT {ByDate(Today)}");
+        Assert.Equal("Windy", sent.Notes);
+        Assert.Equal([Anna.Id], sent.MemberIds);
+        Assert.Equal([Gustav.Id], sent.ExternalParticipantIds);
+        Assert.Equal($"Saved attendance for {Today:yyyy-MM-dd} with 2 participant(s).", cut.Find(".alert-success").Text());
+    }
+
+    [Fact]
+    public async Task WhileSaving_TheButtonIsOff()
+    {
+        var cut = RenderPage();
+        var gate = Api.Hold($"PUT {ByDate(Today)}");
+
+        var saving = cut.Button("Save Attendance").ClickAsync();
+        Assert.True(cut.Button("Save Attendance").HasAttribute("disabled"));
+
+        gate.SetResult();
+        await saving;
+        Assert.False(cut.Button("Save Attendance").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public async Task RejectedSave_ShowsWhyAndKeepsTheSelection()
+    {
+        Api.Fails($"PUT {ByDate(Today)}", "The date is in the future.");
+        var cut = RenderPage();
+        await Box(cut, Anna.Id).SetAsync(true);
+
+        await cut.Button("Save Attendance").ClickAsync();
+
+        Assert.Contains("The date is in the future.", cut.Alert(), StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll(".alert-success"));
+        Assert.Equal("Total selected: 1", Total(cut));
+    }
+
+    [Fact]
+    public async Task ClearSelection_UnticksEveryone()
+    {
+        var cut = RenderPage(Session(null, new() { MemberId = Anna.Id }, new() { ExternalParticipantId = Gustav.Id }));
+
+        await Box(cut, Anna.Id).SetAsync(false);
+        Assert.Equal("Total selected: 1", Total(cut));
+        await cut.Button("Clear Selection").ClickAsync();
+
+        Assert.Equal("Total selected: 0", Total(cut));
+    }
+
+    [Fact]
+    public async Task AnotherDate_LoadsThatDaysAttendance()
+    {
+        var other = Today.AddDays(-7);
+        Api.Returns(ByDate(other), Session("Outdoor", new TrainingAttendeeInfo { ExternalParticipantId = Olle.Id }));
+        var cut = RenderPage(Session("Indoor", new TrainingAttendeeInfo { MemberId = Anna.Id }));
+        await cut.Button("Save Attendance").ClickAsync();
+
+        await cut.Field("Training Date").TypeAsync($"{other:yyyy-MM-dd}");
+
+        Assert.False(Box(cut, Anna.Id).HasAttribute("checked"));
+        Assert.True(Box(cut, Olle.Id).HasAttribute("checked"));
+        Assert.Equal("Outdoor", cut.Field("Notes (optional)").GetAttribute("value"));
+        // The message was about the other date.
+        Assert.Empty(cut.FindAll(".alert-success"));
+    }
+
+    [Fact]
+    public async Task DateWithoutASession_StartsEmpty()
+    {
+        var other = Today.AddDays(-7);
+        Api.Returns(ByDate(other), null);
+        var cut = RenderPage(Session("Indoor", new TrainingAttendeeInfo { MemberId = Anna.Id }));
+
+        await cut.Field("Training Date").TypeAsync($"{other:yyyy-MM-dd}");
+
+        Assert.Equal("Total selected: 0", Total(cut));
+        Assert.True(string.IsNullOrEmpty(cut.Field("Notes (optional)").GetAttribute("value")));
+    }
+}

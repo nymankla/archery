@@ -29,7 +29,7 @@ fail() {
 out=$(dotnet format Archery.sln --verify-no-changes --exclude-diagnostics BL0016 2>&1) \
   || fail "dotnet format found problems; run 'dotnet format Archery.sln'" "$out"
 
-for project in UnitTests Archery.Client.Tests Archery.Mobile.Core.Tests; do
+for project in UnitTests Archery.Client.Tests Archery.Mobile.Core.Tests aspire.Web.Tests; do
   out=$(dotnet test "$project" 2>&1) || fail "tests failed in $project" "$out"
 done
 
