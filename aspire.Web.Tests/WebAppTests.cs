@@ -52,8 +52,19 @@ public sealed class WebAppTests : IDisposable
     [Theory]
     [InlineData("/login", "/")]
     [InlineData("/login?returnUrl=%2Fmembers", "/members")]
+    [InlineData("/login?returnUrl=%2Fmembers%3Fx%3D1", "/members?x=1")]
     public async Task Login_ComesBackToThePageYouWanted(string url, string returnsTo) =>
         Assert.Equal(returnsTo, await ReturnAddressAsync(url));
+
+    // Otherwise a link to our own login page could hand the user over to somebody else's site.
+    [Theory]
+    [InlineData("https://evil.example/")]
+    [InlineData("//evil.example/")]
+    [InlineData("/\\evil.example/")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("")]
+    public async Task Login_NeverLeavesTheApp(string returnUrl) =>
+        Assert.Equal("/", await ReturnAddressAsync($"/login?returnUrl={Uri.EscapeDataString(returnUrl)}"));
 
     [Fact]
     public async Task SignedIn_PagesArriveWithTheirDataFetchedAsTheUser()
