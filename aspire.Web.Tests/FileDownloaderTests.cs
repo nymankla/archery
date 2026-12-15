@@ -1,0 +1,40 @@
+using Microsoft.Extensions.DependencyInjection;
+
+namespace aspire.Web.Tests;
+
+public class FileDownloaderTests : WebTest
+{
+    FileDownloader Downloader => Services.GetRequiredService<FileDownloader>();
+
+    [Fact]
+    public async Task ExportedFile_IsSavedInTheBrowser()
+    {
+        AllowDownloads();
+
+        var error = await Downloader.DownloadAsync(Task.FromResult<ExportedFile?>(
+            new ExportedFile("members.csv", "text/csv", [1, 2, 3])));
+
+        Assert.Null(error);
+        Assert.Equal([("members.csv", Convert.ToBase64String([1, 2, 3]))], SavedFiles);
+    }
+
+    [Fact]
+    public async Task NoFile_SavesNothingAndIsNoError()
+    {
+        AllowDownloads();
+
+        Assert.Null(await Downloader.DownloadAsync(Task.FromResult<ExportedFile?>(null)));
+        Assert.Empty(JSInterop.Invocations);
+    }
+
+    [Fact]
+    public async Task FailedExport_GivesTheErrorAndSavesNothing()
+    {
+        var failure = new ApiError(400, ["Export is turned off."]);
+
+        var error = await Downloader.DownloadAsync(Task.FromException<ExportedFile?>(new ArcheryApiException(failure)));
+
+        Assert.Same(failure, error);
+        Assert.Empty(JSInterop.Invocations);
+    }
+}
