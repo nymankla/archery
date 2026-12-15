@@ -24,7 +24,7 @@
     <div class="alert alert-danger">@formError</div>
 }
 
-<LoadFailure What="the fees" Error="loadError" OnRetry="Reload" />
+<LoadFailure What="the fees" Error="rows.Error" OnRetry="Reload" />
 
 @if (showBulkCreate)
 {
@@ -78,25 +78,22 @@
     </div>
 }
 
-@if (rows == null)
+@if (rows is Loading)
 {
-    @if (loadError is null)
-    {
-        <p><em>Loading...</em></p>
-    }
+    <p><em>Loading...</em></p>
 }
-else
+else if (rows.Data is { } all)
 {
-    var paid    = rows.Count(r => r.Status == FeeStatus.Paid);
-    var unpaid  = rows.Count(r => r.Status == FeeStatus.Unpaid);
-    var partial = rows.Count(r => r.Status == FeeStatus.Partial);
-    var noFee   = rows.Count(r => r.FeeId == null);
+    var paid    = all.Count(r => r.Status == FeeStatus.Paid);
+    var unpaid  = all.Count(r => r.Status == FeeStatus.Unpaid);
+    var partial = all.Count(r => r.Status == FeeStatus.Partial);
+    var noFee   = all.Count(r => r.FeeId == null);
 
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
             <div class="card text-center border-0 bg-light">
                 <div class="card-body py-2">
-                    <div class="fs-4 fw-bold">@rows.Count</div>
+                    <div class="fs-4 fw-bold">@all.Count</div>
                     <div class="text-muted small">Active members</div>
                 </div>
             </div>
@@ -155,7 +152,7 @@ else
     }
     else
     {
-        <div class="text-muted small mb-2">Showing @visible.Count of @(rows?.Count ?? 0) member@((rows?.Count ?? 0) == 1 ? "" : "s")</div>
+        <div class="text-muted small mb-2">Showing @visible.Count of @all.Count member@(all.Count == 1 ? "" : "s")</div>
         <table class="table table-striped table-hover align-middle">
             <thead>
                 <tr>
@@ -233,7 +230,6 @@ else
     bool showBulkCreate;
     bool busy;
     string? formError;
-    ApiError? loadError;
 
     decimal defaultAmount = 500;
     DateOnly defaultDueDate;
@@ -246,7 +242,7 @@ else
     {
         get
         {
-            var q = (rows ?? []).Where(r => r.FeeId == null);
+            var q = (rows.Data ?? []).Where(r => r.FeeId == null);
             if (!ageFilterEnabled) return q;
             var cutoff = selectedYear - ageFilterAge;
             return ageFilterOp == ">"
@@ -255,7 +251,7 @@ else
         }
     }
 
-    List<MemberFeeOverview>? rows;
+    LoadState<List<MemberFeeOverview>> rows = new Loading();
 
     string searchText = string.Empty;
 
@@ -276,10 +272,10 @@ else
         {
             IEnumerable<MemberFeeOverview> q = activeFilter switch
             {
-                "paid"   => rows?.Where(r => r.Status == FeeStatus.Paid) ?? [],
-                "unpaid" => rows?.Where(r => r.Status is FeeStatus.Unpaid or FeeStatus.Partial) ?? [],
-                "nofee"  => rows?.Where(r => r.FeeId == null) ?? [],
-                _        => rows ?? []
+                "paid"   => rows.Data?.Where(r => r.Status == FeeStatus.Paid) ?? [],
+                "unpaid" => rows.Data?.Where(r => r.Status is FeeStatus.Unpaid or FeeStatus.Partial) ?? [],
+                "nofee"  => rows.Data?.Where(r => r.FeeId == null) ?? [],
+                _        => rows.Data ?? []
             };
             if (!string.IsNullOrWhiteSpace(searchText))
                 q = q.Where(r =>
@@ -298,8 +294,8 @@ else
     async Task Reload()
     {
         // Cleared first: another year's fees must not stay on screen under this year.
-        rows = null;
-        loadError = (await Api.GetFeeOverviewAsync(selectedYear).TryAsync()).OnSuccess(loaded => rows = loaded?.ToList() ?? []);
+        rows = new Loading();
+        rows = rows.After(await Api.GetFeeOverviewAsync(selectedYear).TryAsync(), loaded => loaded?.ToList() ?? []);
     }
 
     void ToggleBulkCreate() => showBulkCreate = !showBulkCreate;

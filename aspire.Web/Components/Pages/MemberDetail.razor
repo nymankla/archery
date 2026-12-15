@@ -3,19 +3,16 @@
 @inject ArcheryApiClient Api
 @inject NavigationManager Nav
 
-<PageTitle>@(member?.FullName ?? "Member")</PageTitle>
+<PageTitle>@(memberState.Data?.FullName ?? "Member")</PageTitle>
 
-@if (member == null)
+@if (memberState is Loading)
 {
-    @if (loadError is null)
-    {
-        <p><em>Loading...</em></p>
-    }
-    else
-    {
-        <LoadFailure What="the member" Error="loadError" OnRetry="LoadAsync" NotFoundText="This member doesn't exist. They may have been deleted." />
-        <a href="/members" class="btn btn-outline-secondary">Back</a>
-    }
+    <p><em>Loading...</em></p>
+}
+else if (memberState.Data is not { } member)
+{
+    <LoadFailure What="the member" Error="memberState.Error" OnRetry="LoadAsync" NotFoundText="This member doesn't exist. They may have been deleted." />
+    <a href="/members" class="btn btn-outline-secondary">Back</a>
 }
 else
 {
@@ -105,20 +102,17 @@ else
         </div>
     }
 
-    <LoadFailure What="the fees" Error="loadError" OnRetry="ReloadFees" />
+    <LoadFailure What="the fees" Error="feesState.Error" OnRetry="ReloadFees" />
 
-    @if (fees == null)
+    @if (feesState is Loading)
     {
-        @if (loadError is null)
-        {
-            <p><em>Loading fees...</em></p>
-        }
+        <p><em>Loading fees...</em></p>
     }
-    else if (fees.Length == 0)
+    else if (feesState.Data is { Length: 0 })
     {
         <p>No fees recorded.</p>
     }
-    else
+    else if (feesState.Data is { } fees)
     {
         var visibleFees = sort.Apply(fees);
         <table class="table table-sm table-striped">
@@ -161,10 +155,9 @@ else
 
     ConfirmDialog confirm = default!;
     ApiError? pageError;
-    ApiError? loadError;
 
-    Member? member;
-    MembershipFee[]? fees;
+    LoadState<Member?> memberState = new Loading();
+    LoadState<MembershipFee[]> feesState = new Loading();
     MembershipFee? editingFee;
     bool showFeeForm;
 
@@ -182,14 +175,14 @@ else
 
     async Task LoadAsync()
     {
-        loadError = (await Api.GetMemberAsync(Id).TryAsync()).OnSuccess(loaded => member = loaded);
-        if (loadError is null)
+        memberState = memberState.After(await Api.GetMemberAsync(Id).TryAsync());
+        if (memberState is Loaded<Member?>)
             await ReloadFees();
     }
 
     async Task ReloadFees()
     {
-        loadError = (await Api.GetFeesByMemberAsync(Id).TryAsync()).OnSuccess(loaded => fees = loaded ?? []);
+        feesState = feesState.After(await Api.GetFeesByMemberAsync(Id).TryAsync(), loaded => loaded ?? []);
     }
 
     void ShowAddFeeForm()

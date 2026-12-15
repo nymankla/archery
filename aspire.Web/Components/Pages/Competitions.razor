@@ -13,7 +13,7 @@
 </div>
 
 <ErrorAlert @bind-Error="pageError" />
-<LoadFailure What="the competitions" Error="loadError" OnRetry="Reload" />
+<LoadFailure What="the competitions" Error="competitions.Error" OnRetry="Reload" />
 
 @if (showImport)
 {
@@ -74,20 +74,17 @@
     </div>
 }
 
-@if (competitions == null)
+@if (competitions is Loading)
 {
-    @if (loadError is null)
-    {
-        <p><em>Loading...</em></p>
-    }
+    <p><em>Loading...</em></p>
 }
-else if (competitions.Length == 0)
+else if (competitions.Data is { Length: 0 })
 {
     <p>No competitions registered yet.</p>
 }
-else
+else if (competitions.Data is { } all)
 {
-    var visible = sort.Apply(competitions);
+    var visible = sort.Apply(all);
     <table class="table table-striped table-hover">
         <thead>
             <tr>
@@ -123,9 +120,8 @@ else
 @code {
     ConfirmDialog confirm = default!;
     ApiError? pageError;
-    ApiError? loadError;
 
-    Competition[]? competitions;
+    LoadState<Competition[]> competitions = new Loading();
     Competition? editing;
     bool showForm;
     bool showImport;
@@ -144,7 +140,7 @@ else
 
     async Task Reload()
     {
-        loadError = (await Api.GetCompetitionsAsync().TryAsync()).OnSuccess(loaded => competitions = loaded ?? []);
+        competitions = competitions.After(await Api.GetCompetitionsAsync().TryAsync(), loaded => loaded ?? []);
     }
 
     void ShowAddForm()

@@ -1,5 +1,5 @@
 @* Shown when a page couldn't load its data. Use as
-   <LoadFailure What="the members" Error="loadError" OnRetry="Reload" />; the page hides its own "Loading..." meanwhile. *@
+   <LoadFailure What="the members" Error="members.Error" OnRetry="Reload" />, where members is a LoadState. *@
 
 @if (Error is not null)
 {
