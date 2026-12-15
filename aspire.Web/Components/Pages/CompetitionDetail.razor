@@ -44,12 +44,12 @@ else
         <button class="btn btn-primary btn-sm" @onclick="ShowAddParticipantForm">Register Participant</button>
     </div>
 
-    @if (showParticipantForm)
+    @if (editingParticipant is not null)
     {
         <div class="card mb-4">
             <div class="card-body">
                 <h6 class="card-title">Register Participant</h6>
-                <EditForm Model="editingParticipant" OnValidSubmit="SaveParticipant">
+                <EditForm Model="editingParticipant" OnValidSubmit="() => SaveParticipant(editingParticipant)">
                     <div class="row g-3">
                         <div class="col-12">
                             <div class="btn-group" role="group">
@@ -64,7 +64,7 @@ else
                         {
                             <div class="col-md-6">
                                 <label class="form-label">Member</label>
-                                <InputSelect @bind-Value="editingParticipant!.MemberId" class="form-select">
+                                <InputSelect @bind-Value="editingParticipant.MemberId" class="form-select">
                                     <option value="">-- Select --</option>
                                     @foreach (var m in members ?? [])
                                     {
@@ -77,7 +77,7 @@ else
                         {
                             <div class="col-md-6">
                                 <label class="form-label">External Participant</label>
-                                <InputSelect @bind-Value="editingParticipant!.ExternalParticipantId" class="form-select">
+                                <InputSelect @bind-Value="editingParticipant.ExternalParticipantId" class="form-select">
                                     <option value="">-- Select --</option>
                                     @foreach (var p in externalParticipants ?? [])
                                     {
@@ -89,7 +89,7 @@ else
 
                         <div class="col-md-4">
                             <label class="form-label">Bow Class</label>
-                            <InputSelect @bind-Value="editingParticipant!.BowClass" class="form-select">
+                            <InputSelect @bind-Value="editingParticipant.BowClass" class="form-select">
                                 @foreach (var val in Enum.GetValues<BowClass>())
                                 {
                                     <option value="@val">@val</option>
@@ -98,7 +98,7 @@ else
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">Age Class</label>
-                            <InputSelect @bind-Value="editingParticipant!.AgeClass" class="form-select">
+                            <InputSelect @bind-Value="editingParticipant.AgeClass" class="form-select">
                                 @foreach (var val in Enum.GetValues<AgeClass>())
                                 {
                                     <option value="@val">@val</option>
@@ -107,7 +107,7 @@ else
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">Gender</label>
-                            <InputSelect @bind-Value="editingParticipant!.Gender" class="form-select">
+                            <InputSelect @bind-Value="editingParticipant.Gender" class="form-select">
                                 @foreach (var val in Enum.GetValues<Gender>())
                                 {
                                     <option value="@val">@val</option>
@@ -208,13 +208,13 @@ else
         <button class="btn btn-primary btn-sm" @onclick="ShowAddResultForm">Add Result</button>
     </div>
 
-    @if (showResultForm)
+    @if (editingResult is not null)
     {
         <div class="card mb-4">
             <div class="card-body">
-                <h6 class="card-title">@(editingResult!.Id == Guid.Empty ? "New Result" : "Edit Result")</h6>
-                <EditForm Model="editingResult" OnValidSubmit="SaveResult">
-                    @if (editingResult!.Id == Guid.Empty)
+                <h6 class="card-title">@(editingResult.Id == Guid.Empty ? "New Result" : "Edit Result")</h6>
+                <EditForm Model="editingResult" OnValidSubmit="() => SaveResult(editingResult)">
+                    @if (editingResult.Id == Guid.Empty)
                     {
                         var available = RegisteredWithoutResult().ToList();
                         @if (available.Count > 0)
@@ -224,7 +224,7 @@ else
                                 <div class="d-flex flex-wrap gap-2 mt-1">
                                     @foreach (var p in available)
                                     {
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => FillFromParticipant(p)">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => FillFromParticipant(editingResult, p)">
                                             @p.ParticipantName
                                         </button>
                                     }
@@ -435,11 +435,9 @@ else
     Member[]? members;
     ExternalParticipant[]? externalParticipants;
     CompetitionParticipant? editingParticipant;
-    bool showParticipantForm;
     string? participantFormError;
     ParticipantKind participantFormType = ParticipantKind.Member;
     CompetitionResult? editingResult;
-    bool showResultForm;
     string? formError;
     ParticipantKind participantType = ParticipantKind.Member;
 
@@ -527,31 +525,29 @@ else
         editingParticipant = new CompetitionParticipant { CompetitionId = Id };
         participantFormType = ParticipantKind.Member;
         participantFormError = null;
-        showParticipantForm = true;
     }
 
     void CancelParticipantForm()
     {
-        showParticipantForm = false;
         editingParticipant = null;
         participantFormError = null;
     }
 
-    async Task SaveParticipant()
+    async Task SaveParticipant(CompetitionParticipant participant)
     {
-        if (Participant.Picked(participantFormType, editingParticipant!.MemberId, editingParticipant.ExternalParticipantId) is not { } who)
+        if (Participant.Picked(participantFormType, participant.MemberId, participant.ExternalParticipantId) is not { } who)
         {
             participantFormError = "Please select a participant.";
             return;
         }
-        editingParticipant.MemberId = who.MemberId;
-        editingParticipant.ExternalParticipantId = who.ExternalParticipantId;
+        participant.MemberId = who.MemberId;
+        participant.ExternalParticipantId = who.ExternalParticipantId;
 
-        participantFormError = (await Api.RegisterParticipantAsync(editingParticipant).TryAsync())?.Summary;
+        participantFormError = (await Api.RegisterParticipantAsync(participant).TryAsync())?.Summary;
         if (participantFormError is not null)
             return;
 
-        showParticipantForm = false;
+        editingParticipant = null;
         await ReloadParticipants();
     }
 
@@ -565,13 +561,13 @@ else
     IEnumerable<CompetitionParticipant> RegisteredWithoutResult() =>
         (participantsState.Data ?? []).Where(p => !HasResult(p));
 
-    void FillFromParticipant(CompetitionParticipant p)
+    void FillFromParticipant(CompetitionResult result, CompetitionParticipant p)
     {
-        editingResult!.MemberId = p.MemberId;
-        editingResult.ExternalParticipantId = p.ExternalParticipantId;
-        editingResult.BowClass = p.BowClass;
-        editingResult.AgeClass = p.AgeClass;
-        editingResult.Gender = p.Gender;
+        result.MemberId = p.MemberId;
+        result.ExternalParticipantId = p.ExternalParticipantId;
+        result.BowClass = p.BowClass;
+        result.AgeClass = p.AgeClass;
+        result.Gender = p.Gender;
         participantType = p.ToParticipant().Kind;
     }
 
@@ -579,10 +575,10 @@ else
 
     void ShowAddResultFromParticipant(CompetitionParticipant p)
     {
-        editingResult = new CompetitionResult { CompetitionId = Id };
-        FillFromParticipant(p);
+        var result = new CompetitionResult { CompetitionId = Id };
+        FillFromParticipant(result, p);
+        editingResult = result;
         formError = null;
-        showResultForm = true;
     }
 
     void ShowAddResultForm()
@@ -590,7 +586,6 @@ else
         editingResult = new CompetitionResult { CompetitionId = Id };
         participantType = ParticipantKind.Member;
         formError = null;
-        showResultForm = true;
     }
 
     void ShowEditResultForm(CompetitionResult r)
@@ -605,33 +600,31 @@ else
         };
         participantType = r.ToParticipant().Kind;
         formError = null;
-        showResultForm = true;
     }
 
     void CancelResultForm()
     {
-        showResultForm = false;
         editingResult = null;
         formError = null;
     }
 
-    async Task SaveResult()
+    async Task SaveResult(CompetitionResult result)
     {
-        if (Participant.Picked(participantType, editingResult!.MemberId, editingResult.ExternalParticipantId) is not { } who)
+        if (Participant.Picked(participantType, result.MemberId, result.ExternalParticipantId) is not { } who)
         {
             formError = "Please select a participant.";
             return;
         }
-        editingResult.MemberId = who.MemberId;
-        editingResult.ExternalParticipantId = who.ExternalParticipantId;
+        result.MemberId = who.MemberId;
+        result.ExternalParticipantId = who.ExternalParticipantId;
 
-        formError = (await (editingResult.Id == Guid.Empty
-            ? Api.CreateResultAsync(editingResult)
-            : Api.UpdateResultAsync(editingResult.Id, editingResult)).TryAsync())?.Summary;
+        formError = (await (result.Id == Guid.Empty
+            ? Api.CreateResultAsync(result)
+            : Api.UpdateResultAsync(result.Id, result)).TryAsync())?.Summary;
         if (formError is not null)
             return;
 
-        showResultForm = false;
+        editingResult = null;
         await ReloadResults();
     }
 

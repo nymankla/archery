@@ -28,12 +28,12 @@
     </ImportPanel>
 }
 
-@if (showForm)
+@if (editing is not null)
 {
     <div class="card mb-4">
         <div class="card-body">
-            <h5 class="card-title">@(editing!.Id == Guid.Empty ? "New Participant" : "Edit Participant")</h5>
-            <EditForm Model="editing" OnValidSubmit="Save">
+            <h5 class="card-title">@(editing.Id == Guid.Empty ? "New Participant" : "Edit Participant")</h5>
+            <EditForm Model="editing" OnValidSubmit="() => Save(editing)">
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label">First Name</label>
@@ -145,7 +145,6 @@ else if (participants.Data is { } all)
 
     LoadState<ExternalParticipant[]> participants = new Loading();
     ExternalParticipant? editing;
-    bool showForm;
     bool showImport;
 
     string searchText = string.Empty;
@@ -188,7 +187,6 @@ else if (participants.Data is { } all)
     void ShowAddForm()
     {
         editing = new ExternalParticipant();
-        showForm = true;
     }
 
     void ShowEditForm(ExternalParticipant p)
@@ -198,24 +196,22 @@ else if (participants.Data is { } all)
             Id = p.Id, FirstName = p.FirstName, LastName = p.LastName,
             Phone = p.Phone, Email = p.Email, ClubAffiliation = p.ClubAffiliation
         };
-        showForm = true;
     }
 
     void CancelForm()
     {
-        showForm = false;
         editing = null;
     }
 
-    async Task Save()
+    async Task Save(ExternalParticipant participant)
     {
-        pageError = await (editing!.Id == Guid.Empty
-            ? Api.CreateExternalParticipantAsync(editing)
-            : Api.UpdateExternalParticipantAsync(editing.Id, editing)).TryAsync();
+        pageError = await (participant.Id == Guid.Empty
+            ? Api.CreateExternalParticipantAsync(participant)
+            : Api.UpdateExternalParticipantAsync(participant.Id, participant)).TryAsync();
         if (pageError is not null)
             return;
 
-        showForm = false;
+        editing = null;
         await Reload();
     }
 
