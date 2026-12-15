@@ -57,7 +57,6 @@ public sealed class CodeHealthTests
         ["ArcheryAuthService.ApplyAsync"] = new(Parameters: 5),
         ["ArcheryAuthService.GetAccessTokenAsync"] = new(Lines: 44),
         ["MauiOidcBrowser.InvokeAsync"] = new(Lines: 44),
-        ["MauiProgram.CreateMauiApp"] = new(Lines: 97),
         ["SpreadsheetWriter.Write"] = new(Parameters: 5),
         ["CompetitionResultService.UpdateAsync"] = new(Lines: 32),
         ["Extensions.ConfigureOpenTelemetry"] = new(Lines: 33),
