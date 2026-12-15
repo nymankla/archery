@@ -135,7 +135,7 @@
             </select>
         </div>
         <div class="col-md-1 d-flex align-items-center">
-            @if (!string.IsNullOrEmpty(searchText) || !string.IsNullOrEmpty(statusFilter) || !string.IsNullOrEmpty(bowClassFilter))
+            @if (!string.IsNullOrEmpty(searchText) || !string.IsNullOrEmpty(statusFilter) || bowClassFilter is not null)
             {
                 <button class="btn btn-outline-secondary btn-sm w-100" @onclick="ClearFilters" title="Clear filters">✕</button>
             }
@@ -217,7 +217,7 @@ else if (members.Data is { } all)
 
     string searchText = string.Empty;
     string statusFilter = string.Empty;
-    string bowClassFilter = string.Empty;
+    BowClass? bowClassFilter;
 
     readonly SortState<Member> sort = new SortState<Member>()
         .Add("name", m => m.FullName)
@@ -237,14 +237,13 @@ else if (members.Data is { } all)
         (string.IsNullOrEmpty(statusFilter) ||
             (statusFilter == "active" && m.IsActive) ||
             (statusFilter == "inactive" && !m.IsActive)) &&
-        (string.IsNullOrEmpty(bowClassFilter) ||
-            Enum.TryParse<BowClass>(bowClassFilter, out var bc) && m.PreferredBowClass == bc));
+        (bowClassFilter is null || m.PreferredBowClass == bowClassFilter));
 
     void ClearFilters()
     {
         searchText = string.Empty;
         statusFilter = string.Empty;
-        bowClassFilter = string.Empty;
+        bowClassFilter = null;
     }
 
     protected override async Task OnInitializedAsync() => await Reload();

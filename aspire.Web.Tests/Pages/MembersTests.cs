@@ -109,6 +109,17 @@ public class MembersTests : WebTest
     }
 
     [Fact]
+    public async Task ChoosingAllBowClassesAgain_BringsEveryoneBack()
+    {
+        var cut = RenderPage(Anna, Bo);
+        await cut.Filter("All bow classes").SetAsync("Compound");
+
+        await cut.Filter("All bow classes").SetAsync("");
+
+        Assert.Equal(2, cut.Column(0).Length);
+    }
+
+    [Fact]
     public async Task ClearFilters_BringsEveryoneBack()
     {
         var cut = RenderPage(Anna, Bo);
