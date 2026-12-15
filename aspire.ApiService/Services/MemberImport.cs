@@ -39,28 +39,28 @@ sealed class MemberImport : SpreadsheetImport
         return new MemberImport(db, withEmail, personnummerOwners);
     }
 
-    protected override IReadOnlyList<string> TryAdd(Dictionary<string, string> row)
+    protected override RowOutcome Import(Dictionary<string, string> row)
     {
         var parsed = MemberImportRow.Parse(row);
         if (parsed is not Success<MemberImportRow>(var input))
-            return parsed.Errors;
+            return new RowRejected(parsed.Errors);
 
         var matches = FindMatches(input);
         if (matches.Count > 1)
-            return [$"matches {matches.Count} existing members."];
+            return new RowRejected([$"matches {matches.Count} existing members."]);
 
         var existing = matches.SingleOrDefault();
         var member = existing ?? new Member { Id = Guid.NewGuid() };
         var claimed = ClaimPersonnummer(input.Personnummer, member);
         if (claimed is not Success<string?>(var personnummer))
-            return claimed.Errors;
+            return new RowRejected(claimed.Errors);
 
         input.ApplyTo(member, personnummer);
-        if (existing is null)
-            AddNew(member);
-        else
-            Updated++;
-        return [];
+        if (existing is not null)
+            return new RowUpdated();
+
+        AddNew(member);
+        return new RowAdded();
     }
 
     List<Member> FindMatches(MemberImportRow input)
@@ -71,7 +71,6 @@ sealed class MemberImport : SpreadsheetImport
         _db.Members.Add(member);
         if (member.Email is not null)
             _membersByKey[(member.Email, member.DateOfBirth)] = [member];
-        Imported++;
     }
 
     /// <summary>Validates the number and reserves it for the member, releasing the one the member had before.</summary>

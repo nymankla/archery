@@ -23,34 +23,29 @@ sealed class CompetitionImport : SpreadsheetImport
     public static async Task<CompetitionImport> StartAsync(ArcheryDbContext db, CancellationToken ct)
         => new(db, await db.Competitions.ToListAsync(ct));
 
-    protected override IReadOnlyList<string> TryAdd(Dictionary<string, string> row)
+    protected override RowOutcome Import(Dictionary<string, string> row)
     {
         var parsed = CompetitionImportRow.Parse(row);
         if (parsed is not Success<CompetitionImportRow>(var input))
-            return parsed.Errors;
+            return new RowRejected(parsed.Errors);
 
         var matches = _byKey.GetValueOrDefault((input.Name, input.Date)) ?? [];
         if (matches.Count > 1)
-            return [$"matches {matches.Count} existing competitions."];
+            return new RowRejected([$"matches {matches.Count} existing competitions."]);
 
-        if (matches.SingleOrDefault() is { } existing)
-        {
-            input.ApplyTo(existing);
-            Updated++;
-        }
-        else
-        {
-            AddNew(input);
-        }
-        return [];
+        if (matches.SingleOrDefault() is not { } existing)
+            return AddNew(input);
+
+        input.ApplyTo(existing);
+        return new RowUpdated();
     }
 
-    void AddNew(CompetitionImportRow input)
+    RowAdded AddNew(CompetitionImportRow input)
     {
         var competition = new Competition { Id = Guid.NewGuid() };
         input.ApplyTo(competition);
         _db.Competitions.Add(competition);
         _byKey[(input.Name, input.Date)] = [competition];
-        Imported++;
+        return new RowAdded();
     }
 }
