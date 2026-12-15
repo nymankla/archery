@@ -1,6 +1,7 @@
 using Archery.Data;
 using aspire.ApiService.Infrastructure;
 using Archery.Data.Models;
+using BulkFeeRequest = Archery.Client.BulkFeeRequest;
 using Microsoft.EntityFrameworkCore;
 
 namespace aspire.ApiService.Services;
@@ -68,35 +69,15 @@ public class MembershipFeeService(ArcheryDbContext db) : IMembershipFeeService
         return new Success<MembershipFee>(fee);
     }
 
-    public async Task<Result<int>> BulkCreateAsync(int year, decimal amount, DateOnly dueDate, int? minAge = null, string? ageOp = null, CancellationToken ct = default)
+    public async Task<Result<int>> BulkCreateAsync(BulkFeeRequest request, CancellationToken ct = default)
     {
+        var year = request.Year;
         // NOT EXISTS in SQL, rather than loading every fee id for the year into memory first.
-        var query = db.Members.Where(m => m.IsActive
+        var withoutFee = db.Members.Where(m => m.IsActive
             && !db.MembershipFees.Any(f => f.MemberId == m.Id && f.Year == year));
+        var memberIds = await OfAge(withoutFee, request).Select(m => m.Id).ToListAsync(ct);
 
-        if (minAge.HasValue)
-        {
-            // Age = year - DateOfBirth.Year (archery club uses calendar-year age classes)
-            // ">=" means age >= minAge → birth year <= year - minAge
-            // ">"  means age >  minAge → birth year <  year - minAge
-            var cutoff = year - minAge.Value;
-            query = ageOp == ">" ? query.Where(m => m.DateOfBirth.Year < cutoff)
-                                 : query.Where(m => m.DateOfBirth.Year <= cutoff);
-        }
-
-        var memberIds = await query.Select(m => m.Id).ToListAsync(ct);
-
-        foreach (var memberId in memberIds)
-            db.MembershipFees.Add(new MembershipFee
-            {
-                Id = Guid.NewGuid(),
-                MemberId = memberId,
-                Year = year,
-                Amount = amount,
-                DueDate = dueDate,
-                Status = FeeStatus.Unpaid
-            });
-
+        db.MembershipFees.AddRange(memberIds.Select(memberId => NewFee(memberId, request)));
         try
         {
             await db.SaveChangesAsync(ct);
@@ -108,6 +89,31 @@ public class MembershipFeeService(ArcheryDbContext db) : IMembershipFeeService
 
         return new Success<int>(memberIds.Count);
     }
+
+    /// <summary>
+    /// Keeps the members of age: the club uses calendar-year age (fee year minus birth year). <c>AgeOp</c> ">" means
+    /// older than <c>MinAge</c>, anything else at least <c>MinAge</c>; no <c>MinAge</c> keeps everyone.
+    /// </summary>
+    static IQueryable<Member> OfAge(IQueryable<Member> members, BulkFeeRequest request)
+    {
+        if (request.MinAge is not { } minAge)
+            return members;
+
+        var cutoff = request.Year - minAge;
+        return request.AgeOp == ">"
+            ? members.Where(m => m.DateOfBirth.Year < cutoff)
+            : members.Where(m => m.DateOfBirth.Year <= cutoff);
+    }
+
+    static MembershipFee NewFee(Guid memberId, BulkFeeRequest request) => new()
+    {
+        Id = Guid.NewGuid(),
+        MemberId = memberId,
+        Year = request.Year,
+        Amount = request.Amount,
+        DueDate = request.DueDate,
+        Status = FeeStatus.Unpaid
+    };
 
     public async Task<Result<MembershipFee>> UpdateAsync(Guid id, MembershipFee input, CancellationToken ct = default)
     {
