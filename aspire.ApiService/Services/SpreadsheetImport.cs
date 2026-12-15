@@ -7,11 +7,10 @@ namespace aspire.ApiService.Services;
 abstract class SpreadsheetImport
 {
     readonly List<string> _errors = [];
+    int _added;
+    int _updated;
 
-    protected int Imported { get; set; }
-    protected int Updated { get; set; }
-
-    public ImportResult Result => new(Imported, Updated, _errors);
+    public ImportResult Result => new(_added, _updated, _errors);
 
     /// <summary>Imports every row it can. A rejected row changes nothing and is reported with its row number.</summary>
     public void AddRows(IReadOnlyList<Dictionary<string, string>> rows)
@@ -19,10 +18,30 @@ abstract class SpreadsheetImport
         for (var i = 0; i < rows.Count; i++)
         {
             var rowNumber = i + 2; // Row 1 of the file is the header.
-            _errors.AddRange(TryAdd(rows[i]).Select(error => $"Row {rowNumber}: {error}"));
+            switch (Import(rows[i]))
+            {
+                case RowAdded:
+                    _added++;
+                    break;
+                case RowUpdated:
+                    _updated++;
+                    break;
+                case RowRejected(var errors):
+                    _errors.AddRange(errors.Select(error => $"Row {rowNumber}: {error}"));
+                    break;
+            }
         }
     }
 
-    /// <summary>Returns the reasons the row was rejected, empty when it was accepted.</summary>
-    protected abstract IReadOnlyList<string> TryAdd(Dictionary<string, string> row);
+    /// <summary>Adds or updates the row's record, or says why the row was rejected (and changes nothing).</summary>
+    protected abstract RowOutcome Import(Dictionary<string, string> row);
 }
+
+/// <summary>What became of one spreadsheet row.</summary>
+union RowOutcome(RowAdded, RowUpdated, RowRejected);
+
+sealed record RowAdded;
+
+sealed record RowUpdated;
+
+sealed record RowRejected(IReadOnlyList<string> Errors);

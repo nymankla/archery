@@ -23,38 +23,33 @@ sealed class ExternalParticipantImport : SpreadsheetImport
     public static async Task<ExternalParticipantImport> StartAsync(ArcheryDbContext db, CancellationToken ct)
         => new(db, await db.ExternalParticipants.Where(p => p.Email != null).ToListAsync(ct));
 
-    protected override IReadOnlyList<string> TryAdd(Dictionary<string, string> row)
+    protected override RowOutcome Import(Dictionary<string, string> row)
     {
         var parsed = ExternalParticipantImportRow.Parse(row);
         if (parsed is not Success<ExternalParticipantImportRow>(var input))
-            return parsed.Errors;
+            return new RowRejected(parsed.Errors);
 
         var matches = FindMatches(input.Email);
         if (matches.Count > 1)
-            return [$"matches {matches.Count} existing guests."];
+            return new RowRejected([$"matches {matches.Count} existing guests."]);
 
-        if (matches.SingleOrDefault() is { } existing)
-        {
-            input.ApplyTo(existing);
-            Updated++;
-        }
-        else
-        {
-            AddNew(input);
-        }
-        return [];
+        if (matches.SingleOrDefault() is not { } existing)
+            return AddNew(input);
+
+        input.ApplyTo(existing);
+        return new RowUpdated();
     }
 
     List<ExternalParticipant> FindMatches(string? email)
         => email is null ? [] : _byEmail.GetValueOrDefault(email) ?? [];
 
-    void AddNew(ExternalParticipantImportRow input)
+    RowAdded AddNew(ExternalParticipantImportRow input)
     {
         var guest = new ExternalParticipant { Id = Guid.NewGuid() };
         input.ApplyTo(guest);
         _db.ExternalParticipants.Add(guest);
         if (input.Email is not null)
             _byEmail[input.Email] = [guest];
-        Imported++;
+        return new RowAdded();
     }
 }
