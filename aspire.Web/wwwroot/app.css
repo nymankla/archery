@@ -1,31 +1,94 @@
-html {
-    background: linear-gradient(135deg, #1a1a2e 0%, #6a3093 35%, #f64f59 70%, #ffa726 100%);
-    background-attachment: fixed;
-    min-height: 100%;
+/* The palette is a target face: white, black, blue, red and gold, on the green of the range. */
+:root {
+    --field: #23402F;
+    --field-hover: #2E5240;
+    --field-line: #4B6B59;
+    --on-field: #D9E4DC;
+    --turf: #E4E9E1;
+    --card: #FFFFFF;
+    --card-edge: #CDD6C9;
+    --ink: #17211B;
+    --blue: #2F6FB0;
+    --blue-dark: #255A90;
+    --red: #C8322A;
+    --red-dark: #A3281F;
+    --gold: #F2C230;
+    --display: Bahnschrift, "DIN Alternate", "Arial Narrow", sans-serif;
+    --text: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+
+    --bs-body-font-family: var(--text);
+    --bs-body-color: var(--ink);
+    --bs-primary: var(--blue);
+    --bs-primary-rgb: 47, 111, 176;
+    --bs-danger: var(--red);
+    --bs-danger-rgb: 200, 50, 42;
+    --bs-link-color-rgb: 47, 111, 176;
+    --bs-link-hover-color-rgb: 37, 90, 144;
+    --bs-focus-ring-color: rgba(47, 111, 176, 0.45);
 }
 
 html, body {
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
     min-height: 100vh;
     margin: 0;
+    background: var(--turf);
 }
 
-a, .btn-link {
-    color: #006bb7;
+h1, h2, h3, h4 {
+    font-family: var(--display);
+    font-weight: 600;
+    color: var(--ink);
+}
+
+h1 {
+    font-size: 2rem;
+}
+
+h2 {
+    font-size: 1.35rem;
 }
 
 .btn-primary {
-    color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
+    --bs-btn-bg: var(--blue);
+    --bs-btn-border-color: var(--blue);
+    --bs-btn-hover-bg: var(--blue-dark);
+    --bs-btn-hover-border-color: var(--blue-dark);
+    --bs-btn-active-bg: var(--blue-dark);
+    --bs-btn-active-border-color: var(--blue-dark);
+    --bs-btn-disabled-bg: var(--blue);
+    --bs-btn-disabled-border-color: var(--blue);
+    --bs-btn-focus-shadow-rgb: 47, 111, 176;
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+.btn-outline-primary {
+    --bs-btn-color: var(--blue);
+    --bs-btn-border-color: var(--blue);
+    --bs-btn-hover-bg: var(--blue);
+    --bs-btn-hover-border-color: var(--blue);
+    --bs-btn-active-bg: var(--blue-dark);
+    --bs-btn-active-border-color: var(--blue-dark);
+    --bs-btn-focus-shadow-rgb: 47, 111, 176;
 }
 
-.content {
-    padding-top: 1.1rem;
+.btn-danger {
+    --bs-btn-bg: var(--red);
+    --bs-btn-border-color: var(--red);
+    --bs-btn-hover-bg: var(--red-dark);
+    --bs-btn-hover-border-color: var(--red-dark);
+    --bs-btn-active-bg: var(--red-dark);
+    --bs-btn-active-border-color: var(--red-dark);
+}
+
+.btn-outline-danger {
+    --bs-btn-color: var(--red);
+    --bs-btn-border-color: var(--red);
+    --bs-btn-hover-bg: var(--red);
+    --bs-btn-hover-border-color: var(--red);
+    --bs-btn-active-bg: var(--red-dark);
+    --bs-btn-active-border-color: var(--red-dark);
+}
+
+.btn:focus-visible, .form-control:focus, .form-select:focus, .form-check-input:focus {
+    box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
 }
 
 h1:focus {

@@ -1,48 +1,41 @@
-<nav class="top-navbar">
-    <a class="brand" href="">Archery Club</a>
+<nav class="top-navbar" aria-label="Main">
+    <a class="brand" href="">
+        @* The five colours of a target face, outside in: white, black, blue, red and gold. *@
+        <svg class="roundel" viewBox="-15 -15 30 30" width="28" height="28" aria-hidden="true" focusable="false">
+            <circle r="14.5" fill="#FFFFFF" />
+            <circle r="11.6" fill="#17211B" />
+            <circle r="8.7" fill="#2F6FB0" />
+            <circle r="5.8" fill="#C8322A" />
+            <circle r="2.9" fill="#F2C230" />
+        </svg>
+        Archery Club
+    </a>
 
-    <div class="nav-links">
-        <div class="nav-item">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-speedometer2" aria-hidden="true"></span> Dashboard
-            </NavLink>
-        </div>
-        <div class="nav-item">
-            <NavLink class="nav-link" href="members">
-                <span class="bi bi-people-fill" aria-hidden="true"></span> Members
-            </NavLink>
-        </div>
-        <div class="nav-item">
-            <NavLink class="nav-link" href="competitions">
-                <span class="bi bi-trophy-fill" aria-hidden="true"></span> Competitions
-            </NavLink>
-        </div>
-        <div class="nav-item">
-            <NavLink class="nav-link" href="fees">
-                <span class="bi bi-cash-coin" aria-hidden="true"></span> Fees
-            </NavLink>
-        </div>
-        <div class="nav-item">
-            <NavLink class="nav-link" href="training-attendance">
-                <span class="bi bi-clipboard-check" aria-hidden="true"></span> Training
-            </NavLink>
-        </div>
-        <div class="nav-item">
-            <NavLink class="nav-link" href="training-history">
-                <span class="bi bi-calendar-check" aria-hidden="true"></span> Training History
-            </NavLink>
-        </div>
-        <div class="nav-item">
-            <NavLink class="nav-link" href="external-participants">
-                <span class="bi bi-person-badge-fill" aria-hidden="true"></span> External Participants
-            </NavLink>
-        </div>
-    </div>
+    @* A details element so the narrow-screen menu opens without JavaScript; the layout isn't interactive.
+       Each page load renders it closed, so it also closes after following a link. *@
+    <details class="menu-toggle">
+        <summary class="menu-button">
+            <MenuIcon Kind="MenuIconKind.Menu" />
+            Menu
+        </summary>
+    </details>
+
+    <ul class="nav-links">
+        @foreach (var item in Items)
+        {
+            <li class="nav-item">
+                <NavLink class="nav-link" href="@item.Href" Match="@(item.Href == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)">
+                    <MenuIcon Kind="item.Icon" />
+                    <span>@item.Label</span>
+                </NavLink>
+            </li>
+        }
+    </ul>
 
     <AuthorizeView>
         <Authorized>
             <div class="user-section">
-                <span class="bi bi-person-circle" aria-hidden="true"></span>
+                <MenuIcon Kind="MenuIconKind.User" />
                 <span class="username">
                     @(context.User.FindFirst("name")?.Value
                         ?? context.User.FindFirst("preferred_username")?.Value
@@ -50,10 +43,25 @@
                         ?? "User")
                 </span>
                 <a href="/logout" class="logout-link">
-                    <span class="bi bi-box-arrow-right" aria-hidden="true"></span>
-                    Logout
+                    <MenuIcon Kind="MenuIconKind.LogOut" />
+                    Log out
                 </a>
             </div>
         </Authorized>
     </AuthorizeView>
 </nav>
+
+@code {
+    sealed record MenuItem(string Href, string Label, MenuIconKind Icon);
+
+    static readonly MenuItem[] Items =
+    [
+        new("", "Dashboard", MenuIconKind.Dashboard),
+        new("members", "Members", MenuIconKind.Members),
+        new("competitions", "Competitions", MenuIconKind.Competitions),
+        new("fees", "Fees", MenuIconKind.Fees),
+        new("training-attendance", "Training", MenuIconKind.Training),
+        new("training-history", "Training History", MenuIconKind.TrainingHistory),
+        new("external-participants", "External Participants", MenuIconKind.Guests)
+    ];
+}
