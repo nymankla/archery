@@ -14,6 +14,7 @@ public sealed class FakeApi : HttpMessageHandler
 
     readonly Dictionary<string, Func<HttpResponseMessage>> _responses = [];
     readonly Dictionary<string, Task> _held = [];
+    readonly HashSet<string> _hanging = [];
 
     public List<(string Request, string Body)> Calls { get; } = [];
 
@@ -42,6 +43,9 @@ public sealed class FakeApi : HttpMessageHandler
     /// <summary>Fails the request the way a stopped server does: without any answer.</summary>
     public void IsUnreachable(string url) => _responses[$"GET {url}"] = () => throw new HttpRequestException("Connection refused");
 
+    /// <summary>Never answers, the way a server does that accepted the connection and then stalled.</summary>
+    public void Hangs(string url) => _hanging.Add($"GET {url}");
+
     /// <summary>Keeps the request waiting until the returned source completes.</summary>
     public TaskCompletionSource Hold(string request)
     {
@@ -64,6 +68,9 @@ public sealed class FakeApi : HttpMessageHandler
 
         if (_held.TryGetValue(key, out var gate))
             await gate;
+
+        if (_hanging.Contains(key))
+            await Task.Delay(Timeout.Infinite, cancellationToken);
 
         if (_responses.TryGetValue(key, out var respond))
             return respond();

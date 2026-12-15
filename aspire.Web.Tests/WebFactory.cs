@@ -21,6 +21,9 @@ public sealed class WebFactory : WebApplicationFactory<Program>
 
     public FakeApi Api { get; } = new();
 
+    /// <summary>Configuration the app starts with on top of its own, such as shorter API limits.</summary>
+    public Dictionary<string, string?> Settings { get; } = [];
+
     /// <summary>A browser that doesn't follow redirects, so a test can look at them.</summary>
     public HttpClient CreateBrowser() => CreateClient(new WebApplicationFactoryClientOptions
     {
@@ -38,6 +41,8 @@ public sealed class WebFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        foreach (var (key, value) in Settings)
+            builder.UseSetting(key, value);
         builder.ConfigureTestServices(services =>
         {
             // The app keeps its keys in the project folder.
