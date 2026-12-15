@@ -7,8 +7,6 @@ namespace aspire.ApiService.Infrastructure;
 /// </summary>
 public union Result<T>(Success<T>, Invalid, NotFound)
 {
-    public bool IsSuccess => this is Success<T>;
-
     /// <summary>Why the operation failed; empty when it succeeded.</summary>
     public IReadOnlyList<string> Errors => this switch
     {

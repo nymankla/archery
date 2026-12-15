@@ -33,7 +33,7 @@ public class CompetitionResultServiceTests
 
         var result = await new CompetitionResultService(db).CreateAsync(input, ct);
 
-        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Errors);
         Assert.NotEqual(postedId, result.Ok().Id);
         Assert.Equal(1, await db.CompetitionResults.CountAsync(ct));
     }
@@ -49,7 +49,7 @@ public class CompetitionResultServiceTests
 
         var result = await new CompetitionResultService(db).CreateAsync(input, ct);
 
-        Assert.False(result.IsSuccess);
+        Assert.NotEmpty(result.Errors);
         Assert.Contains(Participants.InvalidSelectionError, result.Errors);
         Assert.False(await db.CompetitionResults.AnyAsync(ct));
     }
@@ -66,7 +66,7 @@ public class CompetitionResultServiceTests
 
         var result = await new CompetitionResultService(db).CreateAsync(ForMember(), ct);
 
-        Assert.False(result.IsSuccess);
+        Assert.NotEmpty(result.Errors);
         Assert.IsType<Invalid>(result.Value);
         Assert.Contains(expected, result.Errors);
     }
@@ -140,7 +140,7 @@ public class CompetitionResultServiceTests
             Notes = "Note"
         }, ct);
 
-        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Errors);
         var updated = result.Ok();
         Assert.Equal(competitionId, updated.CompetitionId);
         Assert.Null(updated.MemberId);
@@ -163,7 +163,7 @@ public class CompetitionResultServiceTests
 
         var result = await new CompetitionResultService(db).UpdateAsync(Guid.NewGuid(), ForMember(), ct);
 
-        Assert.False(result.IsSuccess);
+        Assert.NotEmpty(result.Errors);
         Assert.IsType<NotFound>(result.Value);
     }
 
@@ -177,7 +177,7 @@ public class CompetitionResultServiceTests
 
         var result = await svc.UpdateAsync(created.Id, Result(), ct);
 
-        Assert.False(result.IsSuccess);
+        Assert.NotEmpty(result.Errors);
         Assert.IsType<Invalid>(result.Value);
         Assert.Contains(Participants.InvalidSelectionError, result.Errors);
     }
@@ -196,7 +196,7 @@ public class CompetitionResultServiceTests
 
         var result = await svc.UpdateAsync(created.Id, ForMember(), ct);
 
-        Assert.False(result.IsSuccess);
+        Assert.NotEmpty(result.Errors);
         Assert.Contains(expected, result.Errors);
     }
 
@@ -235,7 +235,7 @@ public class CompetitionParticipantServiceTests
 
         var result = await new CompetitionParticipantService(db).RegisterAsync(input, ct);
 
-        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Errors);
         Assert.NotEqual(postedId, result.Ok().Id);
     }
 
@@ -253,7 +253,7 @@ public class CompetitionParticipantServiceTests
             ExternalParticipantId = hasExternal ? Guid.NewGuid() : null
         }, ct);
 
-        Assert.False(result.IsSuccess);
+        Assert.NotEmpty(result.Errors);
         Assert.Contains(Participants.InvalidSelectionError, result.Errors);
     }
 
@@ -269,7 +269,7 @@ public class CompetitionParticipantServiceTests
 
         var result = await new CompetitionParticipantService(db).RegisterAsync(ForMember(), ct);
 
-        Assert.False(result.IsSuccess);
+        Assert.NotEmpty(result.Errors);
         Assert.Contains(expected, result.Errors);
     }
 

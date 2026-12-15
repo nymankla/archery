@@ -76,7 +76,7 @@ public class MemberServiceTests
 
         var result = await new MemberService(db).CreateAsync(NewMember(personnummer: "not-a-number"), ct);
 
-        Assert.False(result.IsSuccess);
+        Assert.NotEmpty(result.Errors);
         Assert.Contains("Personnummer is invalid.", result.Errors);
         Assert.False(await db.Members.AnyAsync(ct));
     }
@@ -90,7 +90,7 @@ public class MemberServiceTests
 
         var result = await new MemberService(db).CreateAsync(NewMember(personnummer: Personnummer), ct);
 
-        Assert.False(result.IsSuccess);
+        Assert.NotEmpty(result.Errors);
         Assert.Contains(DuplicateError, result.Errors);
     }
 
@@ -116,7 +116,7 @@ public class MemberServiceTests
             PreferredBowClass = BowClass.Barebow
         }, ct);
 
-        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Errors);
         var updated = result.Ok();
         Assert.Equal(created.Id, updated.Id);
         Assert.Equal("Ny", updated.FirstName);

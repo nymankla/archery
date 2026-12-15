@@ -59,7 +59,7 @@ public class ResultTests
     {
         Result<int> result = new Success<int>(5);
 
-        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Errors);
         Assert.Equal(5, result.Ok());
         Assert.Empty(result.Errors);
     }
@@ -69,7 +69,7 @@ public class ResultTests
     {
         Result<int> result = new Invalid("One", "Two");
 
-        Assert.False(result.IsSuccess);
+        Assert.NotEmpty(result.Errors);
         Assert.IsType<Invalid>(result.Value);
         Assert.Equal(["One", "Two"], result.Errors);
     }
@@ -94,7 +94,7 @@ public class ResultTests
     {
         Result<int> result = new NotFound("Missing.");
 
-        Assert.False(result.IsSuccess);
+        Assert.NotEmpty(result.Errors);
         Assert.IsType<NotFound>(result.Value);
         Assert.Equal(["Missing."], result.Errors);
     }
@@ -140,7 +140,7 @@ public class PersonnummerParserTests
     {
         var result = PersonnummerParser.Normalize(input);
 
-        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Errors);
         Assert.Null(result.Ok());
     }
 
@@ -160,7 +160,7 @@ public class PersonnummerParserTests
     [InlineData("19900101_0017")]
     public void Normalize_RejectsMalformedValues(string input)
     {
-        Assert.False(PersonnummerParser.Normalize(input).IsSuccess);
+        Assert.NotEmpty(PersonnummerParser.Normalize(input).Errors);
     }
 
     [Theory]
@@ -184,7 +184,7 @@ public class PersonnummerParserTests
     {
         var result = PersonnummerParser.Normalize(input);
 
-        Assert.False(result.IsSuccess);
+        Assert.NotEmpty(result.Errors);
         Assert.Equal(["Personnummer is invalid."], result.Errors);
     }
 
@@ -211,6 +211,6 @@ public class PersonnummerParserTests
     [Fact]
     public void Normalize_RejectsDigitsFromOtherScripts()
     {
-        Assert.False(PersonnummerParser.Normalize("\u0661\u0669\u0669\u0660\u0660\u0661\u0660\u0661-\u0660\u0660\u0661\u0667").IsSuccess);
+        Assert.NotEmpty(PersonnummerParser.Normalize("\u0661\u0669\u0669\u0660\u0660\u0661\u0660\u0661-\u0660\u0660\u0661\u0667").Errors);
     }
 }

@@ -135,7 +135,7 @@ public class MembershipFeeServiceTests
         var svc = new MembershipFeeService(db);
         var created = await svc.BulkCreateAsync(year, 500, new DateOnly(year, 3, 31), ct: ct);
 
-        Assert.True(created.IsSuccess);
+        Assert.Empty(created.Errors);
         Assert.Equal(1, created.Ok());
         Assert.Equal(2, await db.MembershipFees.CountAsync(ct));
     }
@@ -161,7 +161,7 @@ public class MembershipFeeServiceTests
         var svc = new MembershipFeeService(db);
         var created = await svc.BulkCreateAsync(year, 500, new DateOnly(year, 3, 31), ct: ct);
 
-        Assert.True(created.IsSuccess);
+        Assert.Empty(created.Errors);
         Assert.Equal(1, created.Ok());
     }
 
@@ -177,7 +177,7 @@ public class MembershipFeeServiceTests
 
         var svc = new MembershipFeeService(db);
         var created = await svc.BulkCreateAsync(year, 600, dueDate, ct: ct);
-        Assert.True(created.IsSuccess);
+        Assert.Empty(created.Errors);
 
         var fee = await db.MembershipFees.SingleAsync(ct);
         Assert.Equal(year, fee.Year);
@@ -216,7 +216,7 @@ public class MembershipFeeServiceTests
             Status = FeeStatus.Unpaid
         }, ct);
 
-        Assert.False(result.IsSuccess);
+        Assert.NotEmpty(result.Errors);
         Assert.Contains("A membership fee already exists for this member and year.", result.Errors);
     }
 }

@@ -49,7 +49,7 @@ public class TrainingAttendanceServiceTests
             [member.Id],
             [external.Id]), ct);
 
-        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Errors);
         Assert.Equal(date, result.Ok().Date);
         Assert.Equal("Evening practice", result.Ok().Notes);
         Assert.Equal(2, result.Ok().Attendees.Count);
@@ -78,7 +78,7 @@ public class TrainingAttendanceServiceTests
             [second.Id],
             [external.Id]), ct);
 
-        Assert.True(updatedResult.IsSuccess);
+        Assert.Empty(updatedResult.Errors);
         var updated = updatedResult.Ok();
         Assert.Single(await db.TrainingSessions.ToListAsync(ct));
         Assert.Equal(2, await db.TrainingAttendances.CountAsync(ct));
@@ -106,7 +106,7 @@ public class TrainingAttendanceServiceTests
 
         var second = await svc.SaveAttendanceAsync(date, new SaveAttendanceRequest(null, [stays.Id], []), ct);
 
-        Assert.True(second.IsSuccess);
+        Assert.Empty(second.Errors);
         var attendee = Assert.Single(second.Ok().Attendees);
         Assert.Equal(originalRowId, attendee.AttendanceId);
     }

@@ -63,7 +63,7 @@ public class TrainingAttendanceExportTests
 
         var result = await new TrainingAttendanceService(db).SaveAttendanceAsync(Date, new SaveAttendanceRequest(null, [Guid.NewGuid()], []), ct);
 
-        Assert.False(result.IsSuccess);
+        Assert.NotEmpty(result.Errors);
         Assert.IsType<Invalid>(result.Value);
         Assert.Contains("Attendance for this date was changed by someone else. Reload and try again.", result.Errors);
     }
