@@ -22,6 +22,10 @@ public sealed class SortState<T>
     /// <summary>As <see cref="Add(string, Func{T, SortKey})"/>, for a text column (compared ignoring case).</summary>
     public SortState<T> Add(string key, Func<T, string?> selector) => Add(key, item => SortKey.Text(selector(item)));
 
+    /// <summary>As <see cref="Add(string, Func{T, SortKey})"/>, for an optional enum column (null sorts first).</summary>
+    public SortState<T> Add<TEnum>(string key, Func<T, TEnum?> selector) where TEnum : struct, Enum
+        => Add(key, item => selector(item) is { } value ? new SortKey(value) : default);
+
     /// <summary>Sets the initial sort applied before the user clicks anything.</summary>
     public SortState<T> Default(string key, bool ascending = true)
     {
