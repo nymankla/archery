@@ -44,7 +44,7 @@ public sealed partial class TrainingHistoryViewModel(
     {
         await RunAsync(async token =>
         {
-            var dates = await api.GetTrainingDatesAsync(token) ?? [];
+            var dates = await api.GetTrainingDatesAsync(token);
 
             Dates.Clear();
             foreach (var date in dates.OrderByDescending(d => d))

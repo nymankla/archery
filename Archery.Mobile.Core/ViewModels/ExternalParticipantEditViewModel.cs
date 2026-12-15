@@ -46,7 +46,7 @@ public sealed partial class ExternalParticipantEditViewModel(
         {
             // There is no GET by id for external participants, so the one being edited is
             // picked out of the list.
-            var participants = await api.GetExternalParticipantsAsync(token) ?? [];
+            var participants = await api.GetExternalParticipantsAsync(token);
             var participant = participants.FirstOrDefault(p => p.Id == participantId.Value)
                 ?? throw new InvalidOperationException("Guest not found.");
 

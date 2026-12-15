@@ -142,7 +142,7 @@ else if (selectedDate.HasValue && session is Loading)
 
 	protected override Task OnInitializedAsync() => LoadDatesAsync();
 
-	async Task LoadDatesAsync() => dates = dates.After(await Api.GetTrainingDatesAsync().TryAsync(), loaded => loaded ?? []);
+	async Task LoadDatesAsync() => dates = dates.After(await Api.GetTrainingDatesAsync().TryAsync());
 
 	Task RetryAsync() => dates.Data is null ? LoadDatesAsync() : OnDateSelected();
 

@@ -182,7 +182,7 @@ else if (participants.Data is { } all)
 
     async Task Reload()
     {
-        participants = participants.After(await Api.GetExternalParticipantsAsync().TryAsync(), loaded => loaded ?? []);
+        participants = participants.After(await Api.GetExternalParticipantsAsync().TryAsync());
     }
 
     void ShowAddForm()

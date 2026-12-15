@@ -33,8 +33,8 @@ public class ArcheryApiClient(
     public Task<DashboardData?> GetDashboardAsync(CancellationToken ct = default)
         => GetFromJsonAsync("/dashboard", ArcheryJsonContext.Default.DashboardData, ct);
 
-    public Task<Member[]?> GetMembersAsync(CancellationToken ct = default)
-        => GetFromJsonAsync("/members", ArcheryJsonContext.Default.MemberArray, ct);
+    public Task<Member[]> GetMembersAsync(CancellationToken ct = default)
+        => GetListAsync("/members", ArcheryJsonContext.Default.MemberArray, ct);
 
     public Task<Member?> GetMemberAsync(Guid id, CancellationToken ct = default)
         => GetFromJsonAsync($"/members/{id}", ArcheryJsonContext.Default.Member, ct);
@@ -51,11 +51,11 @@ public class ArcheryApiClient(
     public Task<ExportedFile?> ExportMembersAsync(string format, CancellationToken ct = default)
         => GetBytesAsync($"/members/export?format={format}", ct);
 
-    public Task<MembershipFee[]?> GetFeesByMemberAsync(Guid memberId, CancellationToken ct = default)
-        => GetFromJsonAsync($"/membership-fees/member/{memberId}", ArcheryJsonContext.Default.MembershipFeeArray, ct);
+    public Task<MembershipFee[]> GetFeesByMemberAsync(Guid memberId, CancellationToken ct = default)
+        => GetListAsync($"/membership-fees/member/{memberId}", ArcheryJsonContext.Default.MembershipFeeArray, ct);
 
-    public Task<MemberFeeOverview[]?> GetFeeOverviewAsync(int year, CancellationToken ct = default)
-        => GetFromJsonAsync($"/membership-fees/overview?year={year}", ArcheryJsonContext.Default.MemberFeeOverviewArray, ct);
+    public Task<MemberFeeOverview[]> GetFeeOverviewAsync(int year, CancellationToken ct = default)
+        => GetListAsync($"/membership-fees/overview?year={year}", ArcheryJsonContext.Default.MemberFeeOverviewArray, ct);
 
     public Task BulkCreateFeesAsync(BulkFeeRequest req, CancellationToken ct = default)
         => SendAsJsonAsync(HttpMethod.Post, "/membership-fees/bulk", req, ArcheryJsonContext.Default.BulkFeeRequest, ct);
@@ -69,8 +69,8 @@ public class ArcheryApiClient(
     public Task DeleteFeeAsync(Guid id, CancellationToken ct = default)
         => SendAsync(HttpMethod.Delete, $"/membership-fees/{id}", ct);
 
-    public Task<Competition[]?> GetCompetitionsAsync(CancellationToken ct = default)
-        => GetFromJsonAsync("/competitions", ArcheryJsonContext.Default.CompetitionArray, ct);
+    public Task<Competition[]> GetCompetitionsAsync(CancellationToken ct = default)
+        => GetListAsync("/competitions", ArcheryJsonContext.Default.CompetitionArray, ct);
 
     public Task<Competition?> GetCompetitionAsync(Guid id, CancellationToken ct = default)
         => GetFromJsonAsync($"/competitions/{id}", ArcheryJsonContext.Default.Competition, ct);
@@ -90,8 +90,8 @@ public class ArcheryApiClient(
     public Task<ImportResult?> ImportExternalParticipantsAsync(byte[] content, string fileName, CancellationToken ct = default)
         => ImportAsync("/external-participants/import", content, fileName, ct);
 
-    public Task<ExternalParticipant[]?> GetExternalParticipantsAsync(CancellationToken ct = default)
-        => GetFromJsonAsync("/external-participants", ArcheryJsonContext.Default.ExternalParticipantArray, ct);
+    public Task<ExternalParticipant[]> GetExternalParticipantsAsync(CancellationToken ct = default)
+        => GetListAsync("/external-participants", ArcheryJsonContext.Default.ExternalParticipantArray, ct);
 
     public Task CreateExternalParticipantAsync(ExternalParticipant p, CancellationToken ct = default)
         => SendAsJsonAsync(HttpMethod.Post, "/external-participants", p, ArcheryJsonContext.Default.ExternalParticipant, ct);
@@ -102,8 +102,8 @@ public class ArcheryApiClient(
     public Task DeleteExternalParticipantAsync(Guid id, CancellationToken ct = default)
         => SendAsync(HttpMethod.Delete, $"/external-participants/{id}", ct);
 
-    public Task<CompetitionParticipant[]?> GetParticipantsByCompetitionAsync(Guid competitionId, CancellationToken ct = default)
-        => GetFromJsonAsync($"/competition-participants/competition/{competitionId}", ArcheryJsonContext.Default.CompetitionParticipantArray, ct);
+    public Task<CompetitionParticipant[]> GetParticipantsByCompetitionAsync(Guid competitionId, CancellationToken ct = default)
+        => GetListAsync($"/competition-participants/competition/{competitionId}", ArcheryJsonContext.Default.CompetitionParticipantArray, ct);
 
     public Task RegisterParticipantAsync(CompetitionParticipant participant, CancellationToken ct = default)
         => SendAsJsonAsync(HttpMethod.Post, "/competition-participants", participant, ArcheryJsonContext.Default.CompetitionParticipant, ct);
@@ -111,8 +111,8 @@ public class ArcheryApiClient(
     public Task RemoveParticipantAsync(Guid id, CancellationToken ct = default)
         => SendAsync(HttpMethod.Delete, $"/competition-participants/{id}", ct);
 
-    public Task<CompetitionResult[]?> GetResultsByCompetitionAsync(Guid competitionId, CancellationToken ct = default)
-        => GetFromJsonAsync($"/competition-results/competition/{competitionId}", ArcheryJsonContext.Default.CompetitionResultArray, ct);
+    public Task<CompetitionResult[]> GetResultsByCompetitionAsync(Guid competitionId, CancellationToken ct = default)
+        => GetListAsync($"/competition-results/competition/{competitionId}", ArcheryJsonContext.Default.CompetitionResultArray, ct);
 
     public Task CreateResultAsync(CompetitionResult result, CancellationToken ct = default)
         => SendAsJsonAsync(HttpMethod.Post, "/competition-results", result, ArcheryJsonContext.Default.CompetitionResult, ct);
@@ -123,8 +123,8 @@ public class ArcheryApiClient(
     public Task DeleteResultAsync(Guid id, CancellationToken ct = default)
         => SendAsync(HttpMethod.Delete, $"/competition-results/{id}", ct);
 
-    public Task<DateOnly[]?> GetTrainingDatesAsync(CancellationToken ct = default)
-        => GetFromJsonAsync("/training-attendance/dates", ArcheryJsonContext.Default.DateOnlyArray, ct);
+    public Task<DateOnly[]> GetTrainingDatesAsync(CancellationToken ct = default)
+        => GetListAsync("/training-attendance/dates", ArcheryJsonContext.Default.DateOnlyArray, ct);
 
     public Task<TrainingSessionDetail?> GetTrainingAttendanceByDateAsync(DateOnly date, CancellationToken ct = default)
         => GetFromJsonAsync($"/training-attendance/by-date?date={date:yyyy-MM-dd}", ArcheryJsonContext.Default.TrainingSessionDetail, ct);
@@ -151,6 +151,10 @@ public class ArcheryApiClient(
         await EnsureSuccessAsync(response, ct);
         return await response.Content.ReadFromJsonAsync(typeInfo, ct);
     }
+
+    /// <summary>A list endpoint: a <c>null</c> body reads as an empty list, so callers never need to check.</summary>
+    async Task<T[]> GetListAsync<T>(string url, JsonTypeInfo<T[]> typeInfo, CancellationToken ct)
+        => await GetFromJsonAsync(url, typeInfo, ct) ?? [];
 
     async Task<ExportedFile?> GetBytesAsync(string url, CancellationToken ct)
     {

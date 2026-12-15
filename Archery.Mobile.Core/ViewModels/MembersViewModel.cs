@@ -52,7 +52,7 @@ public sealed partial class MembersViewModel(
     {
         await RunAsync(async token =>
         {
-            var members = await api.GetMembersAsync(token) ?? [];
+            var members = await api.GetMembersAsync(token);
             _all.Clear();
             _all.AddRange(members);
             ApplyFilter();

@@ -53,7 +53,7 @@ public sealed partial class ExternalParticipantsViewModel(
     {
         await RunAsync(async token =>
         {
-            var participants = await api.GetExternalParticipantsAsync(token) ?? [];
+            var participants = await api.GetExternalParticipantsAsync(token);
             _all.Clear();
             _all.AddRange(participants);
 

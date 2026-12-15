@@ -40,7 +40,7 @@ public sealed partial class MemberDetailViewModel(
             Member = await api.GetMemberAsync(_memberId, token);
             Title = Member?.FullName ?? "Member";
 
-            var fees = await api.GetFeesByMemberAsync(_memberId, token) ?? [];
+            var fees = await api.GetFeesByMemberAsync(_memberId, token);
             Fees.Clear();
             foreach (var fee in fees.OrderByDescending(f => f.Year))
                 Fees.Add(fee);

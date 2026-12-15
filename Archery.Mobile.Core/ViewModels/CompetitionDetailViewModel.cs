@@ -74,8 +74,8 @@ public sealed partial class CompetitionDetailViewModel(
             Competition = await api.GetCompetitionAsync(_competitionId, token);
             Title = Competition?.Name ?? "Competition";
 
-            var participants = await api.GetParticipantsByCompetitionAsync(_competitionId, token) ?? [];
-            var results = await api.GetResultsByCompetitionAsync(_competitionId, token) ?? [];
+            var participants = await api.GetParticipantsByCompetitionAsync(_competitionId, token);
+            var results = await api.GetResultsByCompetitionAsync(_competitionId, token);
 
             _allParticipants.Clear();
             _allParticipants.AddRange(participants);

@@ -140,7 +140,7 @@ else if (competitions.Data is { } all)
 
     async Task Reload()
     {
-        competitions = competitions.After(await Api.GetCompetitionsAsync().TryAsync(), loaded => loaded ?? []);
+        competitions = competitions.After(await Api.GetCompetitionsAsync().TryAsync());
     }
 
     void ShowAddForm()

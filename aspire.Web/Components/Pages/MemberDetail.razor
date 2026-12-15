@@ -182,7 +182,7 @@ else
 
     async Task ReloadFees()
     {
-        feesState = feesState.After(await Api.GetFeesByMemberAsync(Id).TryAsync(), loaded => loaded ?? []);
+        feesState = feesState.After(await Api.GetFeesByMemberAsync(Id).TryAsync());
     }
 
     void ShowAddFeeForm()

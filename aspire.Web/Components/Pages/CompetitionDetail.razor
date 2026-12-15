@@ -66,7 +66,7 @@ else
                                 <label class="form-label">Member</label>
                                 <InputSelect @bind-Value="editingParticipant!.MemberId" class="form-select">
                                     <option value="">-- Select --</option>
-                                    @foreach (var m in members ?? [])
+                                    @foreach (var m in members)
                                     {
                                         <option value="@m.Id">@m.FullName</option>
                                     }
@@ -79,7 +79,7 @@ else
                                 <label class="form-label">External Participant</label>
                                 <InputSelect @bind-Value="editingParticipant!.ExternalParticipantId" class="form-select">
                                     <option value="">-- Select --</option>
-                                    @foreach (var p in externalParticipants ?? [])
+                                    @foreach (var p in externalParticipants)
                                     {
                                         <option value="@p.Id">@p.FullName (@(p.ClubAffiliation ?? "no club"))</option>
                                     }
@@ -249,7 +249,7 @@ else
                                 <label class="form-label">Member</label>
                                 <InputSelect @bind-Value="editingResult.MemberId" class="form-select">
                                     <option value="">-- Select --</option>
-                                    @foreach (var m in members ?? [])
+                                    @foreach (var m in members)
                                     {
                                         <option value="@m.Id">@m.FullName</option>
                                     }
@@ -262,7 +262,7 @@ else
                                 <label class="form-label">External Participant</label>
                                 <InputSelect @bind-Value="editingResult.ExternalParticipantId" class="form-select">
                                     <option value="">-- Select --</option>
-                                    @foreach (var p in externalParticipants ?? [])
+                                    @foreach (var p in externalParticipants)
                                     {
                                         <option value="@p.Id">@p.FullName (@(p.ClubAffiliation ?? "no club"))</option>
                                     }
@@ -432,8 +432,8 @@ else
     LoadState<Competition?> competitionState = new Loading();
     LoadState<CompetitionParticipant[]> participantsState = new Loading();
     LoadState<CompetitionResult[]> resultsState = new Loading();
-    Member[]? members;
-    ExternalParticipant[]? externalParticipants;
+    Member[] members = [];
+    ExternalParticipant[] externalParticipants = [];
     CompetitionParticipant? editingParticipant;
     bool showParticipantForm;
     string? participantFormError;
@@ -517,10 +517,10 @@ else
     }
 
     async Task ReloadParticipants()
-        => participantsState = participantsState.After(await Api.GetParticipantsByCompetitionAsync(Id).TryAsync(), loaded => loaded ?? []);
+        => participantsState = participantsState.After(await Api.GetParticipantsByCompetitionAsync(Id).TryAsync());
 
     async Task ReloadResults()
-        => resultsState = resultsState.After(await Api.GetResultsByCompetitionAsync(Id).TryAsync(), loaded => loaded ?? []);
+        => resultsState = resultsState.After(await Api.GetResultsByCompetitionAsync(Id).TryAsync());
 
     void ShowAddParticipantForm()
     {

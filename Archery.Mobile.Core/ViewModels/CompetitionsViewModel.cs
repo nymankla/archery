@@ -33,7 +33,7 @@ public sealed partial class CompetitionsViewModel(
     {
         await RunAsync(async token =>
         {
-            var competitions = await api.GetCompetitionsAsync(token) ?? [];
+            var competitions = await api.GetCompetitionsAsync(token);
             _all.Clear();
             _all.AddRange(competitions);
             ApplyFilter();
