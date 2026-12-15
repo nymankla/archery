@@ -101,15 +101,8 @@ public sealed partial class TrainingAttendanceViewModel(
             return;
         }
 
-        var memberIds = detail.Attendees
-            .Where(a => a.MemberId.HasValue)
-            .Select(a => a.MemberId!.Value)
-            .ToHashSet();
-
-        var externalIds = detail.Attendees
-            .Where(a => a.ExternalParticipantId.HasValue)
-            .Select(a => a.ExternalParticipantId!.Value)
-            .ToHashSet();
+        var memberIds = detail.Attendees.MemberIds().ToHashSet();
+        var externalIds = detail.Attendees.GuestIds().ToHashSet();
 
         foreach (var row in _allMembers)
             row.IsSelected = memberIds.Contains(row.Id);

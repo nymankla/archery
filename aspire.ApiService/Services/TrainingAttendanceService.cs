@@ -1,3 +1,4 @@
+using Archery.Client;
 using Archery.Data;
 using aspire.ApiService.Infrastructure;
 using Archery.Data.Models;
@@ -51,50 +52,9 @@ public class TrainingAttendanceService(ArcheryDbContext db) : ITrainingAttendanc
         SaveAttendanceRequest request,
         CancellationToken ct = default)
     {
-        var session = await db.TrainingSessions
-            .Include(s => s.Attendances)
-            .FirstOrDefaultAsync(s => s.Date == date, ct);
-
-        if (session is null)
-        {
-            session = new TrainingSession
-            {
-                Id = Guid.NewGuid(),
-                Date = date
-            };
-            db.TrainingSessions.Add(session);
-        }
-
+        var session = await FindOrAddSessionAsync(date, ct);
         session.Notes = request.Notes;
-
-        // Apply the difference rather than delete-all-then-insert, so the whole save is one
-        // SaveChanges (atomic) and an attendee who stays never has their row deleted and re-added.
-        var memberIds = request.MemberIds.ToHashSet();
-        var externalIds = request.ExternalParticipantIds.ToHashSet();
-
-        foreach (var attendance in session.Attendances.ToList())
-        {
-            var stays = attendance.MemberId is { } memberId
-                ? memberIds.Remove(memberId)
-                : externalIds.Remove(attendance.ExternalParticipantId!.Value);
-
-            if (!stays)
-                db.TrainingAttendances.Remove(attendance);
-        }
-
-        // Whatever is left in the two sets was not there before.
-        db.TrainingAttendances.AddRange(memberIds.Select(id => new TrainingAttendance
-        {
-            Id = Guid.NewGuid(),
-            TrainingSessionId = session.Id,
-            MemberId = id
-        }));
-        db.TrainingAttendances.AddRange(externalIds.Select(id => new TrainingAttendance
-        {
-            Id = Guid.NewGuid(),
-            TrainingSessionId = session.Id,
-            ExternalParticipantId = id
-        }));
+        ApplyAttendees(session, request);
 
         try
         {
@@ -110,6 +70,50 @@ public class TrainingAttendanceService(ArcheryDbContext db) : ITrainingAttendanc
         return new Success<TrainingSessionDetail>(detail);
     }
 
+    async Task<TrainingSession> FindOrAddSessionAsync(DateOnly date, CancellationToken ct)
+    {
+        var session = await db.TrainingSessions
+            .Include(s => s.Attendances)
+            .FirstOrDefaultAsync(s => s.Date == date, ct);
+        if (session is not null)
+            return session;
+
+        session = new TrainingSession { Id = Guid.NewGuid(), Date = date };
+        db.TrainingSessions.Add(session);
+        return session;
+    }
+
+    // Applies the difference rather than delete-all-then-insert, so the whole save is one SaveChanges (atomic)
+    // and an attendee who stays never has their row deleted and re-added.
+    void ApplyAttendees(TrainingSession session, SaveAttendanceRequest request)
+    {
+        var memberIds = request.MemberIds.ToHashSet();
+        var externalIds = request.ExternalParticipantIds.ToHashSet();
+
+        foreach (var attendance in session.Attendances.ToList())
+        {
+            var stays = attendance.ToParticipant() switch
+            {
+                MemberParticipant(var id) => memberIds.Remove(id),
+                GuestParticipant(var id) => externalIds.Remove(id)
+            };
+            if (!stays)
+                db.TrainingAttendances.Remove(attendance);
+        }
+
+        // Whatever is left in the two sets was not there before.
+        db.TrainingAttendances.AddRange(memberIds.Select(id => NewAttendance(session, new MemberParticipant(id))));
+        db.TrainingAttendances.AddRange(externalIds.Select(id => NewAttendance(session, new GuestParticipant(id))));
+    }
+
+    static TrainingAttendance NewAttendance(TrainingSession session, Participant who) => new()
+    {
+        Id = Guid.NewGuid(),
+        TrainingSessionId = session.Id,
+        MemberId = who.MemberId,
+        ExternalParticipantId = who.ExternalParticipantId
+    };
+
     public async Task<ExportFile?> ExportAsync(DateOnly date, ExportFormat format, CancellationToken ct = default)
     {
         var detail = await GetByDateAsync(date, ct);
@@ -119,7 +123,7 @@ public class TrainingAttendanceService(ArcheryDbContext db) : ITrainingAttendanc
         var rows = detail.Attendees
             .OrderBy(a => a.MemberLastName ?? a.ExternalParticipantLastName)
             .ThenBy(a => a.MemberFirstName ?? a.ExternalParticipantFirstName)
-            .Select(a => a.MemberId.HasValue
+            .Select(a => a.ToParticipant() is MemberParticipant
                 ? (IReadOnlyList<string?>)[a.MemberFirstName, a.MemberLastName, a.MemberPersonnummer, "Member"]
                 : [a.ExternalParticipantFirstName, a.ExternalParticipantLastName, null, "Guest"]);
 

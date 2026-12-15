@@ -31,9 +31,8 @@ public sealed partial class ParticipantRegisterViewModel(
             var externals = await api.GetExternalParticipantsAsync(token) ?? [];
             var registered = await api.GetParticipantsByCompetitionAsync(_competitionId, token) ?? [];
 
-            var takenMembers = registered.Where(p => p.MemberId.HasValue).Select(p => p.MemberId!.Value).ToHashSet();
-            var takenExternals = registered.Where(p => p.ExternalParticipantId.HasValue)
-                .Select(p => p.ExternalParticipantId!.Value).ToHashSet();
+            var takenMembers = registered.MemberIds().ToHashSet();
+            var takenExternals = registered.GuestIds().ToHashSet();
 
             SetOptions(
                 members.Where(m => m.IsActive && !takenMembers.Contains(m.Id)),
@@ -44,14 +43,14 @@ public sealed partial class ParticipantRegisterViewModel(
     [RelayCommand]
     async Task SaveAsync(CancellationToken ct)
     {
-        if (Selected is null)
+        if (SelectedParticipant is not { } who)
             return;
 
         var participant = new CompetitionParticipant
         {
             CompetitionId = _competitionId,
-            MemberId = SelectedMemberId,
-            ExternalParticipantId = SelectedExternalParticipantId,
+            MemberId = who.MemberId,
+            ExternalParticipantId = who.ExternalParticipantId,
             BowClass = BowClass,
             AgeClass = AgeClass,
             Gender = Gender

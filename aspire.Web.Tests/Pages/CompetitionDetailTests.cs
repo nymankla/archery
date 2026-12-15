@@ -136,8 +136,8 @@ public class CompetitionDetailTests : WebTest
     }
 
     [Theory]
-    [InlineData("All types", "member", "Anna Berg")]
-    [InlineData("All types", "external", "Gustav Holm")]
+    [InlineData("All types", "Member", "Anna Berg")]
+    [InlineData("All types", "External", "Gustav Holm")]
     [InlineData("All bow classes", "Compound", "Gustav Holm")]
     public async Task Participants_CanBeFiltered(string filter, string value, string match)
     {
@@ -152,7 +152,7 @@ public class CompetitionDetailTests : WebTest
     public async Task ClearingParticipantFilters_BringsEveryoneBack()
     {
         var cut = RenderPage([_anna]);
-        await cut.Filter("All types").SetAsync("external");
+        await cut.Filter("All types").SetAsync("External");
         Assert.Contains("No participants match the current filter.", cut.Markup, StringComparison.Ordinal);
 
         await cut.Button("✕ Clear").ClickAsync();

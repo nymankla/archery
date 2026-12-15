@@ -65,8 +65,8 @@
 			}
 			else
 			{
-				var memberAttendees = sessionDetail.Attendees.Where(a => a.MemberId.HasValue).ToList();
-				var externalAttendees = sessionDetail.Attendees.Where(a => a.ExternalParticipantId.HasValue).ToList();
+				var memberAttendees = sessionDetail.Attendees.Where(a => a.ToParticipant() is MemberParticipant).ToList();
+				var externalAttendees = sessionDetail.Attendees.Where(a => a.ToParticipant() is GuestParticipant).ToList();
 
 				<div class="row">
 					@if (memberAttendees.Count > 0)

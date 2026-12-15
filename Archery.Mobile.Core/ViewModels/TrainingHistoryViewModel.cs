@@ -107,14 +107,14 @@ public sealed partial class TrainingHistoryViewModel(
 
         if (detail is not null)
         {
-            foreach (var attendee in detail.Attendees.Where(a => a.MemberId.HasValue))
+            foreach (var attendee in detail.Attendees.Where(a => a.ToParticipant() is MemberParticipant))
             {
                 MemberAttendees.Add(new HistoryAttendee(
                     $"{attendee.MemberFirstName} {attendee.MemberLastName}".Trim(),
                     attendee.MemberPersonnummer));
             }
 
-            foreach (var attendee in detail.Attendees.Where(a => a.ExternalParticipantId.HasValue))
+            foreach (var attendee in detail.Attendees.Where(a => a.ToParticipant() is GuestParticipant))
             {
                 ExternalAttendees.Add(new HistoryAttendee(
                     $"{attendee.ExternalParticipantFirstName} {attendee.ExternalParticipantLastName}".Trim(),

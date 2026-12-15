@@ -191,14 +191,8 @@ else
 		if (detail is not null)
 		{
 			notes = detail.Notes;
-			selectedMemberIds = detail.Attendees
-				.Where(a => a.MemberId.HasValue)
-				.Select(a => a.MemberId!.Value)
-				.ToHashSet();
-			selectedExternalIds = detail.Attendees
-				.Where(a => a.ExternalParticipantId.HasValue)
-				.Select(a => a.ExternalParticipantId!.Value)
-				.ToHashSet();
+			selectedMemberIds = detail.Attendees.MemberIds().ToHashSet();
+			selectedExternalIds = detail.Attendees.GuestIds().ToHashSet();
 		}
 		else
 		{

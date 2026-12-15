@@ -53,14 +53,14 @@ else
                     <div class="row g-3">
                         <div class="col-12">
                             <div class="btn-group" role="group">
-                                <input type="radio" class="btn-check" id="ppMember" @onchange="() => participantFormType = ParticipantType.Member" checked="@(participantFormType == ParticipantType.Member)" />
+                                <input type="radio" class="btn-check" id="ppMember" @onchange="() => participantFormType = ParticipantKind.Member" checked="@(participantFormType == ParticipantKind.Member)" />
                                 <label class="btn btn-outline-primary" for="ppMember">Club Member</label>
-                                <input type="radio" class="btn-check" id="ppExternal" @onchange="() => participantFormType = ParticipantType.External" checked="@(participantFormType == ParticipantType.External)" />
+                                <input type="radio" class="btn-check" id="ppExternal" @onchange="() => participantFormType = ParticipantKind.External" checked="@(participantFormType == ParticipantKind.External)" />
                                 <label class="btn btn-outline-primary" for="ppExternal">External Participant</label>
                             </div>
                         </div>
 
-                        @if (participantFormType == ParticipantType.Member)
+                        @if (participantFormType == ParticipantKind.Member)
                         {
                             <div class="col-md-6">
                                 <label class="form-label">Member</label>
@@ -149,13 +149,13 @@ else
                 </select>
             </div>
             <div class="col-md-3">
-                <select class="form-select" @bind="participantTypeFilter">
+                <select class="form-select" @bind="participantKindFilter">
                     <option value="">All types</option>
-                    <option value="member">Club members</option>
-                    <option value="external">External</option>
+                    <option value="@ParticipantKind.Member">Club members</option>
+                    <option value="@ParticipantKind.External">External</option>
                 </select>
             </div>
-            @if (!string.IsNullOrEmpty(participantBowClassFilter) || !string.IsNullOrEmpty(participantTypeFilter))
+            @if (!string.IsNullOrEmpty(participantBowClassFilter) || participantKindFilter is not null)
             {
                 <div class="col-auto d-flex align-items-center">
                     <button class="btn btn-outline-secondary btn-sm" @onclick="ClearParticipantFilters">✕ Clear</button>
@@ -183,9 +183,7 @@ else
             <tbody>
                 @foreach (var p in visibleParticipants)
                 {
-                    var hasResult = p.MemberId.HasValue
-                        ? (resultsState.Data ?? []).Any(r => r.MemberId == p.MemberId)
-                        : (resultsState.Data ?? []).Any(r => r.ExternalParticipantId == p.ExternalParticipantId);
+                    var hasResult = HasResult(p);
                     <tr>
                         <td>@p.ParticipantName</td>
                         <td>@p.BowClass</td>
@@ -238,14 +236,14 @@ else
                     <div class="row g-3">
                         <div class="col-12">
                             <div class="btn-group" role="group">
-                                <input type="radio" class="btn-check" id="ptMember" @onchange="() => participantType = ParticipantType.Member" checked="@(participantType == ParticipantType.Member)" />
+                                <input type="radio" class="btn-check" id="ptMember" @onchange="() => participantType = ParticipantKind.Member" checked="@(participantType == ParticipantKind.Member)" />
                                 <label class="btn btn-outline-primary" for="ptMember">Club Member</label>
-                                <input type="radio" class="btn-check" id="ptExternal" @onchange="() => participantType = ParticipantType.External" checked="@(participantType == ParticipantType.External)" />
+                                <input type="radio" class="btn-check" id="ptExternal" @onchange="() => participantType = ParticipantKind.External" checked="@(participantType == ParticipantKind.External)" />
                                 <label class="btn btn-outline-primary" for="ptExternal">External Participant</label>
                             </div>
                         </div>
 
-                        @if (participantType == ParticipantType.Member)
+                        @if (participantType == ParticipantKind.Member)
                         {
                             <div class="col-md-6">
                                 <label class="form-label">Member</label>
@@ -429,7 +427,6 @@ else
     ConfirmDialog confirm = default!;
     ApiError? pageError;
 
-    enum ParticipantType { Member, External }
 
     // The page shows once all of its data is in; participants and results also reload on their own after a change.
     LoadState<Competition?> competitionState = new Loading();
@@ -440,14 +437,14 @@ else
     CompetitionParticipant? editingParticipant;
     bool showParticipantForm;
     string? participantFormError;
-    ParticipantType participantFormType = ParticipantType.Member;
+    ParticipantKind participantFormType = ParticipantKind.Member;
     CompetitionResult? editingResult;
     bool showResultForm;
     string? formError;
-    ParticipantType participantType = ParticipantType.Member;
+    ParticipantKind participantType = ParticipantKind.Member;
 
     string participantBowClassFilter = string.Empty;
-    string participantTypeFilter = string.Empty;
+    ParticipantKind? participantKindFilter;
 
     readonly SortState<CompetitionParticipant> participantSort = new SortState<CompetitionParticipant>()
         .Add("name", p => p.ParticipantName)
@@ -474,11 +471,9 @@ else
     IEnumerable<CompetitionParticipant> FilteredParticipants => (participantsState.Data ?? []).Where(p =>
         (string.IsNullOrEmpty(participantBowClassFilter) ||
             (Enum.TryParse<BowClass>(participantBowClassFilter, out var pbc) && p.BowClass == pbc)) &&
-        (string.IsNullOrEmpty(participantTypeFilter) ||
-            (participantTypeFilter == "member" && p.MemberId.HasValue) ||
-            (participantTypeFilter == "external" && p.ExternalParticipantId.HasValue)));
+        (participantKindFilter is null || p.ToParticipant().Kind == participantKindFilter));
 
-    void ClearParticipantFilters() { participantBowClassFilter = string.Empty; participantTypeFilter = string.Empty; }
+    void ClearParticipantFilters() { participantBowClassFilter = string.Empty; participantKindFilter = null; }
 
     string resultSearchText = string.Empty;
     string resultBowClassFilter = string.Empty;
@@ -530,7 +525,7 @@ else
     void ShowAddParticipantForm()
     {
         editingParticipant = new CompetitionParticipant { CompetitionId = Id };
-        participantFormType = ParticipantType.Member;
+        participantFormType = ParticipantKind.Member;
         participantFormError = null;
         showParticipantForm = true;
     }
@@ -544,16 +539,13 @@ else
 
     async Task SaveParticipant()
     {
-        if (participantFormType == ParticipantType.Member)
-            editingParticipant!.ExternalParticipantId = null;
-        else
-            editingParticipant!.MemberId = null;
-
-        if (editingParticipant.MemberId == null && editingParticipant.ExternalParticipantId == null)
+        if (Participant.Picked(participantFormType, editingParticipant!.MemberId, editingParticipant.ExternalParticipantId) is not { } who)
         {
             participantFormError = "Please select a participant.";
             return;
         }
+        editingParticipant.MemberId = who.MemberId;
+        editingParticipant.ExternalParticipantId = who.ExternalParticipantId;
 
         participantFormError = (await Api.RegisterParticipantAsync(editingParticipant).TryAsync())?.Summary;
         if (participantFormError is not null)
@@ -571,10 +563,7 @@ else
         }, label: "Remove");
 
     IEnumerable<CompetitionParticipant> RegisteredWithoutResult() =>
-        (participantsState.Data ?? []).Where(p =>
-            p.MemberId.HasValue
-                ? !(resultsState.Data ?? []).Any(r => r.MemberId == p.MemberId)
-                : !(resultsState.Data ?? []).Any(r => r.ExternalParticipantId == p.ExternalParticipantId));
+        (participantsState.Data ?? []).Where(p => !HasResult(p));
 
     void FillFromParticipant(CompetitionParticipant p)
     {
@@ -583,8 +572,10 @@ else
         editingResult.BowClass = p.BowClass;
         editingResult.AgeClass = p.AgeClass;
         editingResult.Gender = p.Gender;
-        participantType = p.MemberId.HasValue ? ParticipantType.Member : ParticipantType.External;
+        participantType = p.ToParticipant().Kind;
     }
+
+    bool HasResult(CompetitionParticipant p) => (resultsState.Data ?? []).Any(r => r.ToParticipant().Equals(p.ToParticipant()));
 
     void ShowAddResultFromParticipant(CompetitionParticipant p)
     {
@@ -597,7 +588,7 @@ else
     void ShowAddResultForm()
     {
         editingResult = new CompetitionResult { CompetitionId = Id };
-        participantType = ParticipantType.Member;
+        participantType = ParticipantKind.Member;
         formError = null;
         showResultForm = true;
     }
@@ -612,7 +603,7 @@ else
             TotalScore = r.TotalScore, XCount = r.XCount, Placement = r.Placement,
             IsDisqualified = r.IsDisqualified, Notes = r.Notes
         };
-        participantType = r.MemberId.HasValue ? ParticipantType.Member : ParticipantType.External;
+        participantType = r.ToParticipant().Kind;
         formError = null;
         showResultForm = true;
     }
@@ -626,16 +617,13 @@ else
 
     async Task SaveResult()
     {
-        if (participantType == ParticipantType.Member)
-            editingResult!.ExternalParticipantId = null;
-        else
-            editingResult!.MemberId = null;
-
-        if (editingResult.MemberId == null && editingResult.ExternalParticipantId == null)
+        if (Participant.Picked(participantType, editingResult!.MemberId, editingResult.ExternalParticipantId) is not { } who)
         {
             formError = "Please select a participant.";
             return;
         }
+        editingResult.MemberId = who.MemberId;
+        editingResult.ExternalParticipantId = who.ExternalParticipantId;
 
         formError = (await (editingResult.Id == Guid.Empty
             ? Api.CreateResultAsync(editingResult)
