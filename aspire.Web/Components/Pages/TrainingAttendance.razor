@@ -183,6 +183,12 @@ else
 		loading = false;
 		TrainingSessionDetail? detail = null;
 		loadError = result.OnSuccess(loaded => detail = loaded);
+		ShowAttendance(detail);
+	}
+
+	// Shows the saved ticks for the date, or none when nothing was saved or the load failed.
+	void ShowAttendance(TrainingSessionDetail? detail)
+	{
 		if (detail is not null)
 		{
 			notes = detail.Notes;
