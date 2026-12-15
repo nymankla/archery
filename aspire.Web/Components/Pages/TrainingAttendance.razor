@@ -158,9 +158,9 @@ else
 
 	async Task LoadAsync()
 	{
-		(members, loadError) = await Api.GetMembersAsync().TryAsync();
+		loadError = (await Api.GetMembersAsync().TryAsync()).OnSuccess(loaded => members = loaded);
 		if (loadError is null)
-			(externalParticipants, loadError) = await Api.GetExternalParticipantsAsync().TryAsync();
+			loadError = (await Api.GetExternalParticipantsAsync().TryAsync()).OnSuccess(loaded => externalParticipants = loaded);
 		if (loadError is null)
 			await LoadAttendance();
 	}
@@ -176,12 +176,13 @@ else
 		// The ticks belong to the previous date until the answer is here, so saving waits for it.
 		loading = true;
 		var date = selectedDate;
-		(var detail, var error) = await Api.GetTrainingAttendanceByDateAsync(date).TryAsync();
+		var result = await Api.GetTrainingAttendanceByDateAsync(date).TryAsync();
 		if (date != selectedDate)
 			return; // Another date was picked meanwhile; its own answer counts.
 
 		loading = false;
-		loadError = error;
+		TrainingSessionDetail? detail = null;
+		loadError = result.OnSuccess(loaded => detail = loaded);
 		if (detail is not null)
 		{
 			notes = detail.Notes;

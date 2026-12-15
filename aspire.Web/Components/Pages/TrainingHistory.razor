@@ -145,7 +145,7 @@ else if (selectedDate.HasValue && loadError is null)
 
 	protected override Task OnInitializedAsync() => LoadDatesAsync();
 
-	async Task LoadDatesAsync() => (trainingDates, loadError) = await Api.GetTrainingDatesAsync().TryAsync();
+	async Task LoadDatesAsync() => loadError = (await Api.GetTrainingDatesAsync().TryAsync()).OnSuccess(dates => trainingDates = dates);
 
 	Task RetryAsync() => trainingDates is null ? LoadDatesAsync() : OnDateSelected();
 
@@ -155,7 +155,8 @@ else if (selectedDate.HasValue && loadError is null)
 		loadError = null;
 		if (selectedDate.HasValue)
 		{
-			(sessionDetail, loadError) = await Api.GetTrainingAttendanceByDateAsync(selectedDate.Value).TryAsync();
+			loadError = (await Api.GetTrainingAttendanceByDateAsync(selectedDate.Value).TryAsync())
+				.OnSuccess(detail => sessionDetail = detail);
 		}
 	}
 
@@ -166,10 +167,18 @@ else if (selectedDate.HasValue && loadError is null)
 		exporting = true;
 		try
 		{
-			(var file, pageError) = await Api.ExportTrainingAttendanceAsync(selectedDate.Value, format).TryAsync();
-			if (file != null)
+			switch (await Api.ExportTrainingAttendanceAsync(selectedDate.Value, format).TryAsync())
 			{
-				await FileDownloader.SaveAsync(file);
+				case Fetched<ExportedFile?>({ } file):
+					pageError = null;
+					await FileDownloader.SaveAsync(file);
+					break;
+				case Fetched<ExportedFile?>:
+					pageError = null;
+					break;
+				case ApiError error:
+					pageError = error;
+					break;
 			}
 		}
 		finally

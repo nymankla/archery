@@ -186,9 +186,7 @@ else
 
     async Task Reload()
     {
-        (var loaded, loadError) = await Api.GetExternalParticipantsAsync().TryAsync();
-        if (loadError is null)
-            participants = loaded ?? [];
+        loadError = (await Api.GetExternalParticipantsAsync().TryAsync()).OnSuccess(loaded => participants = loaded ?? []);
     }
 
     void ShowAddForm()

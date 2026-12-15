@@ -299,9 +299,7 @@ else
     {
         // Cleared first: another year's fees must not stay on screen under this year.
         rows = null;
-        (var loaded, loadError) = await Api.GetFeeOverviewAsync(selectedYear).TryAsync();
-        if (loadError is null)
-            rows = loaded?.ToList() ?? [];
+        loadError = (await Api.GetFeeOverviewAsync(selectedYear).TryAsync()).OnSuccess(loaded => rows = loaded?.ToList() ?? []);
     }
 
     void ToggleBulkCreate() => showBulkCreate = !showBulkCreate;

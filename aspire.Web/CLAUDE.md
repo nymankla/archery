@@ -4,7 +4,8 @@
   keeps cookies small, `WebArcheryTokenProvider` supplies the token to `ArcheryApiClient`. Data-protection keys
   persist to `.dp-keys` so sessions survive restarts.
 - Every API call from a page, loading included, goes through `.TryAsync()` (`ApiCalls.cs`) and shows the
-  returned `ApiError`; an unhandled exception kills the circuit. `<LoadFailure What="the members"
+  returned `ApiError`; an unhandled exception kills the circuit. A call with a value returns the union
+  `ApiResult<T>` (`Fetched<T>` or `ApiError`): `loadError = result.OnSuccess(v => rows = v ?? []);`. `<LoadFailure What="the members"
   Error="loadError" OnRetry="Reload" />` is for failed loads, `<ErrorAlert @bind-Error=...>` the page banner,
   `<ConfirmDialog @ref="confirm" Owner="this" />` + `confirm.Show(msg, action)` the delete prompt.
 - `ArcheryApiClient` has its own resilience handler (`ApiClientResilience.cs`, replacing the one from

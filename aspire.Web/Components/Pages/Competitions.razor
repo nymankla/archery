@@ -144,9 +144,7 @@ else
 
     async Task Reload()
     {
-        (var loaded, loadError) = await Api.GetCompetitionsAsync().TryAsync();
-        if (loadError is null)
-            competitions = loaded ?? [];
+        loadError = (await Api.GetCompetitionsAsync().TryAsync()).OnSuccess(loaded => competitions = loaded ?? []);
     }
 
     void ShowAddForm()
