@@ -287,7 +287,7 @@ public class DashboardServiceTests
         var today = DateOnly.FromDateTime(DateTime.Today);
         var member = ActiveMember("Anna", "A");
         db.Members.Add(member);
-        var comps = new[] { 1, 2, 3, 4 }.Select(weeks => MakeCompetition($"{weeks} weeks ago", today.AddDays(-7 * weeks))).ToList();
+        var comps = Enumerable.Range(1, 4).Select(weeks => MakeCompetition($"{weeks} weeks ago", today.AddDays(-7 * weeks))).ToList();
         db.Competitions.AddRange(comps);
         db.Competitions.Add(MakeCompetition("Upcoming", today.AddDays(3)));
         db.CompetitionParticipants.Add(new CompetitionParticipant
