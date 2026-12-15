@@ -39,8 +39,6 @@ public sealed partial class MembersViewModel(
     [ObservableProperty]
     public partial string CountSummary { get; set; } = string.Empty;
 
-    public string? SignedInAs => auth.DisplayName;
-
     public override Task OnAppearingAsync(CancellationToken ct = default)
     {
         Title = "Members";

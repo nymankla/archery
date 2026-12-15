@@ -53,7 +53,7 @@ public class PostgresPersistenceTests(TestAppHost host)
                 Status = FeeStatus.Unpaid
             }, ct);
 
-            Assert.False(result.IsSuccess);
+            Assert.NotEmpty(result.Errors);
             Assert.Contains("A membership fee already exists for this member and year.", result.Errors);
         }
     }
@@ -112,7 +112,7 @@ public class PostgresPersistenceTests(TestAppHost host)
                 Gender = Gender.Male
             }, ct);
 
-            Assert.False(result.IsSuccess);
+            Assert.NotEmpty(result.Errors);
             Assert.Contains("This participant is already registered for the competition.", result.Errors);
         }
     }
@@ -154,7 +154,7 @@ public class PostgresPersistenceTests(TestAppHost host)
                 JoinDate = new DateOnly(2020, 1, 1)
             }, ct);
 
-            Assert.False(result.IsSuccess);
+            Assert.NotEmpty(result.Errors);
             Assert.Contains("A member with this personnummer already exists.", result.Errors);
         }
     }

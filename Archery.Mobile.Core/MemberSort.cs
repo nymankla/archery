@@ -12,15 +12,3 @@ public enum MemberSort
     JoinDateOldest,
     BowClass
 }
-
-public static class MemberSortExtensions
-{
-    public static string ToDisplayString(this MemberSort sort) => sort switch
-    {
-        MemberSort.Name => "Name",
-        MemberSort.JoinDateNewest => "Joined (newest first)",
-        MemberSort.JoinDateOldest => "Joined (oldest first)",
-        MemberSort.BowClass => "Bow class",
-        _ => sort.ToString()
-    };
-}

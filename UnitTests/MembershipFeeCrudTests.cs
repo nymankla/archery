@@ -82,7 +82,7 @@ public class MembershipFeeCrudTests
 
         var result = await new MembershipFeeService(db).CreateAsync(input, ct);
 
-        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Errors);
         Assert.NotEqual(postedId, result.Ok().Id);
     }
 
@@ -117,7 +117,7 @@ public class MembershipFeeCrudTests
             Status = FeeStatus.Paid
         }, ct);
 
-        Assert.True(result.IsSuccess);
+        Assert.Empty(result.Errors);
         var updated = result.Ok();
         Assert.Equal(memberId, updated.MemberId);
         Assert.Equal(2026, updated.Year);
@@ -163,7 +163,7 @@ public class MembershipFeeCrudTests
         var memberId = Guid.NewGuid();
         var fee = (await svc.CreateAsync(Fee(memberId), ct)).Ok();
 
-        Assert.True((await svc.UpdateAsync(fee.Id, Fee(memberId), ct)).IsSuccess);
+        Assert.Empty((await svc.UpdateAsync(fee.Id, Fee(memberId), ct)).Errors);
     }
 
     [Fact]
@@ -222,7 +222,7 @@ public class MembershipFeeCrudTests
 
         var result = await new MembershipFeeService(db).BulkCreateAsync(Year, 500, DueDate, ct: ct);
 
-        Assert.False(result.IsSuccess);
+        Assert.NotEmpty(result.Errors);
         Assert.Contains("One or more selected members already have a membership fee for this year.", result.Errors);
     }
 }
