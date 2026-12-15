@@ -159,9 +159,9 @@ else
 
 	async Task LoadAsync()
 	{
-		members = members.After(await Api.GetMembersAsync().TryAsync(), loaded => loaded ?? []);
+		members = members.After(await Api.GetMembersAsync().TryAsync());
 		if (members.Error is null)
-			guests = guests.After(await Api.GetExternalParticipantsAsync().TryAsync(), loaded => loaded ?? []);
+			guests = guests.After(await Api.GetExternalParticipantsAsync().TryAsync());
 		if (members.Error is null && guests.Error is null)
 			await LoadAttendance();
 	}

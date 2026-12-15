@@ -27,9 +27,9 @@ public sealed partial class ParticipantRegisterViewModel(
 
         await RunAsync(async token =>
         {
-            var members = await api.GetMembersAsync(token) ?? [];
-            var externals = await api.GetExternalParticipantsAsync(token) ?? [];
-            var registered = await api.GetParticipantsByCompetitionAsync(_competitionId, token) ?? [];
+            var members = await api.GetMembersAsync(token);
+            var externals = await api.GetExternalParticipantsAsync(token);
+            var registered = await api.GetParticipantsByCompetitionAsync(_competitionId, token);
 
             var takenMembers = registered.MemberIds().ToHashSet();
             var takenExternals = registered.GuestIds().ToHashSet();

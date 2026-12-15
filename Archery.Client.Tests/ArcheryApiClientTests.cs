@@ -133,8 +133,18 @@ public class ArcheryApiClientTests
 
         var dates = await client.GetTrainingDatesAsync(TestContext.Current.CancellationToken);
 
-        Assert.NotNull(dates);
         Assert.Equal([new DateOnly(2026, 3, 9), new DateOnly(2026, 3, 2)], dates);
+    }
+
+    [Fact]
+    public async Task ListCalls_ReadANullBodyAsAnEmptyList()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (client, _) = Build(StubHttpMessageHandler.Json("null"));
+
+        Assert.Empty(await client.GetMembersAsync(ct));
+        Assert.Empty(await client.GetResultsByCompetitionAsync(Guid.NewGuid(), ct));
+        Assert.Empty(await client.GetTrainingDatesAsync(ct));
     }
 
     // ---------- bearer token ----------

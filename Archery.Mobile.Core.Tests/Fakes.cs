@@ -80,8 +80,8 @@ public sealed class FakeApiClient : IArcheryApiClient
             throw new ArcheryApiException(await ArcheryApiErrors.ReadAsync(response));
     }
 
-    public Task<Member[]?> GetMembersAsync(CancellationToken ct = default) =>
-        Task.FromResult<Member[]?>(Record("GetMembers", Members.ToArray()));
+    public Task<Member[]> GetMembersAsync(CancellationToken ct = default) =>
+        Task.FromResult<Member[]>(Record("GetMembers", Members.ToArray()));
 
     public Task<Member?> GetMemberAsync(Guid id, CancellationToken ct = default) =>
         Task.FromResult(Record($"GetMember:{id}", Members.FirstOrDefault(m => m.Id == id)));
@@ -101,8 +101,8 @@ public sealed class FakeApiClient : IArcheryApiClient
     public Task DeleteMemberAsync(Guid id, CancellationToken ct = default) =>
         Mutation($"DeleteMember:{id}");
 
-    public Task<MembershipFee[]?> GetFeesByMemberAsync(Guid memberId, CancellationToken ct = default) =>
-        Task.FromResult<MembershipFee[]?>(Record($"GetFees:{memberId}",
+    public Task<MembershipFee[]> GetFeesByMemberAsync(Guid memberId, CancellationToken ct = default) =>
+        Task.FromResult<MembershipFee[]>(Record($"GetFees:{memberId}",
             Fees.Where(f => f.MemberId == memberId).ToArray()));
 
     public Task UpdateFeeAsync(Guid id, MembershipFee fee, CancellationToken ct = default)
@@ -116,12 +116,12 @@ public sealed class FakeApiClient : IArcheryApiClient
     public Task<DashboardData?> GetDashboardAsync(CancellationToken ct = default) =>
         Task.FromResult(Record("GetDashboard", Dashboard));
     public Task<ExportedFile?> ExportMembersAsync(string format, CancellationToken ct = default) => throw new NotSupportedException();
-    public Task<MemberFeeOverview[]?> GetFeeOverviewAsync(int year, CancellationToken ct = default) => throw new NotSupportedException();
+    public Task<MemberFeeOverview[]> GetFeeOverviewAsync(int year, CancellationToken ct = default) => throw new NotSupportedException();
     public Task BulkCreateFeesAsync(BulkFeeRequest req, CancellationToken ct = default) => throw new NotSupportedException();
     public Task CreateFeeAsync(MembershipFee fee, CancellationToken ct = default) => throw new NotSupportedException();
     public Task DeleteFeeAsync(Guid id, CancellationToken ct = default) => throw new NotSupportedException();
-    public Task<Competition[]?> GetCompetitionsAsync(CancellationToken ct = default) =>
-        Task.FromResult<Competition[]?>(Record("GetCompetitions", Competitions.ToArray()));
+    public Task<Competition[]> GetCompetitionsAsync(CancellationToken ct = default) =>
+        Task.FromResult<Competition[]>(Record("GetCompetitions", Competitions.ToArray()));
     public Task<Competition?> GetCompetitionAsync(Guid id, CancellationToken ct = default) =>
         Task.FromResult(Record($"GetCompetition:{id}", Competitions.FirstOrDefault(c => c.Id == id)));
     public Task CreateCompetitionAsync(Competition competition, CancellationToken ct = default)
@@ -138,8 +138,8 @@ public sealed class FakeApiClient : IArcheryApiClient
         Mutation($"DeleteCompetition:{id}");
     public Task<ImportResult?> ImportCompetitionsAsync(byte[] content, string fileName, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<ImportResult?> ImportExternalParticipantsAsync(byte[] content, string fileName, CancellationToken ct = default) => throw new NotSupportedException();
-    public Task<ExternalParticipant[]?> GetExternalParticipantsAsync(CancellationToken ct = default) =>
-        Task.FromResult<ExternalParticipant[]?>(Record("GetExternalParticipants", Externals.ToArray()));
+    public Task<ExternalParticipant[]> GetExternalParticipantsAsync(CancellationToken ct = default) =>
+        Task.FromResult<ExternalParticipant[]>(Record("GetExternalParticipants", Externals.ToArray()));
     public Task CreateExternalParticipantAsync(ExternalParticipant p, CancellationToken ct = default)
     {
         LastExternal = p;
@@ -152,8 +152,8 @@ public sealed class FakeApiClient : IArcheryApiClient
     }
     public Task DeleteExternalParticipantAsync(Guid id, CancellationToken ct = default) =>
         Mutation($"DeleteExternalParticipant:{id}");
-    public Task<CompetitionParticipant[]?> GetParticipantsByCompetitionAsync(Guid competitionId, CancellationToken ct = default) =>
-        Task.FromResult<CompetitionParticipant[]?>(Record($"GetParticipants:{competitionId}",
+    public Task<CompetitionParticipant[]> GetParticipantsByCompetitionAsync(Guid competitionId, CancellationToken ct = default) =>
+        Task.FromResult<CompetitionParticipant[]>(Record($"GetParticipants:{competitionId}",
             Participants.Where(p => p.CompetitionId == competitionId).ToArray()));
     public Task RegisterParticipantAsync(CompetitionParticipant participant, CancellationToken ct = default)
     {
@@ -162,8 +162,8 @@ public sealed class FakeApiClient : IArcheryApiClient
     }
     public Task RemoveParticipantAsync(Guid id, CancellationToken ct = default) =>
         Mutation($"RemoveParticipant:{id}");
-    public Task<CompetitionResult[]?> GetResultsByCompetitionAsync(Guid competitionId, CancellationToken ct = default) =>
-        Task.FromResult<CompetitionResult[]?>(Record($"GetResults:{competitionId}",
+    public Task<CompetitionResult[]> GetResultsByCompetitionAsync(Guid competitionId, CancellationToken ct = default) =>
+        Task.FromResult<CompetitionResult[]>(Record($"GetResults:{competitionId}",
             Results.Where(r => r.CompetitionId == competitionId).ToArray()));
     public Task CreateResultAsync(CompetitionResult result, CancellationToken ct = default)
     {
@@ -177,8 +177,8 @@ public sealed class FakeApiClient : IArcheryApiClient
     }
     public Task DeleteResultAsync(Guid id, CancellationToken ct = default) =>
         Mutation($"DeleteResult:{id}");
-    public Task<DateOnly[]?> GetTrainingDatesAsync(CancellationToken ct = default) =>
-        Task.FromResult<DateOnly[]?>(Record("GetTrainingDates", TrainingDates.ToArray()));
+    public Task<DateOnly[]> GetTrainingDatesAsync(CancellationToken ct = default) =>
+        Task.FromResult<DateOnly[]>(Record("GetTrainingDates", TrainingDates.ToArray()));
     public Task<TrainingSessionDetail?> GetTrainingAttendanceByDateAsync(DateOnly date, CancellationToken ct = default) =>
         Task.FromResult(Record($"GetTrainingAttendance:{date:yyyy-MM-dd}", Detail));
     public Task SaveTrainingAttendanceAsync(DateOnly date, SaveTrainingAttendanceRequest request, CancellationToken ct = default)

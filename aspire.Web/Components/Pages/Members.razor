@@ -250,7 +250,7 @@ else if (members.Data is { } all)
 
     async Task Reload()
     {
-        members = members.After(await Api.GetMembersAsync().TryAsync(), loaded => loaded ?? []);
+        members = members.After(await Api.GetMembersAsync().TryAsync());
     }
 
     void ShowAddForm()

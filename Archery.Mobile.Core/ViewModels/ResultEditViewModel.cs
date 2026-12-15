@@ -92,8 +92,8 @@ public sealed partial class ResultEditViewModel(
 
         await RunAsync(async token =>
         {
-            var members = await api.GetMembersAsync(token) ?? [];
-            var externals = await api.GetExternalParticipantsAsync(token) ?? [];
+            var members = await api.GetMembersAsync(token);
+            var externals = await api.GetExternalParticipantsAsync(token);
 
             SetOptions(members, externals);
 
@@ -106,7 +106,7 @@ public sealed partial class ResultEditViewModel(
 
     async Task LoadExistingAsync(Guid resultId, CancellationToken ct)
     {
-        var results = await api.GetResultsByCompetitionAsync(_competitionId, ct) ?? [];
+        var results = await api.GetResultsByCompetitionAsync(_competitionId, ct);
         var result = results.FirstOrDefault(r => r.Id == resultId)
             ?? throw new InvalidOperationException("Result not found.");
 
@@ -125,7 +125,7 @@ public sealed partial class ResultEditViewModel(
 
     async Task PrefillFromParticipantAsync(Guid participantId, CancellationToken ct)
     {
-        var participants = await api.GetParticipantsByCompetitionAsync(_competitionId, ct) ?? [];
+        var participants = await api.GetParticipantsByCompetitionAsync(_competitionId, ct);
         var participant = participants.FirstOrDefault(p => p.Id == participantId);
 
         if (participant is null)

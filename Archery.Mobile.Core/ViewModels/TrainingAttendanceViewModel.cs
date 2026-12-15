@@ -64,8 +64,8 @@ public sealed partial class TrainingAttendanceViewModel(
         {
             StatusMessage = null;
 
-            var members = await api.GetMembersAsync(token) ?? [];
-            var externals = await api.GetExternalParticipantsAsync(token) ?? [];
+            var members = await api.GetMembersAsync(token);
+            var externals = await api.GetExternalParticipantsAsync(token);
 
             _allMembers.Clear();
             _allMembers.AddRange(members

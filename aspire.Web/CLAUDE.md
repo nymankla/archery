@@ -7,7 +7,7 @@
   returned `ApiError`; an unhandled exception kills the circuit. A call with a value returns the union
   `ApiResult<T>` (`Fetched<T>` or `ApiError`). A page keeps loaded data in a `LoadState<T>` union (`Loading`,
   `Loaded<T>`, `Stale<T>` = refresh failed but data stays shown, `ApiError`): start at `new Loading()`, update with
-  `rows = rows.After(await call.TryAsync(), v => v ?? [])`, render with `rows is Loading` / `rows.Data is { } all`, and
+  `rows = rows.After(await call.TryAsync())` (list calls never return null), render with `rows is Loading` / `rows.Data is { } all`, and
   `<LoadFailure What="the members" Error="rows.Error" OnRetry="Reload" />`. `<ErrorAlert @bind-Error=...>` is the page banner,
   `<ConfirmDialog @ref="confirm" Owner="this" />` + `confirm.Show(msg, action)` the delete prompt.
   An export button calls `pageError = await FileDownloader.DownloadAsync(Api.Export...Async(...))`, which saves the file.
