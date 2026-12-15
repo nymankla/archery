@@ -13,7 +13,8 @@
     </ContentPage.ToolbarItems>
 
     <!-- Rows and the save bar are fixed; only the two lists scroll. At the range this is used
-         one-handed while standing, so the running total and Save must never scroll away. -->
+         one-handed while standing, so the running total and Save must never scroll away.
+         Members get three times the guests' height: a session ticks many members and few guests. -->
     <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Padding="12,8" RowSpacing="6">
 
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -49,7 +50,7 @@
             FontSize="12"
             IsVisible="{Binding StatusMessage, Converter={StaticResource IsNotEmpty}}" />
 
-        <Grid Grid.Row="3" RowDefinitions="Auto,Auto,*,Auto,Auto,*" RowSpacing="4">
+        <Grid Grid.Row="3" RowDefinitions="Auto,Auto,3*,Auto,Auto,*" RowSpacing="4">
 
             <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
                 <Label Grid.Column="0" Text="Club members" FontAttributes="Bold" VerticalOptions="Center" />
