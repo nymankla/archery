@@ -5,11 +5,11 @@ namespace Archery.Mobile.Views;
 
 public partial class ResultEditPage : ContentPage, IQueryAttributable
 {
-    readonly ResultEditViewModel _vm;
-    Guid? _competitionId;
-    Guid? _resultId;
-    Guid? _fromParticipantId;
-    bool _initialised;
+    private readonly ResultEditViewModel _vm;
+    private Guid? _competitionId;
+    private Guid? _resultId;
+    private Guid? _fromParticipantId;
+    private bool _initialised;
 
     public ResultEditPage(ResultEditViewModel vm)
     {
@@ -30,13 +30,15 @@ public partial class ResultEditPage : ContentPage, IQueryAttributable
         base.OnAppearing();
 
         if (_initialised || _competitionId is not { } id)
+        {
             return;
+        }
 
         _initialised = true;
         await _vm.InitialiseAsync(id, _resultId, _fromParticipantId);
     }
 
-    void OnMemberClicked(object? sender, EventArgs e) => _vm.Kind = ParticipantKind.Member;
+    private void OnMemberClicked(object? sender, EventArgs e) => _vm.Kind = ParticipantKind.Member;
 
-    void OnGuestClicked(object? sender, EventArgs e) => _vm.Kind = ParticipantKind.External;
+    private void OnGuestClicked(object? sender, EventArgs e) => _vm.Kind = ParticipantKind.External;
 }

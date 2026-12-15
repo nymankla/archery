@@ -3,7 +3,7 @@ using Xunit.Sdk;
 
 namespace UnitTests;
 
-static class ResultAssertions
+internal static class ResultAssertions
 {
     /// <summary>The success value, or a test failure that names the errors.</summary>
     public static T Ok<T>(this Result<T> result) => result is Success<T>(var value)

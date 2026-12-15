@@ -16,7 +16,7 @@ public sealed partial class ParticipantRegisterViewModel(
     INavigationService navigation,
     ILogger<ParticipantRegisterViewModel> logger) : ParticipantFormViewModel(logger)
 {
-    Guid _competitionId;
+    private Guid _competitionId;
 
     public override bool CanSave => Selected is not null;
 
@@ -41,10 +41,12 @@ public sealed partial class ParticipantRegisterViewModel(
     }
 
     [RelayCommand]
-    async Task SaveAsync(CancellationToken ct)
+    private async Task SaveAsync(CancellationToken ct)
     {
         if (SelectedParticipant is not { } who)
+        {
             return;
+        }
 
         var participant = new CompetitionParticipant
         {
@@ -59,9 +61,11 @@ public sealed partial class ParticipantRegisterViewModel(
         var saved = await RunAsync(token => api.RegisterParticipantAsync(participant, token), ct);
 
         if (saved)
+        {
             await navigation.GoBackAsync();
+        }
     }
 
     [RelayCommand]
-    Task CancelAsync() => navigation.GoBackAsync();
+    private Task CancelAsync() => navigation.GoBackAsync();
 }

@@ -7,12 +7,12 @@ namespace UnitTests;
 
 public class TrainingAttendanceServiceTests
 {
-    static ArcheryDbContext CreateDb() => new(
+    private static ArcheryDbContext CreateDb() => new(
         new DbContextOptionsBuilder<ArcheryDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    static Member ActiveMember(string first, string last, bool isActive = true) => new()
+    private static Member ActiveMember(string first, string last, bool isActive = true) => new()
     {
         Id = Guid.NewGuid(),
         FirstName = first,
@@ -22,7 +22,7 @@ public class TrainingAttendanceServiceTests
         JoinDate = new DateOnly(2020, 1, 1)
     };
 
-    static ExternalParticipant External(string first, string last, string? club = null) => new()
+    private static ExternalParticipant External(string first, string last, string? club = null) => new()
     {
         Id = Guid.NewGuid(),
         FirstName = first,

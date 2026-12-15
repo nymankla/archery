@@ -8,7 +8,7 @@ namespace UnitTests;
 
 public class TrainingAttendanceExportTests
 {
-    static readonly DateOnly Date = new(2025, 6, 1);
+    private static readonly DateOnly Date = new(2025, 6, 1);
 
     [Fact]
     public async Task ExportAsync_ReturnsNullWithoutASession()

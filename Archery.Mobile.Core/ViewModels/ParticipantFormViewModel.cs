@@ -19,8 +19,8 @@ public sealed record ParticipantOption(Guid Id, string Name, string? Detail);
 /// </remarks>
 public abstract partial class ParticipantFormViewModel(ILogger logger) : BaseViewModel(logger)
 {
-    readonly List<ParticipantOption> _allMembers = [];
-    readonly List<ParticipantOption> _allExternals = [];
+    private readonly List<ParticipantOption> _allMembers = [];
+    private readonly List<ParticipantOption> _allExternals = [];
 
     public ObservableCollection<ParticipantOption> Options { get; } = [];
 
@@ -97,7 +97,7 @@ public abstract partial class ParticipantFormViewModel(ILogger logger) : BaseVie
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
 
-    void ApplyFilter()
+    private void ApplyFilter()
     {
         IEnumerable<ParticipantOption> source = IsMember ? _allMembers : _allExternals;
 
@@ -111,6 +111,8 @@ public abstract partial class ParticipantFormViewModel(ILogger logger) : BaseVie
 
         Options.Clear();
         foreach (var option in source)
+        {
             Options.Add(option);
+        }
     }
 }

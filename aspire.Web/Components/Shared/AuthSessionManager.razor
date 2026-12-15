@@ -17,7 +17,9 @@
 	protected override async Task OnAfterRenderAsync(bool firstRender)
 	{
 		if (!firstRender)
+		{
 			return;
+		}
 
 		_cts = new CancellationTokenSource();
 		_self = DotNetObjectReference.Create(this);
@@ -35,7 +37,9 @@
 	private async Task RunRefreshLoopAsync(CancellationToken cancellationToken)
 	{
 		if (_refreshTimer is null)
+		{
 			return;
+		}
 
 		try
 		{

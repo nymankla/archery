@@ -6,9 +6,9 @@ namespace Archery.Mobile.Views;
 /// <summary>Add or edit a member; no id means a new one.</summary>
 public partial class MemberEditPage : ContentPage, IQueryAttributable
 {
-    readonly MemberEditViewModel _vm;
-    Guid? _memberId;
-    bool _initialised;
+    private readonly MemberEditViewModel _vm;
+    private Guid? _memberId;
+    private bool _initialised;
 
     public MemberEditPage(MemberEditViewModel vm)
     {
@@ -26,7 +26,9 @@ public partial class MemberEditPage : ContentPage, IQueryAttributable
         // Guarded: OnAppearing also fires on the way back from a pushed page, and reloading
         // would discard whatever the user had typed.
         if (_initialised)
+        {
             return;
+        }
 
         _initialised = true;
         await _vm.InitialiseAsync(_memberId);

@@ -23,7 +23,9 @@ public class MemberService(ArcheryDbContext db) : IMemberService
     {
         var personnummerResult = await NormalizeAndValidatePersonnummerAsync(member.Personnummer, null, ct);
         if (personnummerResult is not Success<string?>(var personnummer))
+        {
             return new Invalid(personnummerResult.Errors);
+        }
 
         member.Personnummer = personnummer;
         member.Id = Guid.NewGuid();
@@ -39,24 +41,35 @@ public class MemberService(ArcheryDbContext db) : IMemberService
         return new Success<Member>(member);
     }
 
-    public async Task<Result<Member>> UpdateAsync(Guid id, Member input, CancellationToken ct = default)
+    private static void CopyEditableFields(Member input, Member member, string? personnummer)
     {
-        var member = await db.Members.FindAsync([id], ct);
-        if (member is null) return new NotFound("Member not found.");
         member.FirstName = input.FirstName;
         member.LastName = input.LastName;
         member.Address = input.Address;
         member.Phone = input.Phone;
         member.Email = input.Email;
-        var personnummerResult = await NormalizeAndValidatePersonnummerAsync(input.Personnummer, id, ct);
-        if (personnummerResult is not Success<string?>(var personnummer))
-            return new Invalid(personnummerResult.Errors);
-
         member.Personnummer = personnummer;
         member.DateOfBirth = input.DateOfBirth;
         member.JoinDate = input.JoinDate;
         member.IsActive = input.IsActive;
         member.PreferredBowClass = input.PreferredBowClass;
+    }
+
+    public async Task<Result<Member>> UpdateAsync(Guid id, Member input, CancellationToken ct = default)
+    {
+        var member = await db.Members.FindAsync([id], ct);
+        if (member is null)
+        {
+            return new NotFound("Member not found.");
+        }
+
+        var personnummerResult = await NormalizeAndValidatePersonnummerAsync(input.Personnummer, id, ct);
+        if (personnummerResult is not Success<string?>(var personnummer))
+        {
+            return new Invalid(personnummerResult.Errors);
+        }
+
+        CopyEditableFields(input, member, personnummer);
         try
         {
             await db.SaveChangesAsync(ct);
@@ -75,7 +88,11 @@ public class MemberService(ArcheryDbContext db) : IMemberService
     public async Task<bool> DeleteAsync(Guid id, CancellationToken ct = default)
     {
         var member = await db.Members.FindAsync([id], ct);
-        if (member is null) return false;
+        if (member is null)
+        {
+            return false;
+        }
+
         db.Members.Remove(member);
         await db.SaveChangesAsync(ct);
         return true;
@@ -111,15 +128,19 @@ public class MemberService(ArcheryDbContext db) : IMemberService
         return SpreadsheetWriter.Write(format, "members", "Members", headers, rows);
     }
 
-    async Task<Result<string?>> NormalizeAndValidatePersonnummerAsync(string? personnummer, Guid? memberId, CancellationToken ct)
+    private async Task<Result<string?>> NormalizeAndValidatePersonnummerAsync(string? personnummer, Guid? memberId, CancellationToken ct)
     {
         var normalizedResult = PersonnummerParser.Normalize(personnummer);
         if (normalizedResult is not Success<string?>(string normalized))
+        {
             return normalizedResult;
+        }
 
         var exists = await db.Members.AnyAsync(m => m.Personnummer == normalized && m.Id != memberId, ct);
         if (exists)
+        {
             return new Invalid(DuplicatePersonnummerError);
+        }
 
         return normalizedResult;
     }

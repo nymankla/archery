@@ -6,15 +6,15 @@ using Microsoft.EntityFrameworkCore;
 namespace aspire.ApiService.Services;
 
 /// <summary>One run of a competition import. A row updates the competition with the same name and date.</summary>
-sealed class CompetitionImport : SpreadsheetImport
+internal sealed class CompetitionImport : SpreadsheetImport
 {
-    readonly ArcheryDbContext _db;
+    private readonly ArcheryDbContext _db;
 
     // Nothing makes name + date unique, so a key can match several competitions. Added ones join the lookup, so a row
     // repeated in the file updates.
-    readonly Dictionary<(string Name, DateOnly Date), List<Competition>> _byKey;
+    private readonly Dictionary<(string Name, DateOnly Date), List<Competition>> _byKey;
 
-    CompetitionImport(ArcheryDbContext db, List<Competition> existing)
+    private CompetitionImport(ArcheryDbContext db, List<Competition> existing)
     {
         _db = db;
         _byKey = existing.GroupBy(c => (c.Name, c.Date)).ToDictionary(g => g.Key, g => g.ToList());
@@ -27,20 +27,26 @@ sealed class CompetitionImport : SpreadsheetImport
     {
         var parsed = CompetitionImportRow.Parse(row);
         if (parsed is not Success<CompetitionImportRow>(var input))
+        {
             return new RowRejected(parsed.Errors);
+        }
 
         var matches = _byKey.GetValueOrDefault((input.Name, input.Date)) ?? [];
         if (matches.Count > 1)
+        {
             return new RowRejected([$"matches {matches.Count} existing competitions."]);
+        }
 
         if (matches.SingleOrDefault() is not { } existing)
+        {
             return AddNew(input);
+        }
 
         input.ApplyTo(existing);
         return new RowUpdated();
     }
 
-    RowAdded AddNew(CompetitionImportRow input)
+    private RowAdded AddNew(CompetitionImportRow input)
     {
         var competition = new Competition { Id = Guid.NewGuid() };
         input.ApplyTo(competition);

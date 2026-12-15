@@ -7,8 +7,8 @@ namespace aspire.ApiService.Services;
 
 public class CompetitionResultService(ArcheryDbContext db) : ICompetitionResultService
 {
-    const string DuplicateResultError = "A result already exists for this participant in the competition.";
-    const string NotFoundError = "Competition result not found.";
+    private const string DuplicateResultError = "A result already exists for this participant in the competition.";
+    private const string NotFoundError = "Competition result not found.";
 
     public async Task<IReadOnlyList<CompetitionResult>> GetByCompetitionAsync(
         Guid competitionId, CancellationToken ct = default)
@@ -30,7 +30,9 @@ public class CompetitionResultService(ArcheryDbContext db) : ICompetitionResultS
     public async Task<Result<CompetitionResult>> CreateAsync(CompetitionResult input, CancellationToken ct = default)
     {
         if (!input.HasExactlyOneParticipant())
+        {
             return new Invalid(Participants.InvalidSelectionError);
+        }
 
         input.Id = Guid.NewGuid();
         db.CompetitionResults.Add(input);
@@ -50,13 +52,8 @@ public class CompetitionResultService(ArcheryDbContext db) : ICompetitionResultS
         return new Success<CompetitionResult>(input);
     }
 
-    public async Task<Result<CompetitionResult>> UpdateAsync(Guid id, CompetitionResult input, CancellationToken ct = default)
+    private static void CopyEditableFields(CompetitionResult input, CompetitionResult result)
     {
-        if (!input.HasExactlyOneParticipant())
-            return new Invalid(Participants.InvalidSelectionError);
-
-        var result = await db.CompetitionResults.FindAsync([id], ct);
-        if (result is null) return new NotFound(NotFoundError);
         result.BowClass = input.BowClass;
         result.AgeClass = input.AgeClass;
         result.Gender = input.Gender;
@@ -67,6 +64,22 @@ public class CompetitionResultService(ArcheryDbContext db) : ICompetitionResultS
         result.Notes = input.Notes;
         result.MemberId = input.MemberId;
         result.ExternalParticipantId = input.ExternalParticipantId;
+    }
+
+    public async Task<Result<CompetitionResult>> UpdateAsync(Guid id, CompetitionResult input, CancellationToken ct = default)
+    {
+        if (!input.HasExactlyOneParticipant())
+        {
+            return new Invalid(Participants.InvalidSelectionError);
+        }
+
+        var result = await db.CompetitionResults.FindAsync([id], ct);
+        if (result is null)
+        {
+            return new NotFound(NotFoundError);
+        }
+
+        CopyEditableFields(input, result);
         try
         {
             await db.SaveChangesAsync(ct);
@@ -86,7 +99,11 @@ public class CompetitionResultService(ArcheryDbContext db) : ICompetitionResultS
     public async Task<bool> DeleteAsync(Guid id, CancellationToken ct = default)
     {
         var result = await db.CompetitionResults.FindAsync([id], ct);
-        if (result is null) return false;
+        if (result is null)
+        {
+            return false;
+        }
+
         db.CompetitionResults.Remove(result);
         await db.SaveChangesAsync(ct);
         return true;

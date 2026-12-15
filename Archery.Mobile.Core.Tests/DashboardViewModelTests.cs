@@ -2,7 +2,7 @@ namespace Archery.Mobile.Core.Tests;
 
 public class DashboardViewModelTests
 {
-    static DashboardData Full() => new()
+    private static DashboardData Full() => new()
     {
         Members = new DashboardMemberStats { TotalActive = 117, TotalInactive = 36, NewThisYear = 11 },
         Fees = new DashboardFeeStats
@@ -36,7 +36,7 @@ public class DashboardViewModelTests
         ]
     };
 
-    static (DashboardViewModel Vm, FakeApiClient Api, FakeNavigationService Nav) Build(DashboardData? data)
+    private static (DashboardViewModel Vm, FakeApiClient Api, FakeNavigationService Nav) Build(DashboardData? data)
     {
         var api = new FakeApiClient { Dashboard = data };
         var nav = new FakeNavigationService();

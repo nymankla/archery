@@ -6,9 +6,9 @@ using Npgsql;
 
 namespace UnitTests;
 
-static class TestDb
+internal static class TestDb
 {
-    static DbContextOptions<ArcheryDbContext> Options() =>
+    private static DbContextOptions<ArcheryDbContext> Options() =>
         new DbContextOptionsBuilder<ArcheryDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;

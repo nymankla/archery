@@ -49,16 +49,11 @@ public sealed class CodeHealthTests
     internal static readonly Dictionary<string, Allowance> Baseline = new(StringComparer.Ordinal)
     {
         ["ArcheryApiClient.SendAsJsonAsync"] = new(Parameters: 5),
-        ["DashboardViewModel.LoadAsync"] = new(Lines: 39),
         ["ExternalParticipantsViewModel.LoadAsync"] = new(Lines: 33),
-        ["ResultEditViewModel.SaveAsync"] = new(Lines: 34),
         ["TrainingHistoryViewModel.LoadDetailAsync"] = new(Lines: 31),
-        ["ArcheryAuthService..ctor"] = new(Lines: 38),
         ["ArcheryAuthService.ApplyAsync"] = new(Parameters: 5),
-        ["ArcheryAuthService.GetAccessTokenAsync"] = new(Lines: 44),
-        ["MauiOidcBrowser.InvokeAsync"] = new(Lines: 44),
+        ["MauiOidcBrowser.InvokeAsync"] = new(Lines: 40),
         ["SpreadsheetWriter.Write"] = new(Parameters: 5),
-        ["CompetitionResultService.UpdateAsync"] = new(Lines: 32),
         ["Extensions.ConfigureOpenTelemetry"] = new(Lines: 33),
     };
 
@@ -251,7 +246,9 @@ public sealed class CodeHealthTests
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
             if (File.Exists(Path.Combine(dir.FullName, "Archery.sln")))
+            {
                 return dir.FullName;
+            }
         }
         throw new InvalidOperationException("Archery.sln was not found above the test output folder.");
     }
@@ -266,6 +263,8 @@ public sealed class CodeHealthTests
     private static void WriteRequestedReport()
     {
         if (Environment.GetEnvironmentVariable(ReportVariable) is { Length: > 0 } reportPath)
+        {
             File.WriteAllText(reportPath, JsonSerializer.Serialize(Report.Value, Indented));
+        }
     }
 }

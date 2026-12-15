@@ -424,36 +424,36 @@ else
 @code {
     [Parameter] public Guid Id { get; set; }
 
-    ConfirmDialog confirm = default!;
-    ApiError? pageError;
+    private ConfirmDialog confirm = default!;
+    private ApiError? pageError;
 
 
     // The page shows once all of its data is in; participants and results also reload on their own after a change.
-    LoadState<Competition?> competitionState = new Loading();
-    LoadState<CompetitionParticipant[]> participantsState = new Loading();
-    LoadState<CompetitionResult[]> resultsState = new Loading();
-    Member[] members = [];
-    ExternalParticipant[] externalParticipants = [];
-    CompetitionParticipant? editingParticipant;
-    string? participantFormError;
-    ParticipantKind participantFormType = ParticipantKind.Member;
-    CompetitionResult? editingResult;
-    string? formError;
-    ParticipantKind participantType = ParticipantKind.Member;
+    private LoadState<Competition?> competitionState = new Loading();
+    private LoadState<CompetitionParticipant[]> participantsState = new Loading();
+    private LoadState<CompetitionResult[]> resultsState = new Loading();
+    private Member[] members = [];
+    private ExternalParticipant[] externalParticipants = [];
+    private CompetitionParticipant? editingParticipant;
+    private string? participantFormError;
+    private ParticipantKind participantFormType = ParticipantKind.Member;
+    private CompetitionResult? editingResult;
+    private string? formError;
+    private ParticipantKind participantType = ParticipantKind.Member;
 
-    BowClass? participantBowClassFilter;
-    ParticipantKind? participantKindFilter;
+    private BowClass? participantBowClassFilter;
+    private ParticipantKind? participantKindFilter;
 
-    readonly SortState<CompetitionParticipant> participantSort = new SortState<CompetitionParticipant>()
+    private readonly SortState<CompetitionParticipant> participantSort = new SortState<CompetitionParticipant>()
         .Add("name", p => p.ParticipantName)
         .Add("bowclass", p => p.BowClass)
         .Add("ageclass", p => p.AgeClass)
         .Add("gender", p => p.Gender)
         .Default("name");
 
-    void OnSortParticipants(string column) => participantSort.Toggle(column);
+    private void OnSortParticipants(string column) => participantSort.Toggle(column);
 
-    readonly SortState<CompetitionResult> resultSort = new SortState<CompetitionResult>()
+    private readonly SortState<CompetitionResult> resultSort = new SortState<CompetitionResult>()
         .Add("placement", r => r.Placement)
         .Add("name", r => r.ParticipantName)
         .Add("bowclass", r => r.BowClass)
@@ -464,29 +464,29 @@ else
         .Add("dq", r => r.IsDisqualified)
         .Default("score", ascending: false);
 
-    void OnSortResults(string column) => resultSort.Toggle(column);
+    private void OnSortResults(string column) => resultSort.Toggle(column);
 
-    IEnumerable<CompetitionParticipant> FilteredParticipants => (participantsState.Data ?? []).Where(p =>
+    private IEnumerable<CompetitionParticipant> FilteredParticipants => (participantsState.Data ?? []).Where(p =>
         (participantBowClassFilter is null || p.BowClass == participantBowClassFilter) &&
         (participantKindFilter is null || p.ToParticipant().Kind == participantKindFilter));
 
-    void ClearParticipantFilters() { participantBowClassFilter = null; participantKindFilter = null; }
+    private void ClearParticipantFilters() { participantBowClassFilter = null; participantKindFilter = null; }
 
-    string resultSearchText = string.Empty;
-    BowClass? resultBowClassFilter;
-    Gender? resultGenderFilter;
+    private string resultSearchText = string.Empty;
+    private BowClass? resultBowClassFilter;
+    private Gender? resultGenderFilter;
 
-    IEnumerable<CompetitionResult> FilteredResults => (resultsState.Data ?? []).Where(r =>
+    private IEnumerable<CompetitionResult> FilteredResults => (resultsState.Data ?? []).Where(r =>
         (string.IsNullOrWhiteSpace(resultSearchText) ||
             r.ParticipantName.Contains(resultSearchText, StringComparison.OrdinalIgnoreCase)) &&
         (resultBowClassFilter is null || r.BowClass == resultBowClassFilter) &&
         (resultGenderFilter is null || r.Gender == resultGenderFilter));
 
-    void ClearResultFilters() { resultSearchText = string.Empty; resultBowClassFilter = null; resultGenderFilter = null; }
+    private void ClearResultFilters() { resultSearchText = string.Empty; resultBowClassFilter = null; resultGenderFilter = null; }
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
-    async Task LoadAsync()
+    private async Task LoadAsync()
     {
         // Start everything at once, then await each.
         var competitionTask = Api.GetCompetitionAsync(Id).TryAsync();
@@ -511,26 +511,26 @@ else
         };
     }
 
-    async Task ReloadParticipants()
+    private async Task ReloadParticipants()
         => participantsState = participantsState.After(await Api.GetParticipantsByCompetitionAsync(Id).TryAsync());
 
-    async Task ReloadResults()
+    private async Task ReloadResults()
         => resultsState = resultsState.After(await Api.GetResultsByCompetitionAsync(Id).TryAsync());
 
-    void ShowAddParticipantForm()
+    private void ShowAddParticipantForm()
     {
         editingParticipant = new CompetitionParticipant { CompetitionId = Id };
         participantFormType = ParticipantKind.Member;
         participantFormError = null;
     }
 
-    void CancelParticipantForm()
+    private void CancelParticipantForm()
     {
         editingParticipant = null;
         participantFormError = null;
     }
 
-    async Task SaveParticipant(CompetitionParticipant participant)
+    private async Task SaveParticipant(CompetitionParticipant participant)
     {
         if (Participant.Picked(participantFormType, participant.MemberId, participant.ExternalParticipantId) is not { } who)
         {
@@ -542,23 +542,25 @@ else
 
         participantFormError = (await Api.RegisterParticipantAsync(participant).TryAsync())?.Summary;
         if (participantFormError is not null)
+        {
             return;
+        }
 
         editingParticipant = null;
         await ReloadParticipants();
     }
 
-    void RemoveParticipant(CompetitionParticipant p) =>
+    private void RemoveParticipant(CompetitionParticipant p) =>
         confirm.Show($"Remove {p.ParticipantName} from this competition?", async () =>
         {
             pageError = await Api.RemoveParticipantAsync(p.Id).TryAsync();
             await ReloadParticipants();
         }, label: "Remove");
 
-    IEnumerable<CompetitionParticipant> RegisteredWithoutResult() =>
+    private IEnumerable<CompetitionParticipant> RegisteredWithoutResult() =>
         (participantsState.Data ?? []).Where(p => !HasResult(p));
 
-    void FillFromParticipant(CompetitionResult result, CompetitionParticipant p)
+    private void FillFromParticipant(CompetitionResult result, CompetitionParticipant p)
     {
         result.MemberId = p.MemberId;
         result.ExternalParticipantId = p.ExternalParticipantId;
@@ -568,9 +570,9 @@ else
         participantType = p.ToParticipant().Kind;
     }
 
-    bool HasResult(CompetitionParticipant p) => (resultsState.Data ?? []).Any(r => r.ToParticipant().Equals(p.ToParticipant()));
+    private bool HasResult(CompetitionParticipant p) => (resultsState.Data ?? []).Any(r => r.ToParticipant().Equals(p.ToParticipant()));
 
-    void ShowAddResultFromParticipant(CompetitionParticipant p)
+    private void ShowAddResultFromParticipant(CompetitionParticipant p)
     {
         var result = new CompetitionResult { CompetitionId = Id };
         FillFromParticipant(result, p);
@@ -578,14 +580,14 @@ else
         formError = null;
     }
 
-    void ShowAddResultForm()
+    private void ShowAddResultForm()
     {
         editingResult = new CompetitionResult { CompetitionId = Id };
         participantType = ParticipantKind.Member;
         formError = null;
     }
 
-    void ShowEditResultForm(CompetitionResult r)
+    private void ShowEditResultForm(CompetitionResult r)
     {
         editingResult = new CompetitionResult
         {
@@ -599,13 +601,13 @@ else
         formError = null;
     }
 
-    void CancelResultForm()
+    private void CancelResultForm()
     {
         editingResult = null;
         formError = null;
     }
 
-    async Task SaveResult(CompetitionResult result)
+    private async Task SaveResult(CompetitionResult result)
     {
         if (Participant.Picked(participantType, result.MemberId, result.ExternalParticipantId) is not { } who)
         {
@@ -619,13 +621,15 @@ else
             ? Api.CreateResultAsync(result)
             : Api.UpdateResultAsync(result.Id, result)).TryAsync())?.Summary;
         if (formError is not null)
+        {
             return;
+        }
 
         editingResult = null;
         await ReloadResults();
     }
 
-    void DeleteResult(CompetitionResult r) =>
+    private void DeleteResult(CompetitionResult r) =>
         confirm.Show($"Delete result for {r.ParticipantName}?", async () =>
         {
             pageError = await Api.DeleteResultAsync(r.Id).TryAsync();

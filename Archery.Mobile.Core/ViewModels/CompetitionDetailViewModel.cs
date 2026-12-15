@@ -19,9 +19,9 @@ public sealed partial class CompetitionDetailViewModel(
     IDialogService dialogs,
     ILogger<CompetitionDetailViewModel> logger) : BaseViewModel(logger)
 {
-    Guid _competitionId;
-    readonly List<CompetitionParticipant> _allParticipants = [];
-    readonly List<CompetitionResult> _allResults = [];
+    private Guid _competitionId;
+    private readonly List<CompetitionParticipant> _allParticipants = [];
+    private readonly List<CompetitionResult> _allResults = [];
 
     public ObservableCollection<CompetitionParticipant> Participants { get; } = [];
 
@@ -67,7 +67,7 @@ public sealed partial class CompetitionDetailViewModel(
     }
 
     [RelayCommand]
-    async Task LoadAsync(CancellationToken ct)
+    private async Task LoadAsync(CancellationToken ct)
     {
         await RunAsync(async token =>
         {
@@ -88,28 +88,28 @@ public sealed partial class CompetitionDetailViewModel(
     }
 
     [RelayCommand]
-    async Task RefreshAsync(CancellationToken ct)
+    private async Task RefreshAsync(CancellationToken ct)
     {
         IsRefreshing = true;
         await LoadAsync(ct);
     }
 
     [RelayCommand]
-    void ShowParticipantsTab() => Tab = CompetitionTab.Participants;
+    private void ShowParticipantsTab() => Tab = CompetitionTab.Participants;
 
     [RelayCommand]
-    void ShowResultsTab() => Tab = CompetitionTab.Results;
+    private void ShowResultsTab() => Tab = CompetitionTab.Results;
 
     [RelayCommand]
-    Task EditAsync() => navigation.GoToAsync(Routes.CompetitionEdit,
+    private Task EditAsync() => navigation.GoToAsync(Routes.CompetitionEdit,
         new Dictionary<string, object> { [Routes.CompetitionIdKey] = _competitionId });
 
     [RelayCommand]
-    Task RegisterParticipantAsync() => navigation.GoToAsync(Routes.ParticipantRegister,
+    private Task RegisterParticipantAsync() => navigation.GoToAsync(Routes.ParticipantRegister,
         new Dictionary<string, object> { [Routes.CompetitionIdKey] = _competitionId });
 
     [RelayCommand]
-    Task AddResultAsync() => navigation.GoToAsync(Routes.ResultEdit,
+    private Task AddResultAsync() => navigation.GoToAsync(Routes.ResultEdit,
         new Dictionary<string, object> { [Routes.CompetitionIdKey] = _competitionId });
 
     /// <summary>
@@ -117,7 +117,7 @@ public sealed partial class CompetitionDetailViewModel(
     /// come from what the archer actually entered under rather than being retyped.
     /// </summary>
     [RelayCommand]
-    Task AddResultForAsync(CompetitionParticipant? participant) => participant is null
+    private Task AddResultForAsync(CompetitionParticipant? participant) => participant is null
         ? Task.CompletedTask
         : navigation.GoToAsync(Routes.ResultEdit, new Dictionary<string, object>
         {
@@ -126,7 +126,7 @@ public sealed partial class CompetitionDetailViewModel(
         });
 
     [RelayCommand]
-    Task EditResultAsync(CompetitionResult? result) => result is null
+    private Task EditResultAsync(CompetitionResult? result) => result is null
         ? Task.CompletedTask
         : navigation.GoToAsync(Routes.ResultEdit, new Dictionary<string, object>
         {
@@ -135,10 +135,12 @@ public sealed partial class CompetitionDetailViewModel(
         });
 
     [RelayCommand]
-    async Task RemoveParticipantAsync(CompetitionParticipant? participant, CancellationToken ct)
+    private async Task RemoveParticipantAsync(CompetitionParticipant? participant, CancellationToken ct)
     {
         if (participant is null)
+        {
             return;
+        }
 
         if (!await dialogs.ConfirmAsync("Remove participant",
                 $"Remove {participant.ParticipantName} from this competition?", "Remove", "Cancel"))
@@ -157,10 +159,12 @@ public sealed partial class CompetitionDetailViewModel(
     }
 
     [RelayCommand]
-    async Task DeleteResultAsync(CompetitionResult? result, CancellationToken ct)
+    private async Task DeleteResultAsync(CompetitionResult? result, CancellationToken ct)
     {
         if (result is null)
+        {
             return;
+        }
 
         if (!await dialogs.ConfirmAsync("Delete result",
                 $"Delete the result for {result.ParticipantName}?", "Delete", "Cancel"))
@@ -182,7 +186,7 @@ public sealed partial class CompetitionDetailViewModel(
 
     partial void OnResultSearchChanged(string value) => ApplyFilters();
 
-    void ApplyFilters()
+    private void ApplyFilters()
     {
         Show(Participants, _allParticipants.Where(p => Shows(p.BowClass, p.ParticipantName)).OrderBy(p => p.ParticipantName));
 
@@ -206,6 +210,6 @@ public sealed partial class CompetitionDetailViewModel(
     }
 
     /// <summary>Whether a participant or result passes the bow class filter and the name search.</summary>
-    bool Shows(BowClass bowClass, string name)
+    private bool Shows(BowClass bowClass, string name)
         => (BowClassFilter is not { } wanted || bowClass == wanted) && MatchesSearch(ResultSearch, name);
 }

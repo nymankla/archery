@@ -6,16 +6,16 @@ namespace aspire.Web.Tests.Pages;
 /// <summary>A page that can't load its data says so and offers to try again. An unhandled failure would end the session.</summary>
 public class LoadFailureTests : WebTest
 {
-    static readonly Guid Id = Guid.NewGuid();
-    static readonly string[] Dates = ["2026-03-09"];
-    static readonly string Fees = $"/membership-fees/overview?year={DateTime.Today.Year}";
-    static readonly string Attendance = $"/training-attendance/by-date?date={DateTime.Today:yyyy-MM-dd}";
-    static readonly string MemberFees = $"/membership-fees/member/{Id}";
-    static readonly string Participants = $"/competition-participants/competition/{Id}";
-    static readonly string Results = $"/competition-results/competition/{Id}";
+    private static readonly Guid Id = Guid.NewGuid();
+    private static readonly string[] Dates = ["2026-03-09"];
+    private static readonly string Fees = $"/membership-fees/overview?year={DateTime.Today.Year}";
+    private static readonly string Attendance = $"/training-attendance/by-date?date={DateTime.Today:yyyy-MM-dd}";
+    private static readonly string MemberFees = $"/membership-fees/member/{Id}";
+    private static readonly string Participants = $"/competition-participants/competition/{Id}";
+    private static readonly string Results = $"/competition-results/competition/{Id}";
 
-    static readonly Member Anna = new() { Id = Id, FirstName = "Anna", LastName = "Berg" };
-    static readonly Member Bo = new() { Id = Guid.NewGuid(), FirstName = "Bo", LastName = "Ek" };
+    private static readonly Member Anna = new() { Id = Id, FirstName = "Anna", LastName = "Berg" };
+    private static readonly Member Bo = new() { Id = Guid.NewGuid(), FirstName = "Bo", LastName = "Ek" };
 
     public LoadFailureTests()
     {
@@ -33,10 +33,10 @@ public class LoadFailureTests : WebTest
         Api.Returns("/training-attendance/dates", Dates);
     }
 
-    async Task AssertRecoversAsync<TPage>(string url, string message, string loaded, object data) where TPage : IComponent
+    private async Task AssertRecoversAsync<TPage>(string url, string message, string loaded, object data) where TPage : IComponent
     {
         Api.IsUnreachable(url);
-        var cut = Render<TPage>(p => { if (typeof(TPage).GetProperty("Id") is not null) p.TryAdd("Id", Id); });
+        var cut = Render<TPage>(p => { if (typeof(TPage).GetProperty("Id") is not null) { p.TryAdd("Id", Id); } });
 
         Assert.Contains($"{message} The server did not answer.", cut.Alert(), StringComparison.Ordinal);
         Assert.DoesNotContain("Loading", cut.Markup, StringComparison.Ordinal);

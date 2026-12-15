@@ -11,11 +11,11 @@ namespace UnitTests;
 /// <summary>What each route adds on top of its service: binding, status codes and the error shape.</summary>
 public class ApiEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    readonly HttpClient client = factory.CreateSignedInClient();
+    private readonly HttpClient client = factory.CreateSignedInClient();
 
-    static CancellationToken Ct => TestContext.Current.CancellationToken;
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    static Wire.Member NewMember(string? personnummer = null) => new()
+    private static Wire.Member NewMember(string? personnummer = null) => new()
     {
         FirstName = "Anna",
         LastName = "Berg",
@@ -26,7 +26,7 @@ public class ApiEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
         IsActive = true
     };
 
-    static Wire.Competition NewCompetition() => new()
+    private static Wire.Competition NewCompetition() => new()
     {
         Name = $"Open {Guid.NewGuid()}",
         Date = new DateOnly(2025, 6, 1),
@@ -35,14 +35,14 @@ public class ApiEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Type = CompetitionType.Field
     };
 
-    async Task<T> CreateAsync<T>(string route, T body)
+    private async Task<T> CreateAsync<T>(string route, T body)
     {
         var response = await client.PostAsJsonAsync(route, body, Ct);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<T>(Ct))!;
     }
 
-    static async Task AssertErrorAsync(HttpResponseMessage response, string expected)
+    private static async Task AssertErrorAsync(HttpResponseMessage response, string expected)
     {
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
@@ -50,7 +50,7 @@ public class ApiEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Contains(expected, errors);
     }
 
-    Task<HttpResponseMessage> ImportAsync(string route, string content, string fileName = "upload.csv")
+    private Task<HttpResponseMessage> ImportAsync(string route, string content, string fileName = "upload.csv")
     {
         var form = new MultipartFormDataContent();
         var file = new ByteArrayContent(Encoding.UTF8.GetBytes(content));
@@ -183,10 +183,7 @@ public class ApiEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Fees_OverviewDefaultsToThisYear()
-    {
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/membership-fees/overview", Ct)).StatusCode);
-    }
+    public async Task Fees_OverviewDefaultsToThisYear() => Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/membership-fees/overview", Ct)).StatusCode);
 
     [Fact]
     public async Task Competitions_SupportTheFullLifecycle()
@@ -319,10 +316,7 @@ public class ApiEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Dashboard_Responds()
-    {
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/dashboard", Ct)).StatusCode);
-    }
+    public async Task Dashboard_Responds() => Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/dashboard", Ct)).StatusCode);
 
     [Theory]
     [InlineData("/members/import", "FirstName,LastName,DateOfBirth\nImport,Test,1990-01-01\n")]

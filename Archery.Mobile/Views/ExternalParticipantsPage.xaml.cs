@@ -4,7 +4,7 @@ namespace Archery.Mobile.Views;
 
 public partial class ExternalParticipantsPage : ContentPage
 {
-    readonly ExternalParticipantsViewModel _vm;
+    private readonly ExternalParticipantsViewModel _vm;
 
     public ExternalParticipantsPage(ExternalParticipantsViewModel vm)
     {

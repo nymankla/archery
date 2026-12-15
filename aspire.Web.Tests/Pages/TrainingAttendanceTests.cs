@@ -5,19 +5,19 @@ namespace aspire.Web.Tests.Pages;
 
 public class TrainingAttendanceTests : WebTest
 {
-    static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.Today);
+    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.Today);
 
-    static readonly Member Anna = new() { Id = Guid.NewGuid(), FirstName = "Anna", LastName = "Berg" };
-    static readonly Member Bo = new() { Id = Guid.NewGuid(), FirstName = "Bo", LastName = "Ek", IsActive = false };
-    static readonly ExternalParticipant Gustav = new() { Id = Guid.NewGuid(), FirstName = "Gustav", LastName = "Holm", ClubAffiliation = "Umeå BK" };
-    static readonly ExternalParticipant Olle = new() { Id = Guid.NewGuid(), FirstName = "Olle", LastName = "Lund" };
+    private static readonly Member Anna = new() { Id = Guid.NewGuid(), FirstName = "Anna", LastName = "Berg" };
+    private static readonly Member Bo = new() { Id = Guid.NewGuid(), FirstName = "Bo", LastName = "Ek", IsActive = false };
+    private static readonly ExternalParticipant Gustav = new() { Id = Guid.NewGuid(), FirstName = "Gustav", LastName = "Holm", ClubAffiliation = "Umeå BK" };
+    private static readonly ExternalParticipant Olle = new() { Id = Guid.NewGuid(), FirstName = "Olle", LastName = "Lund" };
 
-    static string ByDate(DateOnly date) => $"/training-attendance/by-date?date={date:yyyy-MM-dd}";
+    private static string ByDate(DateOnly date) => $"/training-attendance/by-date?date={date:yyyy-MM-dd}";
 
-    static TrainingSessionDetail Session(string? notes, params TrainingAttendeeInfo[] attendees) =>
+    private static TrainingSessionDetail Session(string? notes, params TrainingAttendeeInfo[] attendees) =>
         new() { SessionId = Guid.NewGuid(), Notes = notes, Attendees = [.. attendees] };
 
-    IRenderedComponent<TrainingAttendance> RenderPage(TrainingSessionDetail? today = null)
+    private IRenderedComponent<TrainingAttendance> RenderPage(TrainingSessionDetail? today = null)
     {
         Api.Returns("/members", new[] { Bo, Anna });
         Api.Returns("/external-participants", new[] { Olle, Gustav });
@@ -25,12 +25,12 @@ public class TrainingAttendanceTests : WebTest
         return Render<TrainingAttendance>();
     }
 
-    static IElement Box(IRenderedComponent<TrainingAttendance> cut, Guid id) => cut.Find($"input[type=checkbox][id$='{id}']");
+    private static IElement Box(IRenderedComponent<TrainingAttendance> cut, Guid id) => cut.Find($"input[type=checkbox][id$='{id}']");
 
-    static string[] Names(IRenderedComponent<TrainingAttendance> cut, string kind) =>
+    private static string[] Names(IRenderedComponent<TrainingAttendance> cut, string kind) =>
         [.. cut.FindAll($"input[id^='{kind}-'] + label").Select(l => l.Text())];
 
-    static string Total(IRenderedComponent<TrainingAttendance> cut) =>
+    private static string Total(IRenderedComponent<TrainingAttendance> cut) =>
         Assert.Single(cut.FindAll("strong"), s => s.Text() == "Total selected:").ParentElement!.Text();
 
     [Fact]

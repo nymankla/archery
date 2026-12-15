@@ -21,26 +21,26 @@ public static class MemberEndpoints
         return app;
     }
 
-    static async Task<IResult> GetAll(IMemberService svc, CancellationToken ct)
+    private static async Task<IResult> GetAll(IMemberService svc, CancellationToken ct)
         => Results.Ok((await svc.GetAllAsync(ct)).Select(m => m.ToContract()));
 
-    static async Task<IResult> Export(string format, IMemberService svc, CancellationToken ct)
+    private static async Task<IResult> Export(string format, IMemberService svc, CancellationToken ct)
     {
         var file = await svc.ExportAsync(ExportFormats.Parse(format), ct);
         return Results.File(file.Content, file.ContentType, file.FileName);
     }
 
-    static async Task<IResult> GetById(Guid id, IMemberService svc, CancellationToken ct)
+    private static async Task<IResult> GetById(Guid id, IMemberService svc, CancellationToken ct)
         => EndpointResults.OkOrNotFound((await svc.GetByIdAsync(id, ct))?.ToContract());
 
-    static async Task<IResult> Create(Wire.Member member, IMemberService svc, CancellationToken ct)
+    private static async Task<IResult> Create(Wire.Member member, IMemberService svc, CancellationToken ct)
         => (await svc.CreateAsync(member.ToEntity(), ct))
             .ToHttpResult(created => Results.Created($"/members/{created.Id}", created.ToContract()));
 
-    static async Task<IResult> Update(Guid id, Wire.Member input, IMemberService svc, CancellationToken ct)
+    private static async Task<IResult> Update(Guid id, Wire.Member input, IMemberService svc, CancellationToken ct)
         => (await svc.UpdateAsync(id, input.ToEntity(), ct))
             .ToHttpResult(updated => Results.Ok(updated.ToContract()));
 
-    static async Task<IResult> Delete(Guid id, IMemberService svc, CancellationToken ct)
+    private static async Task<IResult> Delete(Guid id, IMemberService svc, CancellationToken ct)
         => EndpointResults.NoContentOrNotFound(await svc.DeleteAsync(id, ct));
 }

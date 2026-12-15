@@ -10,12 +10,12 @@ namespace UnitTests;
 
 public class MembershipFeeCrudTests
 {
-    const string DuplicateError = "A membership fee already exists for this member and year.";
-    const int Year = 2025;
+    private const string DuplicateError = "A membership fee already exists for this member and year.";
+    private const int Year = 2025;
 
-    static readonly DateOnly DueDate = new(Year, 3, 31);
+    private static readonly DateOnly DueDate = new(Year, 3, 31);
 
-    static MembershipFee Fee(Guid memberId, int year = Year) => new()
+    private static MembershipFee Fee(Guid memberId, int year = Year) => new()
     {
         MemberId = memberId,
         Year = year,
@@ -24,7 +24,7 @@ public class MembershipFeeCrudTests
         Status = FeeStatus.Unpaid
     };
 
-    static async Task<Guid> AddMemberAsync(ArcheryDbContext db, int birthYear, CancellationToken ct)
+    private static async Task<Guid> AddMemberAsync(ArcheryDbContext db, int birthYear, CancellationToken ct)
     {
         var member = new Member { Id = Guid.NewGuid(), FirstName = "A", LastName = "B", IsActive = true, DateOfBirth = new DateOnly(birthYear, 6, 1) };
         db.Members.Add(member);

@@ -28,10 +28,10 @@
 
     [Parameter] public string Title { get; set; } = "Confirm Delete";
 
-    bool visible;
-    string message = string.Empty;
-    string confirmLabel = "Delete";
-    EventCallback onConfirmed;
+    private bool visible;
+    private string message = string.Empty;
+    private string confirmLabel = "Delete";
+    private EventCallback onConfirmed;
 
     /// <summary>Opens the dialog; <paramref name="action"/> runs only if the user confirms.</summary>
     public void Show(string msg, Func<Task> action, string label = "Delete")
@@ -43,7 +43,7 @@
         StateHasChanged();
     }
 
-    async Task ConfirmAsync()
+    private async Task ConfirmAsync()
     {
         visible = false;
         var callback = onConfirmed;
@@ -51,7 +51,7 @@
         await callback.InvokeAsync();
     }
 
-    void Cancel()
+    private void Cancel()
     {
         visible = false;
         onConfirmed = default;

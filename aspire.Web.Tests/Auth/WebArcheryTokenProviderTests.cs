@@ -6,16 +6,16 @@ namespace aspire.Web.Tests.Auth;
 
 public class WebArcheryTokenProviderTests
 {
-    sealed class AuthenticateResultFeature(AuthenticateResult result) : IAuthenticateResultFeature
+    private sealed class AuthenticateResultFeature(AuthenticateResult result) : IAuthenticateResultFeature
     {
         public AuthenticateResult? AuthenticateResult { get; set; } = result;
     }
 
-    static async Task<string?> GetAsync(string? circuitToken, HttpContext? http) =>
+    private static async Task<string?> GetAsync(string? circuitToken, HttpContext? http) =>
         await new WebArcheryTokenProvider(new AccessTokenProvider { AccessToken = circuitToken }, new HttpContextAccessor { HttpContext = http })
             .GetAccessTokenAsync(TestContext.Current.CancellationToken);
 
-    static DefaultHttpContext RequestWithToken(string token)
+    private static DefaultHttpContext RequestWithToken(string token)
     {
         var properties = new AuthenticationProperties();
         properties.StoreTokens([new AuthenticationToken { Name = "access_token", Value = token }]);

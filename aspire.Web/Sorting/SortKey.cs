@@ -18,11 +18,14 @@ public union SortKey(string, bool, int, decimal, DateOnly, Enum)
     public static int Compare(SortKey a, SortKey b)
     {
         if (a.Value is null)
+        {
             return b.Value is null ? 0 : -1;
+        }
+
         return b.Value is null ? 1 : CompareValues(a, b);
     }
 
-    static int CompareValues(SortKey a, SortKey b) => (a, b) switch
+    private static int CompareValues(SortKey a, SortKey b) => (a, b) switch
     {
         (string x, string y) => string.Compare(x, y, StringComparison.OrdinalIgnoreCase),
         (bool x, bool y) => x.CompareTo(y),

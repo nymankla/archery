@@ -4,7 +4,7 @@ namespace Archery.Mobile.Views;
 
 public partial class TrainingAttendancePage : ContentPage
 {
-    readonly TrainingAttendanceViewModel _vm;
+    private readonly TrainingAttendanceViewModel _vm;
 
     public TrainingAttendancePage(TrainingAttendanceViewModel vm)
     {

@@ -31,5 +31,5 @@ public sealed class ApiClientResilience
         options.Retry.Delay = ReadRetryDelay;
     }
 
-    static bool IsRead(ResilienceContext context) => context.GetRequestMessage()?.Method == HttpMethod.Get;
+    private static bool IsRead(ResilienceContext context) => context.GetRequestMessage()?.Method == HttpMethod.Get;
 }

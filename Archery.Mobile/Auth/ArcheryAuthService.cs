@@ -21,17 +21,17 @@ namespace Archery.Mobile.Auth;
 public sealed partial class ArcheryAuthService : IAuthService, IArcheryTokenProvider, IDisposable
 {
     // Matches the web app's AuthSession:RefreshMinutes, so both ends renew on the same cadence.
-    static readonly TimeSpan RefreshSkew = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan RefreshSkew = TimeSpan.FromMinutes(5);
 
-    readonly ISecureTokenStore _store;
-    readonly ILogger<ArcheryAuthService> _logger;
-    readonly OidcClient _oidc;
-    readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly ISecureTokenStore _store;
+    private readonly ILogger<ArcheryAuthService> _logger;
+    private readonly OidcClient _oidc;
+    private readonly SemaphoreSlim _gate = new(1, 1);
 
-    string? _accessToken;
-    string? _refreshToken;
-    string? _idToken;
-    DateTimeOffset _expiresAt = DateTimeOffset.MinValue;
+    private string? _accessToken;
+    private string? _refreshToken;
+    private string? _idToken;
+    private DateTimeOffset _expiresAt = DateTimeOffset.MinValue;
 
     public ArcheryAuthService(
         IOptions<ArcheryOptions> options,
@@ -52,9 +52,15 @@ public sealed partial class ArcheryAuthService : IAuthService, IArcheryTokenProv
             && authorityUri.Scheme == Uri.UriSchemeHttp;
 
         if (isPlainHttp)
+        {
             LogPlainHttpAuthority(logger, keycloak.Authority);
+        }
 
-        _oidc = new OidcClient(new OidcClientOptions
+        _oidc = CreateOidcClient(keycloak, isPlainHttp);
+    }
+
+    private static OidcClient CreateOidcClient(KeycloakOptions keycloak, bool isPlainHttp) =>
+        new(new OidcClientOptions
         {
             Authority = keycloak.Authority,
             Policy = new Policy
@@ -70,7 +76,6 @@ public sealed partial class ArcheryAuthService : IAuthService, IArcheryTokenProv
             // OidcClient defaults to authorization code with PKCE S256; the Keycloak client
             // requires S256, so this must not be overridden.
         });
-    }
 
     public bool IsSignedIn => _accessToken is not null;
 
@@ -85,7 +90,9 @@ public sealed partial class ArcheryAuthService : IAuthService, IArcheryTokenProv
         if (result.IsError)
         {
             if (string.Equals(result.Error, "UserCancel", StringComparison.OrdinalIgnoreCase))
+            {
                 return false;
+            }
 
             LogSignInFailed(_logger, result.Error, result.ErrorDescription);
             throw new InvalidOperationException(result.ErrorDescription ?? result.Error);
@@ -104,7 +111,9 @@ public sealed partial class ArcheryAuthService : IAuthService, IArcheryTokenProv
     {
         var stored = await _store.LoadAsync(ct);
         if (stored is null)
+        {
             return false;
+        }
 
         _accessToken = stored.AccessToken;
         _refreshToken = stored.RefreshToken;
@@ -114,7 +123,9 @@ public sealed partial class ArcheryAuthService : IAuthService, IArcheryTokenProv
 
         // Still valid, or refreshable.
         if (_expiresAt - DateTimeOffset.UtcNow > RefreshSkew)
+        {
             return true;
+        }
 
         return await GetAccessTokenAsync(ct) is not null;
     }
@@ -126,27 +137,11 @@ public sealed partial class ArcheryAuthService : IAuthService, IArcheryTokenProv
         try
         {
             if (_accessToken is not null && _expiresAt - DateTimeOffset.UtcNow > RefreshSkew)
+            {
                 return _accessToken;
-
-            if (_refreshToken is null)
-            {
-                if (_accessToken is not null)
-                    await EndSessionAsync(ct);
-                return null;
             }
 
-            var refreshed = await _oidc.RefreshTokenAsync(_refreshToken, cancellationToken: ct);
-            if (refreshed.IsError)
-            {
-                LogRefreshRejected(_logger, refreshed.Error);
-                await EndSessionAsync(ct);
-                return null;
-            }
-
-            await ApplyAsync(refreshed.AccessToken, refreshed.RefreshToken, refreshed.IdentityToken,
-                refreshed.AccessTokenExpiration, ct);
-
-            return _accessToken;
+            return await RefreshTokensAsync(ct);
         }
         catch (OperationCanceledException)
         {
@@ -162,6 +157,33 @@ public sealed partial class ArcheryAuthService : IAuthService, IArcheryTokenProv
         {
             _gate.Release();
         }
+    }
+
+    /// <summary>Swaps the refresh token for new tokens; without one, or when it is refused, the session ends.</summary>
+    private async Task<string?> RefreshTokensAsync(CancellationToken ct)
+    {
+        if (_refreshToken is null)
+        {
+            if (_accessToken is not null)
+            {
+                await EndSessionAsync(ct);
+            }
+
+            return null;
+        }
+
+        var refreshed = await _oidc.RefreshTokenAsync(_refreshToken, cancellationToken: ct);
+        if (refreshed.IsError)
+        {
+            LogRefreshRejected(_logger, refreshed.Error);
+            await EndSessionAsync(ct);
+            return null;
+        }
+
+        await ApplyAsync(refreshed.AccessToken, refreshed.RefreshToken, refreshed.IdentityToken,
+            refreshed.AccessTokenExpiration, ct);
+
+        return _accessToken;
     }
 
     public async Task SignOutAsync(CancellationToken ct = default)
@@ -186,7 +208,7 @@ public sealed partial class ArcheryAuthService : IAuthService, IArcheryTokenProv
         }
     }
 
-    async Task ApplyAsync(string accessToken, string? refreshToken, string? idToken,
+    private async Task ApplyAsync(string accessToken, string? refreshToken, string? idToken,
         DateTimeOffset expiresAt, CancellationToken ct)
     {
         _accessToken = accessToken;
@@ -199,13 +221,13 @@ public sealed partial class ArcheryAuthService : IAuthService, IArcheryTokenProv
         await _store.SaveAsync(new StoredTokens(accessToken, _refreshToken, _idToken, expiresAt), ct);
     }
 
-    async Task EndSessionAsync(CancellationToken ct)
+    private async Task EndSessionAsync(CancellationToken ct)
     {
         await ClearAsync(ct);
         SessionEnded?.Invoke(this, EventArgs.Empty);
     }
 
-    async Task ClearAsync(CancellationToken ct)
+    private async Task ClearAsync(CancellationToken ct)
     {
         _accessToken = null;
         _refreshToken = null;
@@ -222,19 +244,17 @@ public sealed partial class ArcheryAuthService : IAuthService, IArcheryTokenProv
     /// the token's signature during the exchange; this only reads a claim for the UI and never
     /// informs an authorisation decision.
     /// </remarks>
-    string? ReadNameClaim(string jwt)
+    private string? ReadNameClaim(string jwt)
     {
         try
         {
             var parts = jwt.Split('.');
             if (parts.Length < 2)
+            {
                 return null;
+            }
 
-            var payload = parts[1].Replace('-', '+').Replace('_', '/');
-            var json = Convert.FromBase64String(payload.PadRight(
-                payload.Length + (4 - payload.Length % 4) % 4, '='));
-
-            using var doc = JsonDocument.Parse(json);
+            using var doc = JsonDocument.Parse(FromBase64Url(parts[1]));
             foreach (var claim in new[] { "name", "preferred_username" })
             {
                 if (doc.RootElement.TryGetProperty(claim, out var value)
@@ -251,6 +271,13 @@ public sealed partial class ArcheryAuthService : IAuthService, IArcheryTokenProv
             LogNameClaimUnreadable(_logger, ex);
             return null;
         }
+    }
+
+    /// <summary>Decodes a JWT segment: base64url, with its padding left off.</summary>
+    private static byte[] FromBase64Url(string segment)
+    {
+        var base64 = segment.Replace('-', '+').Replace('_', '/');
+        return Convert.FromBase64String(base64.PadRight(base64.Length + (4 - base64.Length % 4) % 4, '='));
     }
 
     public void Dispose() => _gate.Dispose();

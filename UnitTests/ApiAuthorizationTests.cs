@@ -8,10 +8,10 @@ namespace UnitTests;
 public class ApiAuthorizationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     // The landing page and what MapOpenApi, Scalar and the health checks add in Development.
-    static readonly string[] PublicRoutes = ["/", "/health", "/alive"];
-    static readonly string[] PublicPrefixes = ["/openapi", "/scalar"];
+    private static readonly string[] PublicRoutes = ["/", "/health", "/alive"];
+    private static readonly string[] PublicPrefixes = ["/openapi", "/scalar"];
 
-    static bool IsPublic(string route)
+    private static bool IsPublic(string route)
         => PublicRoutes.Contains(route) || PublicPrefixes.Any(prefix => route.StartsWith(prefix, StringComparison.Ordinal));
 
     // Fails for any new route that forgets RequireAuthorization, without anyone listing it here.

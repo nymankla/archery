@@ -5,7 +5,7 @@ namespace aspire.Web.Tests.Pages;
 
 public class CompetitionsTests : WebTest
 {
-    static readonly Competition Winter = new()
+    private static readonly Competition Winter = new()
     {
         Id = Guid.NewGuid(),
         Name = "Winter Cup",
@@ -16,7 +16,7 @@ public class CompetitionsTests : WebTest
         Description = "Indoor hall"
     };
 
-    static readonly Competition Autumn = new()
+    private static readonly Competition Autumn = new()
     {
         Id = Guid.NewGuid(),
         Name = "Autumn Open",
@@ -26,7 +26,7 @@ public class CompetitionsTests : WebTest
         Type = CompetitionType.Outdoor
     };
 
-    IRenderedComponent<Competitions> RenderPage(params Competition[] competitions)
+    private IRenderedComponent<Competitions> RenderPage(params Competition[] competitions)
     {
         Api.Returns("/competitions", competitions);
         return Render<Competitions>();

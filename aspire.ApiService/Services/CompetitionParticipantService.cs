@@ -7,7 +7,7 @@ namespace aspire.ApiService.Services;
 
 public class CompetitionParticipantService(ArcheryDbContext db) : ICompetitionParticipantService
 {
-    const string DuplicateRegistrationError = "This participant is already registered for the competition.";
+    private const string DuplicateRegistrationError = "This participant is already registered for the competition.";
 
     public async Task<IReadOnlyList<CompetitionParticipant>> GetByCompetitionAsync(
         Guid competitionId, CancellationToken ct = default)
@@ -22,7 +22,9 @@ public class CompetitionParticipantService(ArcheryDbContext db) : ICompetitionPa
         CompetitionParticipant input, CancellationToken ct = default)
     {
         if (!input.HasExactlyOneParticipant())
+        {
             return new Invalid(Participants.InvalidSelectionError);
+        }
 
         input.Id = Guid.NewGuid();
         db.CompetitionParticipants.Add(input);
@@ -45,7 +47,11 @@ public class CompetitionParticipantService(ArcheryDbContext db) : ICompetitionPa
     public async Task<bool> RemoveAsync(Guid id, CancellationToken ct = default)
     {
         var participant = await db.CompetitionParticipants.FindAsync([id], ct);
-        if (participant is null) return false;
+        if (participant is null)
+        {
+            return false;
+        }
+
         db.CompetitionParticipants.Remove(participant);
         await db.SaveChangesAsync(ct);
         return true;

@@ -2,13 +2,13 @@ namespace aspire.Web.Tests;
 
 public class SortStateTests
 {
-    sealed record Item(string? Name, int Score);
+    private sealed record Item(string? Name, int Score);
 
-    static readonly Item[] Items = [new("bo", 2), new(null, 3), new("Anna", 1)];
+    private static readonly Item[] Items = [new("bo", 2), new(null, 3), new("Anna", 1)];
 
-    static SortState<Item> Build() => new SortState<Item>().Add("name", i => i.Name).Add("score", i => i.Score);
+    private static SortState<Item> Build() => new SortState<Item>().Add("name", i => i.Name).Add("score", i => i.Score);
 
-    static IEnumerable<int> Scores(SortState<Item> sort) => sort.Apply(Items).Select(i => i.Score);
+    private static IEnumerable<int> Scores(SortState<Item> sort) => sort.Apply(Items).Select(i => i.Score);
 
     [Fact]
     public void WithoutAColumn_KeepsTheOrder() => Assert.Equal([2, 3, 1], Scores(Build()));
@@ -26,16 +26,16 @@ public class SortStateTests
     public void TwoMissingValues_CountAsEqual()
         => Assert.Equal([1, 2], Build().Default("name").Apply([new(null, 1), new(null, 2)]).Select(i => i.Score));
 
-    sealed record Row(int Id, bool Active, decimal? Amount, DateOnly? Paid, FeeStatus? Status, int? Place);
+    private sealed record Row(int Id, bool Active, decimal? Amount, DateOnly? Paid, FeeStatus? Status, int? Place);
 
-    static readonly Row[] Rows =
+    private static readonly Row[] Rows =
     [
         new(1, true, 200m, new DateOnly(2026, 3, 1), FeeStatus.Paid, 2),
         new(2, false, null, null, null, null),
         new(3, true, 100m, new DateOnly(2026, 1, 1), FeeStatus.Unpaid, 1)
     ];
 
-    static IEnumerable<int> Ids(string column)
+    private static IEnumerable<int> Ids(string column)
     {
         var sort = new SortState<Row>()
             .Add("active", r => r.Active)

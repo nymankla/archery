@@ -7,9 +7,9 @@ namespace UnitTests;
 
 public class SpreadsheetParserTests
 {
-    static FormFile Upload(string content, string fileName = "upload.csv") => Upload(Encoding.UTF8.GetBytes(content), fileName);
+    private static FormFile Upload(string content, string fileName = "upload.csv") => Upload(Encoding.UTF8.GetBytes(content), fileName);
 
-    static FormFile Upload(byte[] bytes, string fileName) => new(new MemoryStream(bytes), 0, bytes.Length, "file", fileName);
+    private static FormFile Upload(byte[] bytes, string fileName) => new(new MemoryStream(bytes), 0, bytes.Length, "file", fileName);
 
     [Fact]
     public void Csv_ReadsRowsByHeader()
@@ -112,10 +112,23 @@ public class SpreadsheetParserTests
     }
 
     [Fact]
-    public void Csv_HeaderOnlyHasNoRows()
+    public void Csv_HeaderOnlyHasNoRows() => Assert.Empty(SpreadsheetParser.Parse(Upload("Name,Email\n")));
+
+    [Theory]
+    [InlineData("Anna", "Lund", null)]
+    [InlineData("", "Lund", "Name")]
+    [InlineData("  ", "", "Name")]
+    [InlineData("Anna", " ", "Location")]
+    public void FirstMissing_NamesTheFirstEmptyColumnInTheOrderAsked(string name, string location, string? expected)
     {
-        Assert.Empty(SpreadsheetParser.Parse(Upload("Name,Email\n")));
+        var row = new Dictionary<string, string> { ["Name"] = name, ["Location"] = location };
+
+        Assert.Equal(expected, row.FirstMissing("Name", "Location"));
     }
+
+    [Fact]
+    public void FirstMissing_CountsAnAbsentColumnAsMissing() =>
+        Assert.Equal("RoundType", new Dictionary<string, string> { ["Name"] = "Anna" }.FirstMissing("Name", "RoundType"));
 
     [Fact]
     public void Csv_EmptyFileIsAFormatError()
@@ -126,16 +139,10 @@ public class SpreadsheetParserTests
     }
 
     [Fact]
-    public void Csv_StrayQuoteIsAFormatError()
-    {
-        Assert.Throws<SpreadsheetFormatException>(() => SpreadsheetParser.Parse(Upload("Name,Email\nAn\"na,anna@example.se\n")));
-    }
+    public void Csv_StrayQuoteIsAFormatError() => Assert.Throws<SpreadsheetFormatException>(() => SpreadsheetParser.Parse(Upload("Name,Email\nAn\"na,anna@example.se\n")));
 
     [Fact]
-    public void Csv_UnclosedQuoteIsAFormatError()
-    {
-        Assert.Throws<SpreadsheetFormatException>(() => SpreadsheetParser.Parse(Upload("Name,Email\n\"Anna,anna@example.se\nBo,bo@example.se\n")));
-    }
+    public void Csv_UnclosedQuoteIsAFormatError() => Assert.Throws<SpreadsheetFormatException>(() => SpreadsheetParser.Parse(Upload("Name,Email\n\"Anna,anna@example.se\nBo,bo@example.se\n")));
 
     [Fact]
     public void Xlsx_ReadsRowsByHeader()
@@ -170,28 +177,19 @@ public class SpreadsheetParserTests
     [InlineData(null, null)]
     [InlineData("   ", null)]
     [InlineData(" Anna ", "Anna")]
-    public void NullIfEmpty_TrimsOrReturnsNull(string? input, string? expected)
-    {
-        Assert.Equal(expected, SpreadsheetParser.NullIfEmpty(input));
-    }
+    public void NullIfEmpty_TrimsOrReturnsNull(string? input, string? expected) => Assert.Equal(expected, SpreadsheetParser.NullIfEmpty(input));
 }
 
 public class SpreadsheetWriterTests
 {
-    static string Csv(IReadOnlyList<string> headers, params IReadOnlyList<string?>[] rows)
+    private static string Csv(IReadOnlyList<string> headers, params IReadOnlyList<string?>[] rows)
         => Encoding.UTF8.GetString(SpreadsheetWriter.WriteCsv(headers, rows)).ReplaceLineEndings("\n");
 
     [Fact]
-    public void Csv_WritesHeadersThenRows()
-    {
-        Assert.Equal("Name,Email\nAnna,anna@example.se\n", Csv(["Name", "Email"], ["Anna", "anna@example.se"]));
-    }
+    public void Csv_WritesHeadersThenRows() => Assert.Equal("Name,Email\nAnna,anna@example.se\n", Csv(["Name", "Email"], ["Anna", "anna@example.se"]));
 
     [Fact]
-    public void Csv_WritesNullAsEmpty()
-    {
-        Assert.Equal("Name,Email\nAnna,\n", Csv(["Name", "Email"], ["Anna", null]));
-    }
+    public void Csv_WritesNullAsEmpty() => Assert.Equal("Name,Email\nAnna,\n", Csv(["Name", "Email"], ["Anna", null]));
 
     [Fact]
     public void Csv_QuotesSeparatorsQuotesAndLineBreaks()
@@ -202,26 +200,17 @@ public class SpreadsheetWriterTests
     }
 
     [Fact]
-    public void Csv_QuotesValuesWithSurroundingSpaces()
-    {
-        Assert.Equal("A,B\n\" x\",\"y \"\n", Csv(["A", "B"], [" x", "y "]));
-    }
+    public void Csv_QuotesValuesWithSurroundingSpaces() => Assert.Equal("A,B\n\" x\",\"y \"\n", Csv(["A", "B"], [" x", "y "]));
 
     [Theory]
     [InlineData("=1+1")]
     [InlineData("+46701234567")]
     [InlineData("-5")]
     [InlineData("@cmd")]
-    public void Csv_NeutralizesFormulaTriggers(string value)
-    {
-        Assert.Equal($"A,B\n'{value},x\n", Csv(["A", "B"], [value, "x"]));
-    }
+    public void Csv_NeutralizesFormulaTriggers(string value) => Assert.Equal($"A,B\n'{value},x\n", Csv(["A", "B"], [value, "x"]));
 
     [Fact]
-    public void Csv_AllowsRowsOfDifferentLengths()
-    {
-        Assert.Equal("A,B\n1\n1,2,3\n", Csv(["A", "B"], ["1"], ["1", "2", "3"]));
-    }
+    public void Csv_AllowsRowsOfDifferentLengths() => Assert.Equal("A,B\n1\n1,2,3\n", Csv(["A", "B"], ["1"], ["1", "2", "3"]));
 
     [Fact]
     public void Csv_IsUtf8WithoutAByteOrderMark()
@@ -275,8 +264,5 @@ public class SpreadsheetWriterTests
     [InlineData("csv", ExportFormat.Csv)]
     [InlineData("other", ExportFormat.Csv)]
     [InlineData(null, ExportFormat.Csv)]
-    public void ExportFormats_AnythingButXlsxIsCsv(string? input, ExportFormat expected)
-    {
-        Assert.Equal(expected, ExportFormats.Parse(input));
-    }
+    public void ExportFormats_AnythingButXlsxIsCsv(string? input, ExportFormat expected) => Assert.Equal(expected, ExportFormats.Parse(input));
 }

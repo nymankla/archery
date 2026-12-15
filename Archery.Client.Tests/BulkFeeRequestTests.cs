@@ -4,7 +4,7 @@ namespace Archery.Client.Tests;
 
 public class BulkFeeRequestTests
 {
-    static BulkFeeRequest Request(int? minAge, string? op) => new() { Year = 2026, MinAge = minAge, AgeOp = op };
+    private static BulkFeeRequest Request(int? minAge, string? op) => new() { Year = 2026, MinAge = minAge, AgeOp = op };
 
     [Fact]
     public void NoMinAge_HasNoLimit() => Assert.Null(Request(null, BulkFeeRequest.OlderThan).LatestBirthYear);

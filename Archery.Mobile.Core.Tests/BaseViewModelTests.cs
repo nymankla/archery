@@ -6,7 +6,7 @@ namespace Archery.Mobile.Core.Tests;
 /// <summary>Every screen's API calls go through RunAsync, so this is where failures become messages.</summary>
 public class BaseViewModelTests
 {
-    sealed class TestViewModel(ILogger logger) : BaseViewModel(logger)
+    private sealed class TestViewModel(ILogger logger) : BaseViewModel(logger)
     {
         public Task<bool> Run(Func<CancellationToken, Task> operation, CancellationToken ct = default) => RunAsync(operation, ct);
 
@@ -15,9 +15,9 @@ public class BaseViewModelTests
         public static void Replace(ObservableCollection<string> list, IEnumerable<string> items) => Show(list, items);
     }
 
-    static TestViewModel Build() => new(TestLogger.For<TestViewModel>());
+    private static TestViewModel Build() => new(TestLogger.For<TestViewModel>());
 
-    static async Task AssertFailureMessage(Exception failure, string message)
+    private static async Task AssertFailureMessage(Exception failure, string message)
     {
         var vm = Build();
         vm.IsRefreshing = true;

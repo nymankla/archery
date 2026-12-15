@@ -24,10 +24,7 @@ public readonly union LoadState<T>(Loading, Loaded<T>, Stale<T>, ApiError)
     };
 
     /// <summary>The state once <paramref name="answer"/> is in.</summary>
-    public readonly LoadState<T> After(ApiResult<T> answer)
-    {
-        return After(answer, data => data);
-    }
+    public readonly LoadState<T> After(ApiResult<T> answer) => After(answer, data => data);
 
     /// <summary>As <see cref="After(ApiResult{T})"/>, converting the answer first (e.g. <c>m => m ?? []</c>).</summary>
     public readonly LoadState<T> After<TAnswer>(ApiResult<TAnswer> answer, Func<TAnswer, T> convert)

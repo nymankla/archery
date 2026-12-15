@@ -97,7 +97,10 @@ internal static class CodeMetrics
     {
         var at = text.IndexOf("@code", StringComparison.Ordinal);
         if (at < 0)
+        {
             return null;
+        }
+
         var prefix = new string([.. text[..at].Select(c => c == '\n' ? '\n' : ' ')]);
         return prefix + "class " + component + text[(at + "@code".Length)..];
     }
@@ -120,10 +123,14 @@ internal static class CodeMetrics
 
             var code = rel.EndsWith(".razor", StringComparison.Ordinal) ? RazorCode(text, Path.GetFileNameWithoutExtension(rel)) : text;
             if (code is null)
+            {
                 continue;
+            }
 
             if (IsProduction(area))
+            {
                 AddWindows(windows, rel, code.Split('\n'));
+            }
 
             var syntaxRoot = CSharpSyntaxTree.ParseText(code).GetRoot();
             types.AddRange(MeasureTypes(syntaxRoot, rel, area));
@@ -167,9 +174,16 @@ internal static class CodeMetrics
     {
         foreach (var m in root.DescendantNodes().Where(n => n is BaseMethodDeclarationSyntax or AccessorDeclarationSyntax or LocalFunctionStatementSyntax))
         {
-            if (Body(m) is not { } body) continue;
+            if (Body(m) is not { } body)
+            {
+                continue;
+            }
+
             var lines = LineCount(m);
-            if (m is AccessorDeclarationSyntax && lines < 5) continue;
+            if (m is AccessorDeclarationSyntax && lines < 5)
+            {
+                continue;
+            }
 
             // Local functions are measured on their own, so their bodies do not count towards the enclosing method.
             var nodes = body.DescendantNodesAndSelf(n => n == body || n is not LocalFunctionStatementSyntax).ToList();
@@ -240,7 +254,10 @@ internal static class CodeMetrics
         {
             foreach (var child in node.ChildNodes())
             {
-                if (child is LocalFunctionStatementSyntax) continue;
+                if (child is LocalFunctionStatementSyntax)
+                {
+                    continue;
+                }
 
                 if (child is IfStatementSyntax { Parent: ElseClauseSyntax })
                 {
@@ -266,7 +283,11 @@ internal static class CodeMetrics
 
                 score += increment;
                 var next = nests ? nesting + 1 : nesting;
-                if (nests && !isLambda) maxNesting = Math.Max(maxNesting, next);
+                if (nests && !isLambda)
+                {
+                    maxNesting = Math.Max(maxNesting, next);
+                }
+
                 Walk(child, next);
             }
         }
@@ -284,7 +305,11 @@ internal static class CodeMetrics
             var window = code.Skip(i).Take(DuplicateWindow).ToList();
             var block = string.Join("\n", window.Select(x => x.Text));
             var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(block)));
-            if (!windows.TryGetValue(key, out var list)) windows[key] = list = [];
+            if (!windows.TryGetValue(key, out var list))
+            {
+                windows[key] = list = [];
+            }
+
             list.Add(new Window(file, window.Select(x => x.Line).ToArray()));
         }
     }

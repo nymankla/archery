@@ -161,7 +161,9 @@ app.MapPost("/auth/activity", async (HttpContext httpContext) =>
 {
     var result = await httpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     if (!result.Succeeded || result.Properties is null || result.Principal is null)
+    {
         return Results.Unauthorized();
+    }
 
     result.Properties.UpdateTokenValue("last_activity_utc", DateTimeOffset.UtcNow.ToString("O"));
     await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, result.Principal, result.Properties);

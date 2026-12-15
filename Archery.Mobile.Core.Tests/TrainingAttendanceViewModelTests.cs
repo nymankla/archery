@@ -2,7 +2,7 @@ namespace Archery.Mobile.Core.Tests;
 
 public class TrainingAttendanceViewModelTests
 {
-    static Member M(string first, string last, bool active = true) => new()
+    private static Member M(string first, string last, bool active = true) => new()
     {
         Id = Guid.NewGuid(),
         FirstName = first,
@@ -13,7 +13,7 @@ public class TrainingAttendanceViewModelTests
         JoinDate = new DateOnly(2020, 1, 1)
     };
 
-    static ExternalParticipant E(string first, string last, string? club = null) => new()
+    private static ExternalParticipant E(string first, string last, string? club = null) => new()
     {
         Id = Guid.NewGuid(),
         FirstName = first,
@@ -21,7 +21,7 @@ public class TrainingAttendanceViewModelTests
         ClubAffiliation = club
     };
 
-    static (TrainingAttendanceViewModel Vm, FakeApiClient Api, FakeDialogService Dialogs) Build(
+    private static (TrainingAttendanceViewModel Vm, FakeApiClient Api, FakeDialogService Dialogs) Build(
         Member[]? members = null, ExternalParticipant[]? externals = null)
     {
         var api = new FakeApiClient

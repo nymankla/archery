@@ -19,8 +19,8 @@ public sealed partial class TrainingAttendanceViewModel(
     IDialogService dialogs,
     ILogger<TrainingAttendanceViewModel> logger) : BaseViewModel(logger)
 {
-    readonly List<AttendeeRow> _allMembers = [];
-    readonly List<AttendeeRow> _allExternals = [];
+    private readonly List<AttendeeRow> _allMembers = [];
+    private readonly List<AttendeeRow> _allExternals = [];
 
     public ObservableCollection<AttendeeRow> MemberRows { get; } = [];
 
@@ -58,7 +58,7 @@ public sealed partial class TrainingAttendanceViewModel(
     }
 
     [RelayCommand]
-    async Task LoadAsync(CancellationToken ct)
+    private async Task LoadAsync(CancellationToken ct)
     {
         await RunAsync(async token =>
         {
@@ -83,38 +83,35 @@ public sealed partial class TrainingAttendanceViewModel(
     }
 
     /// <summary>Ticks whoever is already recorded for the chosen date.</summary>
-    async Task ApplyExistingAttendanceAsync(CancellationToken ct)
+    private async Task ApplyExistingAttendanceAsync(CancellationToken ct)
     {
         var detail = await api.GetTrainingAttendanceByDateAsync(DateOnly.FromDateTime(SelectedDate), ct);
-
-        foreach (var row in _allMembers.Concat(_allExternals))
-            row.IsSelected = false;
 
         // The endpoint answers with sessionId null and an empty attendee list when nothing has
         // been recorded for that date yet, rather than 404.
         HasExistingSession = detail?.SessionId is not null;
         Notes = detail?.Notes;
 
-        if (detail is null)
-        {
-            RecountSelected();
-            return;
-        }
-
-        var memberIds = detail.Attendees.MemberIds().ToHashSet();
-        var externalIds = detail.Attendees.GuestIds().ToHashSet();
+        // No answer at all clears every tick.
+        var attendees = detail?.Attendees ?? [];
+        var memberIds = attendees.MemberIds().ToHashSet();
+        var externalIds = attendees.GuestIds().ToHashSet();
 
         foreach (var row in _allMembers)
+        {
             row.IsSelected = memberIds.Contains(row.Id);
+        }
 
         foreach (var row in _allExternals)
+        {
             row.IsSelected = externalIds.Contains(row.Id);
+        }
 
         RecountSelected();
     }
 
     [RelayCommand]
-    async Task SaveAsync(CancellationToken ct)
+    private async Task SaveAsync(CancellationToken ct)
     {
         var request = new SaveTrainingAttendanceRequest
         {
@@ -129,7 +126,9 @@ public sealed partial class TrainingAttendanceViewModel(
             .SaveTrainingAttendanceAsync(DateOnly.FromDateTime(SelectedDate), request, token), ct);
 
         if (!saved)
+        {
             return;
+        }
 
         HasExistingSession = true;
         var total = request.MemberIds.Count + request.ExternalParticipantIds.Count;
@@ -137,10 +136,12 @@ public sealed partial class TrainingAttendanceViewModel(
     }
 
     [RelayCommand]
-    async Task ClearSelectionAsync()
+    private async Task ClearSelectionAsync()
     {
         if (SelectedCount == 0)
+        {
             return;
+        }
 
         if (!await dialogs.ConfirmAsync("Clear selection",
                 "Untick everyone for this date?", "Clear", "Cancel"))
@@ -149,17 +150,21 @@ public sealed partial class TrainingAttendanceViewModel(
         }
 
         foreach (var row in _allMembers.Concat(_allExternals))
+        {
             row.IsSelected = false;
+        }
 
         RecountSelected();
     }
 
     /// <summary>Called by the view when a row is ticked, so the running total stays correct.</summary>
     [RelayCommand]
-    void Toggle(AttendeeRow? row)
+    private void Toggle(AttendeeRow? row)
     {
         if (row is null)
+        {
             return;
+        }
 
         row.IsSelected = !row.IsSelected;
         RecountSelected();
@@ -189,12 +194,12 @@ public sealed partial class TrainingAttendanceViewModel(
 
     partial void OnActiveOnlyChanged(bool value) => ApplyFilters();
 
-    void ApplyFilters()
+    private void ApplyFilters()
     {
         Fill(MemberRows, _allMembers.Where(r => !ActiveOnly || r.IsActive), MemberSearch);
         Fill(ExternalRows, _allExternals, ExternalSearch);
     }
 
-    static void Fill(ObservableCollection<AttendeeRow> target, IEnumerable<AttendeeRow> source, string search)
+    private static void Fill(ObservableCollection<AttendeeRow> target, IEnumerable<AttendeeRow> source, string search)
         => Show(target, source.Where(r => MatchesSearch(search, r.Name, r.Subtitle)));
 }

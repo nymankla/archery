@@ -5,9 +5,9 @@ namespace Archery.Mobile.Views;
 
 public partial class ParticipantRegisterPage : ContentPage, IQueryAttributable
 {
-    readonly ParticipantRegisterViewModel _vm;
-    Guid? _competitionId;
-    bool _initialised;
+    private readonly ParticipantRegisterViewModel _vm;
+    private Guid? _competitionId;
+    private bool _initialised;
 
     public ParticipantRegisterPage(ParticipantRegisterViewModel vm)
     {
@@ -23,13 +23,15 @@ public partial class ParticipantRegisterPage : ContentPage, IQueryAttributable
         base.OnAppearing();
 
         if (_initialised || _competitionId is not { } id)
+        {
             return;
+        }
 
         _initialised = true;
         await _vm.InitialiseAsync(id);
     }
 
-    void OnMemberClicked(object? sender, EventArgs e) => _vm.Kind = ParticipantKind.Member;
+    private void OnMemberClicked(object? sender, EventArgs e) => _vm.Kind = ParticipantKind.Member;
 
-    void OnGuestClicked(object? sender, EventArgs e) => _vm.Kind = ParticipantKind.External;
+    private void OnGuestClicked(object? sender, EventArgs e) => _vm.Kind = ParticipantKind.External;
 }

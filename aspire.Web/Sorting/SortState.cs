@@ -7,7 +7,7 @@ namespace aspire.Web;
 /// </summary>
 public sealed class SortState<T>
 {
-    readonly Dictionary<string, Func<T, SortKey>> _columns = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Func<T, SortKey>> _columns = new(StringComparer.OrdinalIgnoreCase);
 
     public string? Column { get; private set; }
     public bool Ascending { get; private set; } = true;
@@ -52,7 +52,9 @@ public sealed class SortState<T>
     public List<T> Apply(IEnumerable<T> source)
     {
         if (Column is null || !_columns.TryGetValue(Column, out var selector))
+        {
             return source.ToList();
+        }
 
         var comparer = Comparer<SortKey>.Create(SortKey.Compare);
         return (Ascending

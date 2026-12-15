@@ -4,10 +4,10 @@ namespace aspire.Web.Tests.Pages;
 
 public class TrainingHistoryTests : WebTest
 {
-    const string ByDate = "/training-attendance/by-date?date=2026-03-09";
-    const string Export = "/training-attendance/by-date/export?date=2026-03-09&format=";
+    private const string ByDate = "/training-attendance/by-date?date=2026-03-09";
+    private const string Export = "/training-attendance/by-date/export?date=2026-03-09&format=";
 
-    static readonly TrainingSessionDetail Session = new()
+    private static readonly TrainingSessionDetail Session = new()
     {
         SessionId = Guid.NewGuid(),
         Date = new DateOnly(2026, 3, 9),
@@ -20,9 +20,9 @@ public class TrainingHistoryTests : WebTest
         ]
     };
 
-    static readonly string[] Dates = ["2026-03-09", "2026-03-02"];
+    private static readonly string[] Dates = ["2026-03-09", "2026-03-02"];
 
-    async Task<IRenderedComponent<TrainingHistory>> OpenAsync(TrainingSessionDetail session)
+    private async Task<IRenderedComponent<TrainingHistory>> OpenAsync(TrainingSessionDetail session)
     {
         Api.Returns("/training-attendance/dates", Dates);
         Api.Returns(ByDate, session);

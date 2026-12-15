@@ -18,7 +18,7 @@ public sealed partial class MigrationWorker(
     ILogger<MigrationWorker> logger) : BackgroundService
 {
     public const string ActivitySourceName = "Archery.Migrations";
-    static readonly ActivitySource ActivitySource = new(ActivitySourceName);
+    private static readonly ActivitySource ActivitySource = new(ActivitySourceName);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

@@ -4,7 +4,7 @@ namespace Archery.Mobile.Services;
 
 public sealed class MauiDialogService : IDialogService
 {
-    static Page Page =>
+    private static Page Page =>
         (Application.Current?.Windows is { Count: > 0 } windows ? windows[0].Page : null)
         ?? throw new InvalidOperationException("No active page to show a dialog on.");
 

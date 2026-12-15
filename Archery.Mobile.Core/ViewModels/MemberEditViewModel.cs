@@ -20,7 +20,7 @@ public sealed partial class MemberEditViewModel(
     INavigationService navigation,
     ILogger<MemberEditViewModel> logger) : BaseViewModel(logger)
 {
-    Guid? _memberId;
+    private Guid? _memberId;
 
     public IReadOnlyList<BowClass> BowClasses { get; } = Enum.GetValues<BowClass>();
 
@@ -109,38 +109,43 @@ public sealed partial class MemberEditViewModel(
     }
 
     [RelayCommand]
-    async Task SaveAsync(CancellationToken ct)
+    private async Task SaveAsync(CancellationToken ct)
     {
         if (!CanSave)
-            return;
-
-        var member = new Member
         {
-            Id = _memberId ?? Guid.Empty,
-            FirstName = FirstName.Trim(),
-            LastName = LastName.Trim(),
-            Address = Trimmed(Address),
-            Phone = Trimmed(Phone),
-            Email = Trimmed(Email),
-            Personnummer = Trimmed(Personnummer),
-            DateOfBirth = DateOnly.FromDateTime(DateOfBirth),
-            JoinDate = DateOnly.FromDateTime(JoinDate),
-            PreferredBowClass = PreferredBowClass,
-            IsActive = IsActive
-        };
+            return;
+        }
 
+        var member = ToMember();
         var saved = await RunAsync(token => _memberId is { } id
             ? api.UpdateMemberAsync(id, member, token)
             : api.CreateMemberAsync(member, token), ct);
 
         if (saved)
+        {
             await navigation.GoBackAsync();
+        }
     }
 
+    private Member ToMember() => new()
+    {
+        Id = _memberId ?? Guid.Empty,
+        FirstName = FirstName.Trim(),
+        LastName = LastName.Trim(),
+        Address = Trimmed(Address),
+        Phone = Trimmed(Phone),
+        Email = Trimmed(Email),
+        Personnummer = Trimmed(Personnummer),
+        DateOfBirth = DateOnly.FromDateTime(DateOfBirth),
+        JoinDate = DateOnly.FromDateTime(JoinDate),
+        PreferredBowClass = PreferredBowClass,
+        IsActive = IsActive
+    };
+
     [RelayCommand]
-    Task CancelAsync() => navigation.GoBackAsync();
+    private Task CancelAsync() => navigation.GoBackAsync();
 
     /// <summary>Empty optional fields go to the server as null rather than "".</summary>
-    static string? Trimmed(string? value) =>
+    private static string? Trimmed(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

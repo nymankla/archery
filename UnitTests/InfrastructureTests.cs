@@ -7,7 +7,7 @@ namespace UnitTests;
 
 public class PersistenceExceptionExtensionsTests
 {
-    static DbUpdateException Rejected(string sqlState, string? constraint = null)
+    private static DbUpdateException Rejected(string sqlState, string? constraint = null)
         => new("Save rejected.", new PostgresException("Rejected.", "ERROR", "ERROR", sqlState, constraintName: constraint));
 
     [Fact]
@@ -149,28 +149,19 @@ public class PersonnummerParserTests
     [InlineData("121212+1212", "191212121212")] // "+" marks someone over 100
     [InlineData("990101-0000", "199901010000")] // a two-digit year in the future means last century
     [InlineData(" 19900101-0017 ", "199001010017")]
-    public void Normalize_WorksOutTheCentury(string input, string expected)
-    {
-        Assert.Equal(expected, PersonnummerParser.Normalize(input).Ok());
-    }
+    public void Normalize_WorksOutTheCentury(string input, string expected) => Assert.Equal(expected, PersonnummerParser.Normalize(input).Ok());
 
     [Theory]
     [InlineData("19900230-0017")] // no such date
     [InlineData("199001010")]
     [InlineData("19900101_0017")]
-    public void Normalize_RejectsMalformedValues(string input)
-    {
-        Assert.NotEmpty(PersonnummerParser.Normalize(input).Errors);
-    }
+    public void Normalize_RejectsMalformedValues(string input) => Assert.NotEmpty(PersonnummerParser.Normalize(input).Errors);
 
     [Theory]
     [InlineData("199001010017", "199001010017")]
     [InlineData("9001010017", "199001010017")]
     [InlineData("19121212+1212", "191212121212")] // with a four-digit year the "+" adds nothing
-    public void Normalize_AcceptsEveryWrittenForm(string input, string expected)
-    {
-        Assert.Equal(expected, PersonnummerParser.Normalize(input).Ok());
-    }
+    public void Normalize_AcceptsEveryWrittenForm(string input, string expected) => Assert.Equal(expected, PersonnummerParser.Normalize(input).Ok());
 
     [Theory]
     [InlineData("9001010018")] // wrong check digit
@@ -194,23 +185,14 @@ public class PersonnummerParserTests
     [InlineData("270101-0015", "192701010015")]
     [InlineData("121212+1212", "191212121212")]
     [InlineData("270101+0015", "182701010015")] // "+" goes back a century from the latest possible year, 1927
-    public void Normalize_PicksTheCenturyFromToday(string input, string expected)
-    {
-        Assert.Equal(expected, PersonnummerParser.Normalize(input, new DateOnly(2026, 12, 15)).Ok());
-    }
+    public void Normalize_PicksTheCenturyFromToday(string input, string expected) => Assert.Equal(expected, PersonnummerParser.Normalize(input, new DateOnly(2026, 12, 15)).Ok());
 
     [Theory]
     [InlineData("000101-0016", "200001010016")]
     [InlineData("991231-0019", "199912310019")]
-    public void Normalize_HandlesTheTurnOfTheCentury(string input, string expected)
-    {
-        Assert.Equal(expected, PersonnummerParser.Normalize(input, new DateOnly(2000, 1, 1)).Ok());
-    }
+    public void Normalize_HandlesTheTurnOfTheCentury(string input, string expected) => Assert.Equal(expected, PersonnummerParser.Normalize(input, new DateOnly(2000, 1, 1)).Ok());
 
     // \d matched these, and int.Parse then threw instead of the value being rejected.
     [Fact]
-    public void Normalize_RejectsDigitsFromOtherScripts()
-    {
-        Assert.NotEmpty(PersonnummerParser.Normalize("\u0661\u0669\u0669\u0660\u0660\u0661\u0660\u0661-\u0660\u0660\u0661\u0667").Errors);
-    }
+    public void Normalize_RejectsDigitsFromOtherScripts() => Assert.NotEmpty(PersonnummerParser.Normalize("\u0661\u0669\u0669\u0660\u0660\u0661\u0660\u0661-\u0660\u0660\u0661\u0667").Errors);
 }

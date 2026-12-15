@@ -4,9 +4,9 @@ namespace aspire.Web.Tests.Pages;
 
 public class HomeTests : WebTest
 {
-    static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.Today);
+    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.Today);
 
-    IRenderedComponent<Home> RenderPage(DashboardData data)
+    private IRenderedComponent<Home> RenderPage(DashboardData data)
     {
         Api.Returns("/dashboard", data);
         return Render<Home>();

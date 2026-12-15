@@ -27,7 +27,11 @@ public class ExternalParticipantService(ArcheryDbContext db) : IExternalParticip
     public async Task<ExternalParticipant?> UpdateAsync(Guid id, ExternalParticipant input, CancellationToken ct = default)
     {
         var participant = await db.ExternalParticipants.FindAsync([id], ct);
-        if (participant is null) return null;
+        if (participant is null)
+        {
+            return null;
+        }
+
         participant.FirstName = input.FirstName;
         participant.LastName = input.LastName;
         participant.Phone = input.Phone;
@@ -40,7 +44,11 @@ public class ExternalParticipantService(ArcheryDbContext db) : IExternalParticip
     public async Task<bool> DeleteAsync(Guid id, CancellationToken ct = default)
     {
         var participant = await db.ExternalParticipants.FindAsync([id], ct);
-        if (participant is null) return false;
+        if (participant is null)
+        {
+            return false;
+        }
+
         db.ExternalParticipants.Remove(participant);
         await db.SaveChangesAsync(ct);
         return true;

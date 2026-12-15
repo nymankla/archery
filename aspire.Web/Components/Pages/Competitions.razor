@@ -118,14 +118,14 @@ else if (competitions.Data is { } all)
 <ConfirmDialog @ref="confirm" Owner="this" />
 
 @code {
-    ConfirmDialog confirm = default!;
-    ApiError? pageError;
+    private ConfirmDialog confirm = default!;
+    private ApiError? pageError;
 
-    LoadState<Competition[]> competitions = new Loading();
-    Competition? editing;
-    bool showImport;
+    private LoadState<Competition[]> competitions = new Loading();
+    private Competition? editing;
+    private bool showImport;
 
-    readonly SortState<Competition> sort = new SortState<Competition>()
+    private readonly SortState<Competition> sort = new SortState<Competition>()
         .Add("name", c => c.Name)
         .Add("date", c => c.Date)
         .Add("location", c => c.Location)
@@ -133,21 +133,21 @@ else if (competitions.Data is { } all)
         .Add("type", c => c.Type)
         .Default("date", ascending: false);
 
-    void OnSort(string column) => sort.Toggle(column);
+    private void OnSort(string column) => sort.Toggle(column);
 
     protected override async Task OnInitializedAsync() => await Reload();
 
-    async Task Reload()
+    private async Task Reload()
     {
         competitions = competitions.After(await Api.GetCompetitionsAsync().TryAsync());
     }
 
-    void ShowAddForm()
+    private void ShowAddForm()
     {
         editing = new Competition { Date = DateOnly.FromDateTime(DateTime.Today) };
     }
 
-    void ShowEditForm(Competition c)
+    private void ShowEditForm(Competition c)
     {
         editing = new Competition
         {
@@ -157,29 +157,31 @@ else if (competitions.Data is { } all)
         };
     }
 
-    void CancelForm()
+    private void CancelForm()
     {
         editing = null;
     }
 
-    async Task Save(Competition competition)
+    private async Task Save(Competition competition)
     {
         pageError = await (competition.Id == Guid.Empty
             ? Api.CreateCompetitionAsync(competition)
             : Api.UpdateCompetitionAsync(competition.Id, competition)).TryAsync();
         if (pageError is not null)
+        {
             return;
+        }
 
         editing = null;
         await Reload();
     }
 
-    void Delete(Competition c) =>
+    private void Delete(Competition c) =>
         confirm.Show($"Delete competition \"{c.Name}\"?", async () =>
         {
             pageError = await Api.DeleteCompetitionAsync(c.Id).TryAsync();
             await Reload();
         });
 
-    void ToggleImport() => showImport = !showImport;
+    private void ToggleImport() => showImport = !showImport;
 }

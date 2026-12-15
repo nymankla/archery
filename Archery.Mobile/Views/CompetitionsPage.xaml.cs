@@ -4,7 +4,7 @@ namespace Archery.Mobile.Views;
 
 public partial class CompetitionsPage : ContentPage
 {
-    readonly CompetitionsViewModel _vm;
+    private readonly CompetitionsViewModel _vm;
 
     public CompetitionsPage(CompetitionsViewModel vm)
     {

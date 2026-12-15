@@ -6,13 +6,13 @@ namespace aspire.Web.Tests.Shared;
 
 public class ImportPanelTests : WebTest
 {
-    readonly List<(string Content, string Name)> _uploads = [];
-    readonly List<ImportResult> _imported = [];
-    ImportResult? _result = new() { Imported = 2, Updated = 1 };
-    Exception? _failure;
-    int _closed;
+    private readonly List<(string Content, string Name)> _uploads = [];
+    private readonly List<ImportResult> _imported = [];
+    private ImportResult? _result = new() { Imported = 2, Updated = 1 };
+    private Exception? _failure;
+    private int _closed;
 
-    IRenderedComponent<ImportPanel> RenderPanel() => Render<ImportPanel>(p => p
+    private IRenderedComponent<ImportPanel> RenderPanel() => Render<ImportPanel>(p => p
         .Add(i => i.Title, "Import Things")
         .Add(i => i.ColumnHint, "Expected columns: Name")
         .Add(i => i.OnImport, (bytes, name) =>
@@ -23,7 +23,7 @@ public class ImportPanelTests : WebTest
         .Add(i => i.OnImported, (ImportResult result) => _imported.Add(result))
         .Add(i => i.OnClose, () => _closed++));
 
-    static void Upload(IRenderedComponent<ImportPanel> cut) =>
+    private static void Upload(IRenderedComponent<ImportPanel> cut) =>
         cut.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("Name\nAnna", "things.csv"));
 
     [Fact]
@@ -75,7 +75,7 @@ public class ImportPanelTests : WebTest
         Assert.Empty(_imported);
     }
 
-    async Task<IRenderedComponent<ImportPanel>> ImportSheetAsync(string url)
+    private async Task<IRenderedComponent<ImportPanel>> ImportSheetAsync(string url)
     {
         var cut = RenderPanel();
         await cut.Find("input[type=text]").SetAsync(url);

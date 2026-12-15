@@ -17,8 +17,8 @@ public sealed class TestAppHost : IAsyncLifetime
     // Starting builds the projects, creates the containers and imports the Keycloak realm.
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(3);
 
-    readonly Stopwatch sinceStart = Stopwatch.StartNew();
-    DistributedApplication? app;
+    private readonly Stopwatch sinceStart = Stopwatch.StartNew();
+    private DistributedApplication? app;
 
     public DistributedApplication App => app ?? throw new InvalidOperationException("The app has not started.");
 
@@ -39,7 +39,9 @@ public sealed class TestAppHost : IAsyncLifetime
         appHost.Services.ConfigureHttpClientDefaults(clientBuilder => clientBuilder.AddStandardResilienceHandler());
 
         foreach (var container in appHost.Resources.OfType<ContainerResource>())
+        {
             MakeTemporary(appHost.CreateResourceBuilder(container));
+        }
 
         // The testing builder runs without the dashboard but still hands every project an OTLP
         // endpoint. Exporters then retry against nothing on shutdown, which held the migrations
@@ -57,7 +59,9 @@ public sealed class TestAppHost : IAsyncLifetime
     public async ValueTask DisposeAsync()
     {
         if (app is not null)
+        {
             await app.DisposeAsync();
+        }
     }
 
     /// <summary>The connection string, once the migrations worker has created the schema.</summary>
@@ -71,7 +75,7 @@ public sealed class TestAppHost : IAsyncLifetime
     }
 
     /// <summary>Drops what ties a container to the development one: its name, its data volume, its lifetime and its ports.</summary>
-    static void MakeTemporary(IResourceBuilder<ContainerResource> container)
+    private static void MakeTemporary(IResourceBuilder<ContainerResource> container)
     {
         container.WithLifetime(ContainerLifetime.Session);
 
@@ -80,9 +84,13 @@ public sealed class TestAppHost : IAsyncLifetime
             .Where(a => a is ContainerNameAnnotation or ContainerMountAnnotation { Type: ContainerMountType.Volume })
             .ToList();
         foreach (var annotation in shared)
+        {
             annotations.Remove(annotation);
+        }
 
         foreach (var endpoint in annotations.OfType<EndpointAnnotation>())
+        {
             endpoint.Port = null;
+        }
     }
 }

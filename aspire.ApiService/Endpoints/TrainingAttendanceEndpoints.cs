@@ -17,18 +17,18 @@ public static class TrainingAttendanceEndpoints
         return app;
     }
 
-    static async Task<IResult> GetDates(ITrainingAttendanceService svc, CancellationToken ct)
+    private static async Task<IResult> GetDates(ITrainingAttendanceService svc, CancellationToken ct)
         => Results.Ok(await svc.GetTrainingDatesAsync(ct));
 
-    static async Task<IResult> GetByDate(DateOnly date, ITrainingAttendanceService svc, CancellationToken ct)
+    private static async Task<IResult> GetByDate(DateOnly date, ITrainingAttendanceService svc, CancellationToken ct)
         => await svc.GetByDateAsync(date, ct) is { } detail
             ? Results.Ok(detail)
             : Results.Ok(new { sessionId = (Guid?)null, date, notes = (string?)null, attendees = new List<object>() });
 
-    static async Task<IResult> SaveAttendance(DateOnly date, SaveAttendanceRequest request, ITrainingAttendanceService svc, CancellationToken ct)
+    private static async Task<IResult> SaveAttendance(DateOnly date, SaveAttendanceRequest request, ITrainingAttendanceService svc, CancellationToken ct)
         => (await svc.SaveAttendanceAsync(date, request, ct)).ToHttpResult(detail => Results.Ok(detail));
 
-    static async Task<IResult> ExportAttendance(DateOnly date, string format, ITrainingAttendanceService svc, CancellationToken ct)
+    private static async Task<IResult> ExportAttendance(DateOnly date, string format, ITrainingAttendanceService svc, CancellationToken ct)
     {
         var file = await svc.ExportAsync(date, ExportFormats.Parse(format), ct);
         return file is null

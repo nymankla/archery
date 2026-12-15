@@ -41,12 +41,12 @@ public abstract partial class BaseViewModel(ILogger logger) : ObservableObject
     /// Runs an API operation, mapping every failure onto <see cref="ErrorMessage"/> and
     /// guaranteeing <see cref="IsBusy"/> is reset. Returns false when the operation failed.
     /// </summary>
-    protected async Task<bool> RunAsync(
-        Func<CancellationToken, Task> operation,
-        CancellationToken ct = default)
+    protected async Task<bool> RunAsync(Func<CancellationToken, Task> operation, CancellationToken ct = default)
     {
         if (IsBusy)
+        {
             return false;
+        }
 
         ErrorMessage = null;
         IsBusy = true;
@@ -73,7 +73,7 @@ public abstract partial class BaseViewModel(ILogger logger) : ObservableObject
     }
 
     /// <summary>What to tell the user about a failed call; network and unexpected failures are logged.</summary>
-    string MessageFor(Exception exception)
+    private string MessageFor(Exception exception)
     {
         // ArcheryApiException derives from HttpRequestException, so it has to come first; the compiler
         // rejects the switch if the general case is moved above it.
@@ -100,14 +100,18 @@ public abstract partial class BaseViewModel(ILogger logger) : ObservableObject
     {
         list.Clear();
         foreach (var item in items)
+        {
             list.Add(item);
+        }
     }
 
     /// <summary>True when the search box is empty, or when one of the texts contains its trimmed text, in any case.</summary>
     protected static bool MatchesSearch(string? search, params string?[] texts)
     {
         if (string.IsNullOrWhiteSpace(search))
+        {
             return true;
+        }
 
         var term = search.Trim();
         return texts.Any(text => text?.Contains(term, StringComparison.OrdinalIgnoreCase) == true);

@@ -17,10 +17,10 @@ public record ExportFile(string FileName, string ContentType, byte[] Content);
 /// <summary>Writes tabular data to CSV or .xlsx bytes. Counterpart to <see cref="SpreadsheetParser"/>.</summary>
 public static class SpreadsheetWriter
 {
-    const string CsvContentType = "text/csv";
-    const string XlsxContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    static readonly char[] FormulaTriggerChars = ['=', '+', '-', '@', '\t', '\r'];
-    static readonly CsvWriterOptions CsvOptions = new()
+    private const string CsvContentType = "text/csv";
+    private const string XlsxContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    private static readonly char[] FormulaTriggerChars = ['=', '+', '-', '@', '\t', '\r'];
+    private static readonly CsvWriterOptions CsvOptions = new()
     {
         Quoting = CsvQuoting.WhenNeededOrWhitespace,
         ValidateFieldCount = false
@@ -31,7 +31,7 @@ public static class SpreadsheetWriter
     /// formula-trigger character is prefixed with an apostrophe so Excel/LibreOffice
     /// render it as text instead of evaluating it as a formula when the export is opened.
     /// </summary>
-    static string SanitizeCell(string value)
+    private static string SanitizeCell(string value)
         => value.Length > 0 && FormulaTriggerChars.Contains(value[0]) ? "'" + value : value;
 
     /// <summary>Writes headers/rows as CSV or .xlsx depending on <paramref name="format"/>, naming the file from <paramref name="fileNameWithoutExtension"/>.</summary>
@@ -54,13 +54,19 @@ public static class SpreadsheetWriter
         using (var csv = CsvWriter.Create(stream, CsvOptions, leaveOpen: true))
         {
             foreach (var header in headers)
+            {
                 csv.WriteField(header);
+            }
+
             csv.EndRecord();
 
             foreach (var row in rows)
             {
                 foreach (var cell in row)
+                {
                     csv.WriteField(SanitizeCell(cell ?? string.Empty));
+                }
+
                 csv.EndRecord();
             }
         }
@@ -73,14 +79,20 @@ public static class SpreadsheetWriter
         var sheet = workbook.Worksheets.Add(sheetName);
 
         for (var col = 0; col < headers.Count; col++)
+        {
             sheet.Cell(1, col + 1).Value = headers[col];
+        }
+
         sheet.Row(1).Style.Font.Bold = true;
 
         var rowIndex = 2;
         foreach (var row in rows)
         {
             for (var col = 0; col < row.Count; col++)
+            {
                 sheet.Cell(rowIndex, col + 1).Value = SanitizeCell(row[col] ?? string.Empty);
+            }
+
             rowIndex++;
         }
 

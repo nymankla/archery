@@ -12,7 +12,7 @@ public sealed partial class MemberDetailViewModel(
     IDialogService dialogs,
     ILogger<MemberDetailViewModel> logger) : BaseViewModel(logger)
 {
-    Guid _memberId;
+    private Guid _memberId;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMember))]
@@ -33,7 +33,7 @@ public sealed partial class MemberDetailViewModel(
     }
 
     [RelayCommand]
-    async Task LoadAsync(CancellationToken ct)
+    private async Task LoadAsync(CancellationToken ct)
     {
         await RunAsync(async token =>
         {
@@ -43,31 +43,35 @@ public sealed partial class MemberDetailViewModel(
             var fees = await api.GetFeesByMemberAsync(_memberId, token);
             Fees.Clear();
             foreach (var fee in fees.OrderByDescending(f => f.Year))
+            {
                 Fees.Add(fee);
+            }
 
             HasFees = Fees.Count > 0;
         }, ct);
     }
 
     [RelayCommand]
-    async Task RefreshAsync(CancellationToken ct)
+    private async Task RefreshAsync(CancellationToken ct)
     {
         IsRefreshing = true;
         await LoadAsync(ct);
     }
 
     [RelayCommand]
-    Task EditAsync() => navigation.GoToAsync(Routes.MemberEdit,
+    private Task EditAsync() => navigation.GoToAsync(Routes.MemberEdit,
         new Dictionary<string, object> { [Routes.MemberIdKey] = _memberId });
 
     /// <summary>
     /// Marks a fee paid, mirroring the web app's one-tap action: today's date and status Paid.
     /// </summary>
     [RelayCommand]
-    async Task MarkPaidAsync(MembershipFee? fee, CancellationToken ct)
+    private async Task MarkPaidAsync(MembershipFee? fee, CancellationToken ct)
     {
         if (fee is null || fee.Status == FeeStatus.Paid)
+        {
             return;
+        }
 
         if (!await dialogs.ConfirmAsync("Mark paid",
                 $"Mark the {fee.Year} fee as paid?", "Mark paid", "Cancel"))
@@ -75,21 +79,21 @@ public sealed partial class MemberDetailViewModel(
             return;
         }
 
-        var updated = new MembershipFee
-        {
-            Id = fee.Id,
-            MemberId = fee.MemberId,
-            Year = fee.Year,
-            Amount = fee.Amount,
-            DueDate = fee.DueDate,
-            PaidDate = DateOnly.FromDateTime(DateTime.Today),
-            Status = FeeStatus.Paid
-        };
-
-        var ok = await RunAsync(
-            token => api.UpdateFeeAsync(fee.Id, updated, token), ct);
-
+        var ok = await RunAsync(token => api.UpdateFeeAsync(fee.Id, PaidToday(fee), token), ct);
         if (ok)
+        {
             await LoadAsync(ct);
+        }
     }
+
+    private static MembershipFee PaidToday(MembershipFee fee) => new()
+    {
+        Id = fee.Id,
+        MemberId = fee.MemberId,
+        Year = fee.Year,
+        Amount = fee.Amount,
+        DueDate = fee.DueDate,
+        PaidDate = DateOnly.FromDateTime(DateTime.Today),
+        Status = FeeStatus.Paid
+    };
 }

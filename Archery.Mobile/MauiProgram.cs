@@ -51,7 +51,7 @@ public static class MauiProgram
     /// endpoints and select between the two here with #if DEBUG. Release also drops the cleartext exemption, so a
     /// Release build aimed at an http endpoint will simply fail to connect rather than silently misbehave.
     /// </remarks>
-    static Stream OpenSettings()
+    private static Stream OpenSettings()
         => Assembly.GetExecutingAssembly().GetManifestResourceStream("Archery.Mobile.appsettings.json")
             ?? throw new InvalidOperationException(
                 "Embedded appsettings.json is missing; check the EmbeddedResource LogicalName.");
@@ -60,7 +60,7 @@ public static class MauiProgram
     /// Both server-side services force sv-SE. Matching it here keeps dates and the decimal separator consistent with
     /// the web app. Setting only DefaultThreadCurrent* is not enough: the UI thread is already running by this point.
     /// </summary>
-    static void UseCulture(string name)
+    private static void UseCulture(string name)
     {
         var culture = new CultureInfo(name);
         CultureInfo.DefaultThreadCurrentCulture = culture;
@@ -69,7 +69,7 @@ public static class MauiProgram
         CultureInfo.CurrentUICulture = culture;
     }
 
-    static void AddServices(IServiceCollection services, IConfiguration configuration)
+    private static void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<ArcheryOptions>(configuration);
 
@@ -97,7 +97,7 @@ public static class MauiProgram
     /// <summary>
     /// Transient: on an online-only app a cached view model means stale data after navigating away and back.
     /// </summary>
-    static void AddPages(IServiceCollection services)
+    private static void AddPages(IServiceCollection services)
     {
         services.AddSingleton<AppShell>();
         AddPage<LoginPage, LoginViewModel>(services);
@@ -116,7 +116,7 @@ public static class MauiProgram
         AddPage<ExternalParticipantEditPage, ExternalParticipantEditViewModel>(services);
     }
 
-    static void AddPage<TPage, TViewModel>(IServiceCollection services)
+    private static void AddPage<TPage, TViewModel>(IServiceCollection services)
         where TPage : class
         where TViewModel : class
     {

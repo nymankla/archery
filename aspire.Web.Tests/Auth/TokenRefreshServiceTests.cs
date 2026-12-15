@@ -14,7 +14,7 @@ namespace aspire.Web.Tests.Auth;
 public sealed class TokenRefreshServiceTests : IDisposable
 {
     /// <summary>Keycloak's token endpoint.</summary>
-    sealed class TokenEndpoint : HttpMessageHandler
+    private sealed class TokenEndpoint : HttpMessageHandler
     {
         public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
 
@@ -30,12 +30,12 @@ public sealed class TokenRefreshServiceTests : IDisposable
         }
     }
 
-    readonly FakeAuthentication _auth = new();
-    readonly TokenEndpoint _endpoint = new();
+    private readonly FakeAuthentication _auth = new();
+    private readonly TokenEndpoint _endpoint = new();
 
     public void Dispose() => _endpoint.Dispose();
 
-    Task<bool> RefreshAsync(bool withOidc = true)
+    private Task<bool> RefreshAsync(bool withOidc = true)
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -57,11 +57,11 @@ public sealed class TokenRefreshServiceTests : IDisposable
         return new TokenRefreshService(Options.Create(new AuthSessionOptions { RefreshMinutes = 5 })).TryRefreshAsync(http);
     }
 
-    void SignIn(int expiresInMinutes, string refreshToken = "old-refresh") => _auth.SignInWith(
+    private void SignIn(int expiresInMinutes, string refreshToken = "old-refresh") => _auth.SignInWith(
         ("access_token", "old-access"), ("id_token", "old-id"), ("refresh_token", refreshToken),
         ("expires_at", DateTimeOffset.UtcNow.AddMinutes(expiresInMinutes).ToString("O")), ("last_activity_utc", "old"));
 
-    async Task AssertNotRefreshedAsync(bool withOidc = true)
+    private async Task AssertNotRefreshedAsync(bool withOidc = true)
     {
         Assert.False(await RefreshAsync(withOidc));
         Assert.Null(_auth.SignedIn);
@@ -84,7 +84,7 @@ public sealed class TokenRefreshServiceTests : IDisposable
         AssertExpiresIn(saved, TimeSpan.FromSeconds(600));
     }
 
-    static void AssertExpiresIn(AuthenticationProperties saved, TimeSpan expected)
+    private static void AssertExpiresIn(AuthenticationProperties saved, TimeSpan expected)
     {
         var expires = DateTimeOffset.Parse(saved.GetTokenValue("expires_at")!, CultureInfo.InvariantCulture);
         Assert.InRange(expires - DateTimeOffset.UtcNow, expected - TimeSpan.FromMinutes(1), expected);

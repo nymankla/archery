@@ -53,6 +53,10 @@ URLs. Culture defaults to `sv-SE` (`Locale` config key).
 - C# 15 (the .NET 11 default): use union types (`public union Pet(Cat, Dog);`, matched with an exhaustive
   `switch`) where they make code simpler, such as a value that is one of a few known cases. Don't rewrite working
   code only to use them, and check JSON serialization before a union reaches the `Archery.Client` wire types.
+- Always put braces around the body of `if`, `else`, `for`, `foreach`, `while`, `do`, `using` and `lock`, even
+  when it is a single line (IDE0011). A method whose body fits on one line uses `=>`, any longer one a block body
+  (IDE0022), and every member and type states its access modifier (IDE0040). The build enforces these in `.cs`
+  files and `dotnet format` fixes them; Razor `@code` blocks aren't checked, so follow the same rules there by hand.
 - `Directory.Build.props` turns on `AnalysisLevel=latest-recommended` + `EnforceCodeStyleInBuild`;
   rule tuning is in `.editorconfig`. Keep new code warning-free; log via `[LoggerMessage]` (CA1848).
 

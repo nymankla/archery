@@ -2,8 +2,8 @@ namespace Archery.Client.Tests;
 
 public class ParticipantTests
 {
-    static readonly Guid Id = Guid.NewGuid();
-    static readonly Guid Other = Guid.NewGuid();
+    private static readonly Guid Id = Guid.NewGuid();
+    private static readonly Guid Other = Guid.NewGuid();
 
     [Fact]
     public void FromIds_NamesTheOneThatIsSet()

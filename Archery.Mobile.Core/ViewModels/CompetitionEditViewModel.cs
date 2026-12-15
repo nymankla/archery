@@ -10,7 +10,7 @@ public sealed partial class CompetitionEditViewModel(
     INavigationService navigation,
     ILogger<CompetitionEditViewModel> logger) : BaseViewModel(logger)
 {
-    Guid? _competitionId;
+    private Guid? _competitionId;
 
     public IReadOnlyList<CompetitionType> Types { get; } = Enum.GetValues<CompetitionType>();
 
@@ -48,7 +48,9 @@ public sealed partial class CompetitionEditViewModel(
         Title = competitionId is null ? "Add competition" : "Edit competition";
 
         if (competitionId is null)
+        {
             return;
+        }
 
         await RunAsync(async token =>
         {
@@ -65,10 +67,12 @@ public sealed partial class CompetitionEditViewModel(
     }
 
     [RelayCommand]
-    async Task SaveAsync(CancellationToken ct)
+    private async Task SaveAsync(CancellationToken ct)
     {
         if (!CanSave)
+        {
             return;
+        }
 
         var competition = new Competition
         {
@@ -86,9 +90,11 @@ public sealed partial class CompetitionEditViewModel(
             : api.CreateCompetitionAsync(competition, token), ct);
 
         if (saved)
+        {
             await navigation.GoBackAsync();
+        }
     }
 
     [RelayCommand]
-    Task CancelAsync() => navigation.GoBackAsync();
+    private Task CancelAsync() => navigation.GoBackAsync();
 }

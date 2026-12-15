@@ -7,9 +7,9 @@ namespace UnitTests;
 
 public class CompetitionServiceTests
 {
-    static readonly DateOnly Date = new(2025, 6, 1);
+    private static readonly DateOnly Date = new(2025, 6, 1);
 
-    static Competition NewCompetition(string name = "Club Open") => new()
+    private static Competition NewCompetition(string name = "Club Open") => new()
     {
         Name = name,
         Date = Date,

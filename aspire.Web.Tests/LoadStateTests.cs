@@ -2,8 +2,8 @@ namespace aspire.Web.Tests;
 
 public class LoadStateTests
 {
-    static readonly ApiError Error = new(503, ["The server did not answer."]);
-    static readonly ApiError Later = new(500, ["Boom."]);
+    private static readonly ApiError Error = new(503, ["The server did not answer."]);
+    private static readonly ApiError Later = new(500, ["Boom."]);
 
     [Fact]
     public void Loading_HasNoDataAndNoError()

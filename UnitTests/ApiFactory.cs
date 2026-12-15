@@ -15,10 +15,10 @@ namespace UnitTests;
 /// <summary>Hosts the real API in-process, with Keycloak and PostgreSQL swapped out.</summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
-    const string SchemeName = "Test";
-    const string SignedInHeader = "X-Test-Signed-In";
+    private const string SchemeName = "Test";
+    private const string SignedInHeader = "X-Test-Signed-In";
 
-    readonly string databaseName = Guid.NewGuid().ToString();
+    private readonly string databaseName = Guid.NewGuid().ToString();
 
     /// <summary>A client the API treats as signed in. <see cref="WebApplicationFactory{T}.CreateClient()"/> stays anonymous.</summary>
     public HttpClient CreateSignedInClient()
@@ -39,7 +39,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             foreach (var descriptor in services.Where(IsDbContextRegistration).ToList())
+            {
                 services.Remove(descriptor);
+            }
+
             services.AddDbContext<ArcheryDbContext>(options => options.UseInMemoryDatabase(databaseName));
 
             services.AddAuthentication(SchemeName).AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(SchemeName, null);
@@ -52,17 +55,19 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         });
     }
 
-    static bool IsDbContextRegistration(ServiceDescriptor descriptor)
+    private static bool IsDbContextRegistration(ServiceDescriptor descriptor)
         => descriptor.ServiceType == typeof(ArcheryDbContext)
             || descriptor.ServiceType.GenericTypeArguments.Contains(typeof(ArcheryDbContext));
 
-    sealed class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+    private sealed class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
         : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
     {
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             if (!Request.Headers.ContainsKey(SignedInHeader))
+            {
                 return Task.FromResult(AuthenticateResult.NoResult());
+            }
 
             var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, "tester")], SchemeName);
             return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName)));

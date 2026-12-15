@@ -22,30 +22,30 @@ public static class MembershipFeeEndpoints
         return app;
     }
 
-    static async Task<IResult> GetAll(IMembershipFeeService svc, Guid? memberId, CancellationToken ct)
+    private static async Task<IResult> GetAll(IMembershipFeeService svc, Guid? memberId, CancellationToken ct)
         => Results.Ok((await svc.GetAllAsync(memberId, ct)).Select(f => f.ToContract()));
 
-    static async Task<IResult> GetById(Guid id, IMembershipFeeService svc, CancellationToken ct)
+    private static async Task<IResult> GetById(Guid id, IMembershipFeeService svc, CancellationToken ct)
         => EndpointResults.OkOrNotFound((await svc.GetByIdAsync(id, ct))?.ToContract());
 
-    static async Task<IResult> GetByMember(Guid memberId, IMembershipFeeService svc, CancellationToken ct)
+    private static async Task<IResult> GetByMember(Guid memberId, IMembershipFeeService svc, CancellationToken ct)
         => Results.Ok((await svc.GetByMemberAsync(memberId, ct)).Select(f => f.ToContract()));
 
-    static async Task<IResult> GetOverview(int? year, IMembershipFeeService svc, CancellationToken ct)
+    private static async Task<IResult> GetOverview(int? year, IMembershipFeeService svc, CancellationToken ct)
         => Results.Ok(await svc.GetOverviewAsync(year ?? DateTime.Today.Year, ct));
 
-    static async Task<IResult> Create(Wire.MembershipFee fee, IMembershipFeeService svc, CancellationToken ct)
+    private static async Task<IResult> Create(Wire.MembershipFee fee, IMembershipFeeService svc, CancellationToken ct)
         => (await svc.CreateAsync(fee.ToEntity(), ct))
             .ToHttpResult(created => Results.Created($"/membership-fees/{created.Id}", created.ToContract()));
 
-    static async Task<IResult> BulkCreate(Wire.BulkFeeRequest req, IMembershipFeeService svc, CancellationToken ct)
+    private static async Task<IResult> BulkCreate(Wire.BulkFeeRequest req, IMembershipFeeService svc, CancellationToken ct)
         => (await svc.BulkCreateAsync(req, ct))
             .ToHttpResult(count => Results.Ok(new { Created = count }));
 
-    static async Task<IResult> Update(Guid id, Wire.MembershipFee input, IMembershipFeeService svc, CancellationToken ct)
+    private static async Task<IResult> Update(Guid id, Wire.MembershipFee input, IMembershipFeeService svc, CancellationToken ct)
         => (await svc.UpdateAsync(id, input.ToEntity(), ct))
             .ToHttpResult(updated => Results.Ok(updated.ToContract()));
 
-    static async Task<IResult> Delete(Guid id, IMembershipFeeService svc, CancellationToken ct)
+    private static async Task<IResult> Delete(Guid id, IMembershipFeeService svc, CancellationToken ct)
         => EndpointResults.NoContentOrNotFound(await svc.DeleteAsync(id, ct));
 }

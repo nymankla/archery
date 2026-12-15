@@ -4,7 +4,7 @@ namespace Archery.Mobile.Core.Tests;
 
 public class MemberEditViewModelTests
 {
-    static (MemberEditViewModel Vm, FakeApiClient Api, FakeNavigationService Nav) Build(
+    private static (MemberEditViewModel Vm, FakeApiClient Api, FakeNavigationService Nav) Build(
         params Member[] members)
     {
         var api = new FakeApiClient { Members = [.. members] };

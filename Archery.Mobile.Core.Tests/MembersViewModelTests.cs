@@ -4,7 +4,7 @@ namespace Archery.Mobile.Core.Tests;
 
 public class MembersViewModelTests
 {
-    static Member M(string first, string last, bool active = true,
+    private static Member M(string first, string last, bool active = true,
         BowClass bow = BowClass.Recurve, string? email = null, int joinYear = 2020) =>
         new()
         {
@@ -18,7 +18,7 @@ public class MembersViewModelTests
             DateOfBirth = new DateOnly(1990, 1, 1)
         };
 
-    static (MembersViewModel Vm, FakeApiClient Api, FakeNavigationService Nav, FakeDialogService Dialogs, FakeAuthService Auth)
+    private static (MembersViewModel Vm, FakeApiClient Api, FakeNavigationService Nav, FakeDialogService Dialogs, FakeAuthService Auth)
         Build(params Member[] members)
     {
         var api = new FakeApiClient { Members = [.. members] };

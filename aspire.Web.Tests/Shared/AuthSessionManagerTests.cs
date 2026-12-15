@@ -7,7 +7,7 @@ namespace aspire.Web.Tests.Shared;
 
 public class AuthSessionManagerTests : WebTest
 {
-    readonly AccessTokenProvider _token = new();
+    private readonly AccessTokenProvider _token = new();
 
     public AuthSessionManagerTests()
     {
@@ -15,7 +15,7 @@ public class AuthSessionManagerTests : WebTest
         JSInterop.SetupVoid("authSession.initialize", _ => true).SetVoidResult();
     }
 
-    IRenderedComponent<AuthSessionManager> RenderManager() => Render<AuthSessionManager>(p => p
+    private IRenderedComponent<AuthSessionManager> RenderManager() => Render<AuthSessionManager>(p => p
         .Add(m => m.IdleTimeoutMinutes, 20)
         .Add(m => m.RefreshMinutes, 5));
 

@@ -26,7 +26,11 @@ public class CompetitionService(ArcheryDbContext db) : ICompetitionService
     public async Task<Competition?> UpdateAsync(Guid id, Competition input, CancellationToken ct = default)
     {
         var competition = await db.Competitions.FindAsync([id], ct);
-        if (competition is null) return null;
+        if (competition is null)
+        {
+            return null;
+        }
+
         competition.Name = input.Name;
         competition.Date = input.Date;
         competition.Location = input.Location;
@@ -40,7 +44,11 @@ public class CompetitionService(ArcheryDbContext db) : ICompetitionService
     public async Task<bool> DeleteAsync(Guid id, CancellationToken ct = default)
     {
         var competition = await db.Competitions.FindAsync([id], ct);
-        if (competition is null) return false;
+        if (competition is null)
+        {
+            return false;
+        }
+
         db.Competitions.Remove(competition);
         await db.SaveChangesAsync(ct);
         return true;

@@ -5,8 +5,8 @@ namespace Archery.Mobile.Views;
 
 public partial class MemberDetailPage : ContentPage, IQueryAttributable
 {
-    readonly MemberDetailViewModel _vm;
-    Guid? _memberId;
+    private readonly MemberDetailViewModel _vm;
+    private Guid? _memberId;
 
     public MemberDetailPage(MemberDetailViewModel vm)
     {
@@ -23,6 +23,8 @@ public partial class MemberDetailPage : ContentPage, IQueryAttributable
 
         // Unguarded on purpose: coming back from the edit page should show the new values.
         if (_memberId is { } id)
+        {
             await _vm.InitialiseAsync(id);
+        }
     }
 }

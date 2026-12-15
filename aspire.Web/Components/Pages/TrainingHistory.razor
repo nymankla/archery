@@ -133,20 +133,20 @@ else if (selectedDate.HasValue && session is Loading)
 }
 
 @code {
-	LoadState<DateOnly[]> dates = new Loading();
-	DateOnly? selectedDate;
+	private LoadState<DateOnly[]> dates = new Loading();
+	private DateOnly? selectedDate;
 	// The selected date's attendance; only shown while a date is selected.
-	LoadState<TrainingSessionDetail?> session = new Loading();
-	bool exporting;
-	ApiError? pageError;
+	private LoadState<TrainingSessionDetail?> session = new Loading();
+	private bool exporting;
+	private ApiError? pageError;
 
 	protected override Task OnInitializedAsync() => LoadDatesAsync();
 
-	async Task LoadDatesAsync() => dates = dates.After(await Api.GetTrainingDatesAsync().TryAsync());
+	private async Task LoadDatesAsync() => dates = dates.After(await Api.GetTrainingDatesAsync().TryAsync());
 
-	Task RetryAsync() => dates.Data is null ? LoadDatesAsync() : OnDateSelected();
+	private Task RetryAsync() => dates.Data is null ? LoadDatesAsync() : OnDateSelected();
 
-	async Task OnDateSelected()
+	private async Task OnDateSelected()
 	{
 		session = new Loading();
 		if (selectedDate.HasValue)
@@ -155,9 +155,12 @@ else if (selectedDate.HasValue && session is Loading)
 		}
 	}
 
-	async Task ExportAsync(string format)
+	private async Task ExportAsync(string format)
 	{
-		if (!selectedDate.HasValue) return;
+		if (!selectedDate.HasValue)
+		{
+			return;
+		}
 
 		exporting = true;
 		try

@@ -4,16 +4,16 @@ namespace aspire.Web.Tests.Pages;
 
 public class CompetitionDetailTests : WebTest
 {
-    static readonly Guid Id = Guid.NewGuid();
-    static readonly string ParticipantsUrl = $"/competition-participants/competition/{Id}";
-    static readonly string ResultsUrl = $"/competition-results/competition/{Id}";
+    private static readonly Guid Id = Guid.NewGuid();
+    private static readonly string ParticipantsUrl = $"/competition-participants/competition/{Id}";
+    private static readonly string ResultsUrl = $"/competition-results/competition/{Id}";
 
-    static readonly Member Anna = new() { Id = Guid.NewGuid(), FirstName = "Anna", LastName = "Berg" };
-    static readonly Member Bo = new() { Id = Guid.NewGuid(), FirstName = "Bo", LastName = "Ek" };
-    static readonly ExternalParticipant Gustav = new() { Id = Guid.NewGuid(), FirstName = "Gustav", LastName = "Holm", ClubAffiliation = "Umeå BK" };
-    static readonly ExternalParticipant Olle = new() { Id = Guid.NewGuid(), FirstName = "Olle", LastName = "Lund" };
+    private static readonly Member Anna = new() { Id = Guid.NewGuid(), FirstName = "Anna", LastName = "Berg" };
+    private static readonly Member Bo = new() { Id = Guid.NewGuid(), FirstName = "Bo", LastName = "Ek" };
+    private static readonly ExternalParticipant Gustav = new() { Id = Guid.NewGuid(), FirstName = "Gustav", LastName = "Holm", ClubAffiliation = "Umeå BK" };
+    private static readonly ExternalParticipant Olle = new() { Id = Guid.NewGuid(), FirstName = "Olle", LastName = "Lund" };
 
-    readonly CompetitionParticipant _anna = new()
+    private readonly CompetitionParticipant _anna = new()
     {
         Id = Guid.NewGuid(),
         CompetitionId = Id,
@@ -24,7 +24,7 @@ public class CompetitionDetailTests : WebTest
         Gender = Gender.Female
     };
 
-    readonly CompetitionParticipant _gustav = new()
+    private readonly CompetitionParticipant _gustav = new()
     {
         Id = Guid.NewGuid(),
         CompetitionId = Id,
@@ -35,7 +35,7 @@ public class CompetitionDetailTests : WebTest
         Gender = Gender.Male
     };
 
-    readonly CompetitionResult _annaResult = new()
+    private readonly CompetitionResult _annaResult = new()
     {
         Id = Guid.NewGuid(),
         CompetitionId = Id,
@@ -50,7 +50,7 @@ public class CompetitionDetailTests : WebTest
         Notes = "Shoot-off"
     };
 
-    readonly CompetitionResult _gustavResult = new()
+    private readonly CompetitionResult _gustavResult = new()
     {
         Id = Guid.NewGuid(),
         CompetitionId = Id,
@@ -64,7 +64,7 @@ public class CompetitionDetailTests : WebTest
         IsDisqualified = true
     };
 
-    IRenderedComponent<CompetitionDetail> RenderPage(
+    private IRenderedComponent<CompetitionDetail> RenderPage(
         CompetitionParticipant[]? participants = null, CompetitionResult[]? results = null, string? description = null)
     {
         Api.Returns($"/competitions/{Id}", new Competition

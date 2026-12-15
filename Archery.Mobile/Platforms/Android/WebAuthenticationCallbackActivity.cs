@@ -20,5 +20,5 @@ namespace Archery.Mobile.Platforms.Android;
     DataScheme = CallbackScheme)]
 public class WebAuthenticationCallbackActivity : Microsoft.Maui.Authentication.WebAuthenticatorCallbackActivity
 {
-    const string CallbackScheme = "se.archeryclub.mobile";
+    private const string CallbackScheme = "se.archeryclub.mobile";
 }

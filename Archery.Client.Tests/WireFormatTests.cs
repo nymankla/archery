@@ -9,9 +9,9 @@ namespace Archery.Client.Tests;
 /// </summary>
 public class WireFormatTests
 {
-    const string Id = "11111111-2222-3333-4444-555555555555";
+    private const string Id = "11111111-2222-3333-4444-555555555555";
 
-    static readonly Dictionary<Type, string> Payloads = new()
+    private static readonly Dictionary<Type, string> Payloads = new()
     {
         [typeof(Member)] =
             $$"""
@@ -84,8 +84,8 @@ public class WireFormatTests
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(json), JsonNode.Parse(written)), written);
     }
 
-    static readonly Member Anna = new() { FirstName = "Anna", LastName = "Berg" };
-    static readonly ExternalParticipant Gustav = new() { FirstName = "Gustav", LastName = "Holm" };
+    private static readonly Member Anna = new() { FirstName = "Anna", LastName = "Berg" };
+    private static readonly ExternalParticipant Gustav = new() { FirstName = "Gustav", LastName = "Holm" };
 
     [Fact]
     public void ParticipantName_IsTheMemberThenTheGuestThenUnknown()

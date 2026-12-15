@@ -23,9 +23,9 @@
     /// <summary>Optional extra CSS classes (e.g. <c>text-end</c>).</summary>
     [Parameter] public string? Class { get; set; }
 
-    bool IsActive => string.Equals(ActiveColumn, Column, StringComparison.OrdinalIgnoreCase);
-    string Indicator => IsActive ? (Ascending ? "▲" : "▼") : "↕";
-    string AriaSort => !IsActive ? "none" : Ascending ? "ascending" : "descending";
+    private bool IsActive => string.Equals(ActiveColumn, Column, StringComparison.OrdinalIgnoreCase);
+    private string Indicator => IsActive ? (Ascending ? "▲" : "▼") : "↕";
+    private string AriaSort => !IsActive ? "none" : Ascending ? "ascending" : "descending";
 
-    Task HandleClick() => OnSort.InvokeAsync(Column);
+    private Task HandleClick() => OnSort.InvokeAsync(Column);
 }

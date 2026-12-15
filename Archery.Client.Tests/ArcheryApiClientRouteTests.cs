@@ -9,10 +9,10 @@ namespace Archery.Client.Tests;
 /// </summary>
 public class ArcheryApiClientRouteTests
 {
-    static readonly Guid Id = Guid.Parse("11111111-2222-3333-4444-555555555555");
-    static readonly DateOnly Date = new(2026, 3, 9);
+    private static readonly Guid Id = Guid.Parse("11111111-2222-3333-4444-555555555555");
+    private static readonly DateOnly Date = new(2026, 3, 9);
 
-    static readonly Dictionary<string, Func<ArcheryApiClient, CancellationToken, Task>> Reads = new()
+    private static readonly Dictionary<string, Func<ArcheryApiClient, CancellationToken, Task>> Reads = new()
     {
         ["/dashboard"] = (c, ct) => c.GetDashboardAsync(ct),
         ["/members"] = (c, ct) => c.GetMembersAsync(ct),
@@ -31,7 +31,7 @@ public class ArcheryApiClientRouteTests
             (c, ct) => c.ExportTrainingAttendanceAsync(Date, "xlsx", ct)
     };
 
-    static readonly Dictionary<string, Func<ArcheryApiClient, CancellationToken, Task>> Writes = new()
+    private static readonly Dictionary<string, Func<ArcheryApiClient, CancellationToken, Task>> Writes = new()
     {
         ["POST /members"] = (c, ct) => c.CreateMemberAsync(new Member(), ct),
         [$"PUT /members/{Id}"] = (c, ct) => c.UpdateMemberAsync(Id, new Member(), ct),
@@ -55,7 +55,7 @@ public class ArcheryApiClientRouteTests
             (c, ct) => c.SaveTrainingAttendanceAsync(Date, new SaveTrainingAttendanceRequest(), ct)
     };
 
-    static readonly Dictionary<string, Func<ArcheryApiClient, byte[], string, CancellationToken, Task<ImportResult?>>> Imports = new()
+    private static readonly Dictionary<string, Func<ArcheryApiClient, byte[], string, CancellationToken, Task<ImportResult?>>> Imports = new()
     {
         ["/members/import"] = (c, content, name, ct) => c.ImportMembersAsync(content, name, ct),
         ["/competitions/import"] = (c, content, name, ct) => c.ImportCompetitionsAsync(content, name, ct),
@@ -68,7 +68,7 @@ public class ArcheryApiClientRouteTests
 
     public static TheoryData<string> ImportUrls => [.. Imports.Keys];
 
-    static ArcheryApiClient ClientFor(StubHttpMessageHandler handler) =>
+    private static ArcheryApiClient ClientFor(StubHttpMessageHandler handler) =>
         new(new HttpClient(handler) { BaseAddress = new Uri("https://apiservice") }, new StubTokenProvider("tok"));
 
     [Theory]

@@ -27,7 +27,7 @@ public class ArcheryDbContext(DbContextOptions<ArcheryDbContext> options) : DbCo
         ConfigureTrainingAttendance(modelBuilder.Entity<TrainingAttendance>());
     }
 
-    static void ConfigureMember(EntityTypeBuilder<Member> e)
+    private static void ConfigureMember(EntityTypeBuilder<Member> e)
     {
         e.HasKey(m => m.Id);
         e.Property(m => m.FirstName).IsRequired().HasMaxLength(100);
@@ -41,7 +41,7 @@ public class ArcheryDbContext(DbContextOptions<ArcheryDbContext> options) : DbCo
         e.HasIndex(m => m.Personnummer).IsUnique().HasFilter("\"Personnummer\" IS NOT NULL");
     }
 
-    static void ConfigureMembershipFee(EntityTypeBuilder<MembershipFee> e)
+    private static void ConfigureMembershipFee(EntityTypeBuilder<MembershipFee> e)
     {
         e.HasKey(f => f.Id);
         e.Property(f => f.Amount).HasColumnType("numeric(10,2)");
@@ -54,7 +54,7 @@ public class ArcheryDbContext(DbContextOptions<ArcheryDbContext> options) : DbCo
         e.HasIndex(f => new { f.MemberId, f.Year }).IsUnique();
     }
 
-    static void ConfigureCompetition(EntityTypeBuilder<Competition> e)
+    private static void ConfigureCompetition(EntityTypeBuilder<Competition> e)
     {
         e.HasKey(c => c.Id);
         e.Property(c => c.Name).IsRequired().HasMaxLength(200);
@@ -65,7 +65,7 @@ public class ArcheryDbContext(DbContextOptions<ArcheryDbContext> options) : DbCo
         e.HasIndex(c => c.Date);
     }
 
-    static void ConfigureExternalParticipant(EntityTypeBuilder<ExternalParticipant> e)
+    private static void ConfigureExternalParticipant(EntityTypeBuilder<ExternalParticipant> e)
     {
         e.HasKey(p => p.Id);
         e.Property(p => p.FirstName).IsRequired().HasMaxLength(100);
@@ -75,7 +75,7 @@ public class ArcheryDbContext(DbContextOptions<ArcheryDbContext> options) : DbCo
         e.Property(p => p.ClubAffiliation).HasMaxLength(200);
     }
 
-    static void ConfigureCompetitionResult(EntityTypeBuilder<CompetitionResult> e)
+    private static void ConfigureCompetitionResult(EntityTypeBuilder<CompetitionResult> e)
     {
         e.HasKey(r => r.Id);
         e.Property(r => r.BowClass).HasConversion<string>().HasMaxLength(20);
@@ -93,7 +93,7 @@ public class ArcheryDbContext(DbContextOptions<ArcheryDbContext> options) : DbCo
         e.ConfigureSingleParticipant("CK_CompetitionResult_SingleParticipant", nameof(CompetitionResult.CompetitionId));
     }
 
-    static void ConfigureResultArcher(EntityTypeBuilder<CompetitionResult> e)
+    private static void ConfigureResultArcher(EntityTypeBuilder<CompetitionResult> e)
     {
         // Deleting a member deletes their results with them, for now. That rewrites
         // competition history (placements stay as recorded, but the archer disappears). A more
@@ -112,7 +112,7 @@ public class ArcheryDbContext(DbContextOptions<ArcheryDbContext> options) : DbCo
          .IsRequired(false);
     }
 
-    static void ConfigureCompetitionParticipant(EntityTypeBuilder<CompetitionParticipant> e)
+    private static void ConfigureCompetitionParticipant(EntityTypeBuilder<CompetitionParticipant> e)
     {
         e.HasKey(p => p.Id);
         e.Property(p => p.BowClass).HasConversion<string>().HasMaxLength(20);
@@ -140,7 +140,7 @@ public class ArcheryDbContext(DbContextOptions<ArcheryDbContext> options) : DbCo
         e.ConfigureSingleParticipant("CK_CompetitionParticipant_SingleParticipant", nameof(CompetitionParticipant.CompetitionId));
     }
 
-    static void ConfigureTrainingSession(EntityTypeBuilder<TrainingSession> e)
+    private static void ConfigureTrainingSession(EntityTypeBuilder<TrainingSession> e)
     {
         e.HasKey(s => s.Id);
         e.Property(s => s.Notes).HasMaxLength(1000);
@@ -148,7 +148,7 @@ public class ArcheryDbContext(DbContextOptions<ArcheryDbContext> options) : DbCo
         e.HasIndex(s => s.Date).IsUnique();
     }
 
-    static void ConfigureTrainingAttendance(EntityTypeBuilder<TrainingAttendance> e)
+    private static void ConfigureTrainingAttendance(EntityTypeBuilder<TrainingAttendance> e)
     {
         e.HasKey(a => a.Id);
         e.HasIndex(a => a.TrainingSessionId);
@@ -174,9 +174,9 @@ public class ArcheryDbContext(DbContextOptions<ArcheryDbContext> options) : DbCo
     }
 }
 
-static class SingleParticipantConfiguration
+internal static class SingleParticipantConfiguration
 {
-    const string Rule =
+    private const string Rule =
         "(\"MemberId\" IS NOT NULL AND \"ExternalParticipantId\" IS NULL) OR " +
         "(\"MemberId\" IS NULL AND \"ExternalParticipantId\" IS NOT NULL)";
 

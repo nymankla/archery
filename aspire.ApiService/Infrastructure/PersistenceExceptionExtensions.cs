@@ -15,7 +15,9 @@ public static class PersistenceExceptionExtensions
     {
         var pg = ex.InnerException as PostgresException ?? ex.GetBaseException() as PostgresException;
         if (pg is null || pg.SqlState != sqlState)
+        {
             return false;
+        }
 
         return constraintName is null
             || string.Equals(pg.ConstraintName, constraintName, StringComparison.Ordinal);

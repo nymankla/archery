@@ -23,8 +23,8 @@ public sealed partial class ResultEditViewModel(
     INavigationService navigation,
     ILogger<ResultEditViewModel> logger) : ParticipantFormViewModel(logger)
 {
-    Guid _competitionId;
-    Guid? _resultId;
+    private Guid _competitionId;
+    private Guid? _resultId;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSave))]
@@ -61,13 +61,19 @@ public sealed partial class ResultEditViewModel(
         get
         {
             if (!TryParseInt(TotalScore, out var score) || score < 0)
+            {
                 return "Total score must be a whole number of 0 or more.";
+            }
 
             if (!TryParseInt(XCount, out var xCount) || xCount < 0)
+            {
                 return "X count must be a whole number of 0 or more.";
+            }
 
             if (xCount > score)
+            {
                 return "X count cannot be greater than the total score.";
+            }
 
             if (!string.IsNullOrWhiteSpace(Placement)
                 && (!TryParseInt(Placement, out var placement) || placement < 1))
@@ -98,13 +104,17 @@ public sealed partial class ResultEditViewModel(
             SetOptions(members, externals);
 
             if (resultId is { } id)
+            {
                 await LoadExistingAsync(id, token);
+            }
             else if (fromParticipantId is { } participantId)
+            {
                 await PrefillFromParticipantAsync(participantId, token);
+            }
         }, ct);
     }
 
-    async Task LoadExistingAsync(Guid resultId, CancellationToken ct)
+    private async Task LoadExistingAsync(Guid resultId, CancellationToken ct)
     {
         var results = await api.GetResultsByCompetitionAsync(_competitionId, ct);
         var result = results.FirstOrDefault(r => r.Id == resultId)
@@ -123,18 +133,20 @@ public sealed partial class ResultEditViewModel(
         CanChooseParticipant = false;
     }
 
-    async Task PrefillFromParticipantAsync(Guid participantId, CancellationToken ct)
+    private async Task PrefillFromParticipantAsync(Guid participantId, CancellationToken ct)
     {
         var participants = await api.GetParticipantsByCompetitionAsync(_competitionId, ct);
         var participant = participants.FirstOrDefault(p => p.Id == participantId);
 
         if (participant is null)
+        {
             return;
+        }
 
         Apply(participant.ToParticipant(), participant.BowClass, participant.AgeClass, participant.Gender);
     }
 
-    void Apply(Participant who, BowClass bow, AgeClass age, Gender gender)
+    private void Apply(Participant who, BowClass bow, AgeClass age, Gender gender)
     {
         SelectParticipant(who);
         BowClass = bow;
@@ -143,17 +155,32 @@ public sealed partial class ResultEditViewModel(
     }
 
     [RelayCommand]
-    async Task SaveAsync(CancellationToken ct)
+    private async Task SaveAsync(CancellationToken ct)
     {
         if (!CanSave || SelectedParticipant is not { } who)
+        {
             return;
+        }
 
+        var result = ToResult(who);
+        var saved = await RunAsync(token => _resultId is { } id
+            ? api.UpdateResultAsync(id, result, token)
+            : api.CreateResultAsync(result, token), ct);
+
+        if (saved)
+        {
+            await navigation.GoBackAsync();
+        }
+    }
+
+    private CompetitionResult ToResult(Participant who)
+    {
         // CanSave already required both to parse (ScoreError is null).
         _ = TryParseInt(TotalScore, out var score);
         _ = TryParseInt(XCount, out var xCount);
         int? placement = TryParseInt(Placement, out var parsedPlacement) ? parsedPlacement : null;
 
-        var result = new CompetitionResult
+        return new CompetitionResult
         {
             Id = _resultId ?? Guid.Empty,
             CompetitionId = _competitionId,
@@ -168,27 +195,22 @@ public sealed partial class ResultEditViewModel(
             IsDisqualified = IsDisqualified,
             Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim()
         };
-
-        var saved = await RunAsync(token => _resultId is { } id
-            ? api.UpdateResultAsync(id, result, token)
-            : api.CreateResultAsync(result, token), ct);
-
-        if (saved)
-            await navigation.GoBackAsync();
     }
 
     [RelayCommand]
-    Task CancelAsync() => navigation.GoBackAsync();
+    private Task CancelAsync() => navigation.GoBackAsync();
 
     /// <summary>
     /// Accepts the current culture and, failing that, the invariant one. Android keyboards vary
     /// in which separator they offer, and sv-SE makes that difference visible.
     /// </summary>
-    static bool TryParseInt(string? value, out int result)
+    private static bool TryParseInt(string? value, out int result)
     {
         result = 0;
         if (string.IsNullOrWhiteSpace(value))
+        {
             return false;
+        }
 
         return int.TryParse(value, NumberStyles.Integer, CultureInfo.CurrentCulture, out result)
             || int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out result);

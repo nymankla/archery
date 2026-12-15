@@ -4,10 +4,10 @@ namespace aspire.Web.Tests.Pages;
 
 public class FeeOverviewTests : WebTest
 {
-    static readonly int Year = DateTime.Today.Year;
-    static readonly string Url = $"/membership-fees/overview?year={Year}";
+    private static readonly int Year = DateTime.Today.Year;
+    private static readonly string Url = $"/membership-fees/overview?year={Year}";
 
-    static MemberFeeOverview Fee(string name, FeeStatus? status, decimal amount = 500, int born = 1990) => new()
+    private static MemberFeeOverview Fee(string name, FeeStatus? status, decimal amount = 500, int born = 1990) => new()
     {
         MemberId = Guid.NewGuid(),
         FirstName = name,
@@ -21,18 +21,18 @@ public class FeeOverviewTests : WebTest
         DateOfBirth = new DateOnly(born, 6, 1)
     };
 
-    readonly MemberFeeOverview _paid = Fee("Anna", FeeStatus.Paid, 700);
-    readonly MemberFeeOverview _unpaid = Fee("Bo", FeeStatus.Unpaid, 600);
-    readonly MemberFeeOverview _partial = Fee("Cia", FeeStatus.Partial);
-    readonly MemberFeeOverview _none = Fee("Dan", null);
+    private readonly MemberFeeOverview _paid = Fee("Anna", FeeStatus.Paid, 700);
+    private readonly MemberFeeOverview _unpaid = Fee("Bo", FeeStatus.Unpaid, 600);
+    private readonly MemberFeeOverview _partial = Fee("Cia", FeeStatus.Partial);
+    private readonly MemberFeeOverview _none = Fee("Dan", null);
 
-    IRenderedComponent<FeeOverview> RenderPage(params MemberFeeOverview[] rows)
+    private IRenderedComponent<FeeOverview> RenderPage(params MemberFeeOverview[] rows)
     {
         Api.Returns(Url, rows);
         return Render<FeeOverview>();
     }
 
-    IRenderedComponent<FeeOverview> RenderAll() => RenderPage(_none, _partial, _unpaid, _paid);
+    private IRenderedComponent<FeeOverview> RenderAll() => RenderPage(_none, _partial, _unpaid, _paid);
 
     [Fact]
     public void Summary_CountsEachStatus()

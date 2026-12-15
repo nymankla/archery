@@ -15,31 +15,27 @@ namespace Archery.Mobile.Auth;
 /// </remarks>
 public sealed partial class SecureStorageTokenStore(ILogger<SecureStorageTokenStore> logger) : ISecureTokenStore
 {
-    const string AccessKey = "archery.access_token";
-    const string RefreshKey = "archery.refresh_token";
-    const string IdKey = "archery.id_token";
-    const string ExpiresKey = "archery.expires_at";
+    private const string AccessKey = "archery.access_token";
+    private const string RefreshKey = "archery.refresh_token";
+    private const string IdKey = "archery.id_token";
+    private const string ExpiresKey = "archery.expires_at";
 
     public async Task<StoredTokens?> LoadAsync(CancellationToken ct = default)
     {
         try
         {
             var access = await SecureStorage.Default.GetAsync(AccessKey);
-            var expiresRaw = await SecureStorage.Default.GetAsync(ExpiresKey);
-
-            if (string.IsNullOrEmpty(access) || string.IsNullOrEmpty(expiresRaw))
+            var expiresAt = ParseExpiry(await SecureStorage.Default.GetAsync(ExpiresKey));
+            if (string.IsNullOrEmpty(access) || expiresAt is not { } expires)
+            {
                 return null;
-
-            // Round-tripped with InvariantCulture on purpose: the app runs under sv-SE.
-            if (!DateTimeOffset.TryParse(expiresRaw, CultureInfo.InvariantCulture,
-                    DateTimeStyles.RoundtripKind, out var expiresAt))
-                return null;
+            }
 
             return new StoredTokens(
                 access,
                 await SecureStorage.Default.GetAsync(RefreshKey),
                 await SecureStorage.Default.GetAsync(IdKey),
-                expiresAt);
+                expires);
         }
         catch (Exception ex)
         {
@@ -48,6 +44,12 @@ public sealed partial class SecureStorageTokenStore(ILogger<SecureStorageTokenSt
             return null;
         }
     }
+
+    // Round-tripped with InvariantCulture on purpose: the app runs under sv-SE.
+    private static DateTimeOffset? ParseExpiry(string? raw) =>
+        DateTimeOffset.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var expiresAt)
+            ? expiresAt
+            : null;
 
     public async Task SaveAsync(StoredTokens tokens, CancellationToken ct = default)
     {
@@ -58,10 +60,14 @@ public sealed partial class SecureStorageTokenStore(ILogger<SecureStorageTokenSt
                 tokens.ExpiresAt.ToString("O", CultureInfo.InvariantCulture));
 
             if (tokens.RefreshToken is not null)
+            {
                 await SecureStorage.Default.SetAsync(RefreshKey, tokens.RefreshToken);
+            }
 
             if (tokens.IdToken is not null)
+            {
                 await SecureStorage.Default.SetAsync(IdKey, tokens.IdToken);
+            }
         }
         catch (Exception ex)
         {

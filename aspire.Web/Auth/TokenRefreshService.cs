@@ -15,15 +15,21 @@ public class TokenRefreshService(IOptions<AuthSessionOptions> options)
     {
         var authResult = await httpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         if (!authResult.Succeeded || authResult.Properties is not { } properties || !IsDueForRefresh(properties))
+        {
             return false;
+        }
 
         var refreshToken = properties.GetTokenValue(OpenIdConnectParameterNames.RefreshToken);
         if (string.IsNullOrWhiteSpace(refreshToken))
+        {
             return false;
+        }
 
         var payload = await RequestTokensAsync(httpContext, refreshToken);
         if (payload?.AccessToken is not { } accessToken || string.IsNullOrWhiteSpace(accessToken))
+        {
             return false;
+        }
 
         StoreTokens(properties, payload, accessToken, refreshToken);
         await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, authResult.Principal!, properties);
@@ -45,7 +51,9 @@ public class TokenRefreshService(IOptions<AuthSessionOptions> options)
         var schemeProvider = httpContext.RequestServices.GetRequiredService<IAuthenticationSchemeProvider>();
         var oidcScheme = await schemeProvider.GetSchemeAsync(OpenIdConnectDefaults.AuthenticationScheme);
         if (oidcScheme is null)
+        {
             return null;
+        }
 
         var oidcOptions = httpContext.RequestServices.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(oidcScheme.Name);
         var configuration = await oidcOptions.ConfigurationManager!.GetConfigurationAsync(httpContext.RequestAborted);
@@ -75,7 +83,10 @@ public class TokenRefreshService(IOptions<AuthSessionOptions> options)
 
         properties.UpdateTokenValue(OpenIdConnectParameterNames.AccessToken, accessToken);
         if (!string.IsNullOrWhiteSpace(payload.IdToken))
+        {
             properties.UpdateTokenValue(OpenIdConnectParameterNames.IdToken, payload.IdToken);
+        }
+
         properties.UpdateTokenValue(OpenIdConnectParameterNames.RefreshToken,
             string.IsNullOrWhiteSpace(payload.RefreshToken) ? refreshToken : payload.RefreshToken);
         properties.UpdateTokenValue("expires_at", expiresAt.ToString("O"));

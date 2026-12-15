@@ -4,7 +4,7 @@ using aspire.ApiService.Infrastructure;
 namespace aspire.ApiService.Services;
 
 /// <summary>One spreadsheet row of a member import. The personnummer is as written, not yet validated.</summary>
-sealed record MemberImportRow
+internal sealed record MemberImportRow
 {
     public required string FirstName { get; init; }
     public required string LastName { get; init; }
@@ -20,19 +20,20 @@ sealed record MemberImportRow
     /// <summary>Reads the row, or says which required column is wrong. Optional columns fall back to a default.</summary>
     public static Result<MemberImportRow> Parse(Dictionary<string, string> row)
     {
-        var firstName = row.Col("FirstName");
-        var lastName = row.Col("LastName");
-        if (string.IsNullOrWhiteSpace(firstName))
-            return new Invalid("FirstName is required.");
-        if (string.IsNullOrWhiteSpace(lastName))
-            return new Invalid("LastName is required.");
+        if (row.FirstMissing("FirstName", "LastName") is { } missing)
+        {
+            return new Invalid($"{missing} is required.");
+        }
+
         if (!DateOnly.TryParse(row.Col("DateOfBirth"), out var dateOfBirth))
+        {
             return new Invalid($"Invalid DateOfBirth '{row.Col("DateOfBirth")}'.");
+        }
 
         return new Success<MemberImportRow>(new MemberImportRow
         {
-            FirstName = firstName,
-            LastName = lastName,
+            FirstName = row.Col("FirstName"),
+            LastName = row.Col("LastName"),
             DateOfBirth = dateOfBirth,
             JoinDate = DateOnly.TryParse(row.Col("JoinDate"), out var joined) ? joined : DateOnly.FromDateTime(DateTime.Today),
             IsActive = !bool.TryParse(row.Col("IsActive"), out var active) || active,

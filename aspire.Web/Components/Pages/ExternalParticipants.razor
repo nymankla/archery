@@ -140,26 +140,26 @@ else if (participants.Data is { } all)
 <ConfirmDialog @ref="confirm" Owner="this" />
 
 @code {
-    ConfirmDialog confirm = default!;
-    ApiError? pageError;
+    private ConfirmDialog confirm = default!;
+    private ApiError? pageError;
 
-    LoadState<ExternalParticipant[]> participants = new Loading();
-    ExternalParticipant? editing;
-    bool showImport;
+    private LoadState<ExternalParticipant[]> participants = new Loading();
+    private ExternalParticipant? editing;
+    private bool showImport;
 
-    string searchText = string.Empty;
-    string clubFilter = string.Empty;
+    private string searchText = string.Empty;
+    private string clubFilter = string.Empty;
 
-    readonly SortState<ExternalParticipant> sort = new SortState<ExternalParticipant>()
+    private readonly SortState<ExternalParticipant> sort = new SortState<ExternalParticipant>()
         .Add("name", p => p.FullName)
         .Add("email", p => p.Email)
         .Add("phone", p => p.Phone)
         .Add("club", p => p.ClubAffiliation)
         .Default("name");
 
-    void OnSort(string column) => sort.Toggle(column);
+    private void OnSort(string column) => sort.Toggle(column);
 
-    IEnumerable<ExternalParticipant> FilteredParticipants => (participants.Data ?? []).Where(p =>
+    private IEnumerable<ExternalParticipant> FilteredParticipants => (participants.Data ?? []).Where(p =>
         (string.IsNullOrWhiteSpace(searchText) ||
             p.FullName.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
             (p.Email?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
@@ -167,9 +167,9 @@ else if (participants.Data is { } all)
         (string.IsNullOrEmpty(clubFilter) ||
             string.Equals(p.ClubAffiliation, clubFilter, StringComparison.OrdinalIgnoreCase)));
 
-    void ClearFilters() { searchText = string.Empty; clubFilter = string.Empty; }
+    private void ClearFilters() { searchText = string.Empty; clubFilter = string.Empty; }
 
-    IEnumerable<string> DistinctClubs =>
+    private IEnumerable<string> DistinctClubs =>
         (participants.Data ?? [])
             .Select(p => p.ClubAffiliation)
             .Where(c => !string.IsNullOrWhiteSpace(c))
@@ -179,17 +179,17 @@ else if (participants.Data is { } all)
 
     protected override async Task OnInitializedAsync() => await Reload();
 
-    async Task Reload()
+    private async Task Reload()
     {
         participants = participants.After(await Api.GetExternalParticipantsAsync().TryAsync());
     }
 
-    void ShowAddForm()
+    private void ShowAddForm()
     {
         editing = new ExternalParticipant();
     }
 
-    void ShowEditForm(ExternalParticipant p)
+    private void ShowEditForm(ExternalParticipant p)
     {
         editing = new ExternalParticipant
         {
@@ -198,31 +198,33 @@ else if (participants.Data is { } all)
         };
     }
 
-    void CancelForm()
+    private void CancelForm()
     {
         editing = null;
     }
 
-    async Task Save(ExternalParticipant participant)
+    private async Task Save(ExternalParticipant participant)
     {
         pageError = await (participant.Id == Guid.Empty
             ? Api.CreateExternalParticipantAsync(participant)
             : Api.UpdateExternalParticipantAsync(participant.Id, participant)).TryAsync();
         if (pageError is not null)
+        {
             return;
+        }
 
         editing = null;
         await Reload();
     }
 
-    void Delete(ExternalParticipant p) =>
+    private void Delete(ExternalParticipant p) =>
         confirm.Show($"Delete {p.FullName}?", async () =>
         {
             pageError = await Api.DeleteExternalParticipantAsync(p.Id).TryAsync();
             await Reload();
         });
 
-    void ToggleImport()
+    private void ToggleImport()
     {
         showImport = !showImport;
     }

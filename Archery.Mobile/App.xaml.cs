@@ -2,7 +2,7 @@ namespace Archery.Mobile;
 
 public partial class App : Application
 {
-    readonly IServiceProvider _services;
+    private readonly IServiceProvider _services;
 
     public App(IServiceProvider services)
     {
