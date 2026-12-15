@@ -177,6 +177,22 @@ public class LoadFailureTests : WebTest
         Assert.Equal("Winter Cup", cut.Find("h1").Text());
     }
 
+    // Each list keeps its own state, so the results reloading fine doesn't hide that the participants are out of date.
+    [Fact]
+    public async Task FailedReloadOfParticipants_StaysReportedAfterTheResultsReload()
+    {
+        var cut = Render<CompetitionDetail>(p => p.Add(d => d.Id, Id));
+        Api.IsUnreachable(Participants);
+        await cut.FindAll("tbody")[0].Button("Remove").ClickAsync();
+        await cut.Dialog().Button("Remove").ClickAsync();
+
+        await cut.FindAll("tbody")[1].Button("Delete").ClickAsync();
+        await cut.Dialog().Button("Delete").ClickAsync();
+
+        Assert.Contains("Could not load the latest changes.", cut.Alert(), StringComparison.Ordinal);
+        Assert.Contains("Anna Berg", cut.FindAll("tbody")[0].TextContent, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task FeesOfAnotherYear_AreNotLeftOnScreen()
     {

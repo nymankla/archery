@@ -22,13 +22,13 @@
 	</div>
 </div>
 
-<LoadFailure What="the attendance" Error="loadError" OnRetry="LoadAsync" />
+<LoadFailure What="the attendance" Error="LoadError" OnRetry="LoadAsync" />
 
-@if (loadError is not null)
+@if (LoadError is not null)
 {
 	@* Nothing to tick or save: saving would replace the chosen date's attendance with another date's. *@
 }
-else if (members == null || externalParticipants == null)
+else if (members.Data is not { } memberList || guests.Data is not { } guestList)
 {
 	<p><em>Loading...</em></p>
 }
@@ -48,7 +48,7 @@ else
 					<input type="search" class="form-control mb-3" placeholder="Search members..." @bind="memberSearch" @bind:event="oninput" />
 					<div style="max-height: 400px; overflow-y: auto;">
 						@{
-							var filteredMembers = members
+							var filteredMembers = memberList
 								.Where(m => !activeOnly || m.IsActive)
 								.Where(m => string.IsNullOrWhiteSpace(memberSearch) ||
 									m.FullName.Contains(memberSearch, StringComparison.OrdinalIgnoreCase))
@@ -83,7 +83,7 @@ else
 					<input type="search" class="form-control mb-3" placeholder="Search external participants..." @bind="externalSearch" @bind:event="oninput" />
 					<div style="max-height: 400px; overflow-y: auto;">
 						@{
-							var filteredExternals = externalParticipants
+							var filteredExternals = guestList
 								.Where(e => string.IsNullOrWhiteSpace(externalSearch) ||
 									e.FullName.Contains(externalSearch, StringComparison.OrdinalIgnoreCase) ||
 									(e.ClubAffiliation?.Contains(externalSearch, StringComparison.OrdinalIgnoreCase) ?? false))
@@ -115,7 +115,7 @@ else
 			<strong>Total selected:</strong> @(selectedMemberIds.Count + selectedExternalIds.Count)
 		</div>
 		<div>
-			<button class="btn btn-primary" @onclick="Save" disabled="@(saving || loading)">
+			<button class="btn btn-primary" @onclick="Save" disabled="@(saving || attendance is Loading)">
 				@if (saving)
 				{
 					<span class="spinner-border spinner-border-sm me-1"></span>
@@ -135,8 +135,10 @@ else
 }
 
 @code {
-	Member[]? members;
-	ExternalParticipant[]? externalParticipants;
+	LoadState<Member[]> members = new Loading();
+	LoadState<ExternalParticipant[]> guests = new Loading();
+	// The selected date's saved ticks. Back to Loading on every date change, so a failure never shows another date's.
+	LoadState<TrainingSessionDetail?> attendance = new Loading();
 
 	DateOnly selectedDate = DateOnly.FromDateTime(DateTime.Today);
 	string? notes;
@@ -149,19 +151,18 @@ else
 	string externalSearch = string.Empty;
 
 	bool saving;
-	bool loading;
 	string? saveMessage;
 	ApiError? saveError;
-	ApiError? loadError;
+	ApiError? LoadError => members.Error ?? guests.Error ?? attendance.Error;
 
 	protected override Task OnInitializedAsync() => LoadAsync();
 
 	async Task LoadAsync()
 	{
-		loadError = (await Api.GetMembersAsync().TryAsync()).OnSuccess(loaded => members = loaded);
-		if (loadError is null)
-			loadError = (await Api.GetExternalParticipantsAsync().TryAsync()).OnSuccess(loaded => externalParticipants = loaded);
-		if (loadError is null)
+		members = members.After(await Api.GetMembersAsync().TryAsync(), loaded => loaded ?? []);
+		if (members.Error is null)
+			guests = guests.After(await Api.GetExternalParticipantsAsync().TryAsync(), loaded => loaded ?? []);
+		if (members.Error is null && guests.Error is null)
 			await LoadAttendance();
 	}
 
@@ -174,16 +175,14 @@ else
 	async Task LoadAttendance()
 	{
 		// The ticks belong to the previous date until the answer is here, so saving waits for it.
-		loading = true;
+		attendance = new Loading();
 		var date = selectedDate;
-		var result = await Api.GetTrainingAttendanceByDateAsync(date).TryAsync();
+		var answer = await Api.GetTrainingAttendanceByDateAsync(date).TryAsync();
 		if (date != selectedDate)
 			return; // Another date was picked meanwhile; its own answer counts.
 
-		loading = false;
-		TrainingSessionDetail? detail = null;
-		loadError = result.OnSuccess(loaded => detail = loaded);
-		ShowAttendance(detail);
+		attendance = attendance.After(answer);
+		ShowAttendance(attendance.Data);
 	}
 
 	// Shows the saved ticks for the date, or none when nothing was saved or the load failed.

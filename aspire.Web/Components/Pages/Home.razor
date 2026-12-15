@@ -4,16 +4,16 @@
 
 <PageTitle>Dashboard — Archery Club</PageTitle>
 
-<LoadFailure What="the dashboard" Error="loadError" OnRetry="LoadAsync" />
+<LoadFailure What="the dashboard" Error="dashboard.Error" OnRetry="LoadAsync" />
 
-@if (data == null && loadError is null)
+@if (dashboard is Loading)
 {
     <div class="text-center py-5">
         <div class="spinner-border text-primary" role="status"></div>
         <p class="mt-2 text-muted">Loading dashboard...</p>
     </div>
 }
-else if (data != null)
+else if (dashboard.Data is { } data)
 {
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="mb-0">Dashboard</h1>
@@ -208,10 +208,9 @@ else if (data != null)
 }
 
 @code {
-    DashboardData? data;
-    ApiError? loadError;
+    LoadState<DashboardData?> dashboard = new Loading();
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
-    async Task LoadAsync() => loadError = (await Api.GetDashboardAsync().TryAsync()).OnSuccess(loaded => data = loaded);
+    async Task LoadAsync() => dashboard = dashboard.After(await Api.GetDashboardAsync().TryAsync());
 }

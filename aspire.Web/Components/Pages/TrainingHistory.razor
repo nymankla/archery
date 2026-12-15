@@ -8,25 +8,22 @@
 <h1>Training History</h1>
 
 <ErrorAlert @bind-Error="pageError" />
-<LoadFailure What="the training history" Error="loadError" OnRetry="RetryAsync" />
+<LoadFailure What="the training history" Error="dates.Error ?? session.Error" OnRetry="RetryAsync" />
 
 <div class="card mb-4">
 	<div class="card-body">
 		<div class="row g-3 align-items-end">
 			<div class="col-md-6">
 				<label class="form-label">Select Training Date</label>
-				@if (trainingDates == null)
+				@if (dates is Loading)
 				{
-					@if (loadError is null)
-					{
-						<p class="text-muted"><em>Loading available dates...</em></p>
-					}
+					<p class="text-muted"><em>Loading available dates...</em></p>
 				}
-				else if (trainingDates.Length == 0)
+				else if (dates.Data is { Length: 0 })
 				{
 					<p class="text-muted">No training sessions recorded yet.</p>
 				}
-				else
+				else if (dates.Data is { } trainingDates)
 				{
 					<select class="form-select" @bind="selectedDate" @bind:after="OnDateSelected">
 						<option value="">-- Select a date --</option>
@@ -41,7 +38,7 @@
 	</div>
 </div>
 
-@if (selectedDate.HasValue && sessionDetail != null)
+@if (selectedDate.HasValue && session.Data is { } sessionDetail)
 {
 	<div class="card">
 		<div class="card-header d-flex justify-content-between align-items-center">
@@ -130,33 +127,31 @@
 		</div>
 	</div>
 }
-else if (selectedDate.HasValue && loadError is null)
+else if (selectedDate.HasValue && session is Loading)
 {
 	<p class="text-muted"><em>Loading attendance data...</em></p>
 }
 
 @code {
-	DateOnly[]? trainingDates;
+	LoadState<DateOnly[]> dates = new Loading();
 	DateOnly? selectedDate;
-	TrainingSessionDetail? sessionDetail;
+	// The selected date's attendance; only shown while a date is selected.
+	LoadState<TrainingSessionDetail?> session = new Loading();
 	bool exporting;
 	ApiError? pageError;
-	ApiError? loadError;
 
 	protected override Task OnInitializedAsync() => LoadDatesAsync();
 
-	async Task LoadDatesAsync() => loadError = (await Api.GetTrainingDatesAsync().TryAsync()).OnSuccess(dates => trainingDates = dates);
+	async Task LoadDatesAsync() => dates = dates.After(await Api.GetTrainingDatesAsync().TryAsync(), loaded => loaded ?? []);
 
-	Task RetryAsync() => trainingDates is null ? LoadDatesAsync() : OnDateSelected();
+	Task RetryAsync() => dates.Data is null ? LoadDatesAsync() : OnDateSelected();
 
 	async Task OnDateSelected()
 	{
-		sessionDetail = null;
-		loadError = null;
+		session = new Loading();
 		if (selectedDate.HasValue)
 		{
-			loadError = (await Api.GetTrainingAttendanceByDateAsync(selectedDate.Value).TryAsync())
-				.OnSuccess(detail => sessionDetail = detail);
+			session = session.After(await Api.GetTrainingAttendanceByDateAsync(selectedDate.Value).TryAsync());
 		}
 	}
 

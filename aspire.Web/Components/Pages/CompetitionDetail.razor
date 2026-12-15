@@ -2,19 +2,16 @@
 @rendermode InteractiveServer
 @inject ArcheryApiClient Api
 
-<PageTitle>@(competition?.Name ?? "Competition")</PageTitle>
+<PageTitle>@(competitionState.Data?.Name ?? "Competition")</PageTitle>
 
-@if (competition == null)
+@if (competitionState is Loading)
 {
-    @if (loadError is null)
-    {
-        <p><em>Loading...</em></p>
-    }
-    else
-    {
-        <LoadFailure What="the competition" Error="loadError" OnRetry="LoadAsync" NotFoundText="This competition doesn't exist. It may have been deleted." />
-        <a href="/competitions" class="btn btn-outline-secondary">Back</a>
-    }
+    <p><em>Loading...</em></p>
+}
+else if (competitionState.Data is not { } competition)
+{
+    <LoadFailure What="the competition" Error="competitionState.Error" OnRetry="LoadAsync" NotFoundText="This competition doesn't exist. It may have been deleted." />
+    <a href="/competitions" class="btn btn-outline-secondary">Back</a>
 }
 else
 {
@@ -24,7 +21,7 @@ else
     </div>
 
     <ErrorAlert @bind-Error="pageError" />
-    <LoadFailure What="the latest changes" Error="loadError" OnRetry="LoadAsync" />
+    <LoadFailure What="the latest changes" Error="participantsState.Error ?? resultsState.Error" OnRetry="LoadAsync" />
 
     <dl class="row mb-4">
         <dt class="col-sm-2">Date</dt>
@@ -131,11 +128,11 @@ else
         </div>
     }
 
-    @if (competitionParticipants == null)
+    @if (participantsState.Data is not { } registered)
     {
         <p><em>Loading participants...</em></p>
     }
-    else if (competitionParticipants.Length == 0)
+    else if (registered.Length == 0)
     {
         <p>No participants registered yet.</p>
     }
@@ -187,8 +184,8 @@ else
                 @foreach (var p in visibleParticipants)
                 {
                     var hasResult = p.MemberId.HasValue
-                        ? (results ?? []).Any(r => r.MemberId == p.MemberId)
-                        : (results ?? []).Any(r => r.ExternalParticipantId == p.ExternalParticipantId);
+                        ? (resultsState.Data ?? []).Any(r => r.MemberId == p.MemberId)
+                        : (resultsState.Data ?? []).Any(r => r.ExternalParticipantId == p.ExternalParticipantId);
                     <tr>
                         <td>@p.ParticipantName</td>
                         <td>@p.BowClass</td>
@@ -338,11 +335,11 @@ else
         </div>
     }
 
-    @if (results == null)
+    @if (resultsState.Data is not { } recorded)
     {
         <p><em>Loading results...</em></p>
     }
-    else if (results.Length == 0)
+    else if (recorded.Length == 0)
     {
         <p>No results recorded yet.</p>
     }
@@ -431,13 +428,13 @@ else
 
     ConfirmDialog confirm = default!;
     ApiError? pageError;
-    ApiError? loadError;
 
     enum ParticipantType { Member, External }
 
-    Competition? competition;
-    CompetitionParticipant[]? competitionParticipants;
-    CompetitionResult[]? results;
+    // The page shows once all of its data is in; participants and results also reload on their own after a change.
+    LoadState<Competition?> competitionState = new Loading();
+    LoadState<CompetitionParticipant[]> participantsState = new Loading();
+    LoadState<CompetitionResult[]> resultsState = new Loading();
     Member[]? members;
     ExternalParticipant[]? externalParticipants;
     CompetitionParticipant? editingParticipant;
@@ -474,7 +471,7 @@ else
 
     void OnSortResults(string column) => resultSort.Toggle(column);
 
-    IEnumerable<CompetitionParticipant> FilteredParticipants => (competitionParticipants ?? []).Where(p =>
+    IEnumerable<CompetitionParticipant> FilteredParticipants => (participantsState.Data ?? []).Where(p =>
         (string.IsNullOrEmpty(participantBowClassFilter) ||
             (Enum.TryParse<BowClass>(participantBowClassFilter, out var pbc) && p.BowClass == pbc)) &&
         (string.IsNullOrEmpty(participantTypeFilter) ||
@@ -487,7 +484,7 @@ else
     string resultBowClassFilter = string.Empty;
     string resultGenderFilter = string.Empty;
 
-    IEnumerable<CompetitionResult> FilteredResults => (results ?? []).Where(r =>
+    IEnumerable<CompetitionResult> FilteredResults => (resultsState.Data ?? []).Where(r =>
         (string.IsNullOrWhiteSpace(resultSearchText) ||
             r.ParticipantName.Contains(resultSearchText, StringComparison.OrdinalIgnoreCase)) &&
         (string.IsNullOrEmpty(resultBowClassFilter) ||
@@ -505,34 +502,30 @@ else
         var competitionTask = Api.GetCompetitionAsync(Id).TryAsync();
         var membersTask = Api.GetMembersAsync().TryAsync();
         var externalsTask = Api.GetExternalParticipantsAsync().TryAsync();
-        var participantsTask = LoadParticipants();
-        var resultsTask = LoadResults();
+        var participantsTask = ReloadParticipants();
+        var resultsTask = ReloadResults();
 
-        Competition? loaded = null;
-        var competitionError = (await competitionTask).OnSuccess(c => loaded = c);
+        var competitionAnswer = await competitionTask;
         var membersError = (await membersTask).OnSuccess(m => members = m);
         var externalsError = (await externalsTask).OnSuccess(e => externalParticipants = e);
-        var participantsError = await participantsTask;
-        var resultsError = await resultsTask;
+        await participantsTask;
+        await resultsTask;
 
         // All or nothing: without the members or the results, the forms would offer the wrong choices.
-        loadError = competitionError ?? membersError ?? externalsError ?? participantsError ?? resultsError;
-        competition = loadError is null ? loaded : null;
+        var otherError = membersError ?? externalsError ?? participantsState.Error ?? resultsState.Error;
+        competitionState = competitionAnswer switch
+        {
+            ApiError error => error,
+            _ when otherError is not null => otherError,
+            _ => new LoadState<Competition?>(new Loading()).After(competitionAnswer)
+        };
     }
 
-    async Task<ApiError?> LoadParticipants()
-    {
-        return (await Api.GetParticipantsByCompetitionAsync(Id).TryAsync()).OnSuccess(loaded => competitionParticipants = loaded ?? []);
-    }
+    async Task ReloadParticipants()
+        => participantsState = participantsState.After(await Api.GetParticipantsByCompetitionAsync(Id).TryAsync(), loaded => loaded ?? []);
 
-    async Task<ApiError?> LoadResults()
-    {
-        return (await Api.GetResultsByCompetitionAsync(Id).TryAsync()).OnSuccess(loaded => results = loaded ?? []);
-    }
-
-    async Task ReloadParticipants() => loadError = await LoadParticipants();
-
-    async Task ReloadResults() => loadError = await LoadResults();
+    async Task ReloadResults()
+        => resultsState = resultsState.After(await Api.GetResultsByCompetitionAsync(Id).TryAsync(), loaded => loaded ?? []);
 
     void ShowAddParticipantForm()
     {
@@ -578,10 +571,10 @@ else
         }, label: "Remove");
 
     IEnumerable<CompetitionParticipant> RegisteredWithoutResult() =>
-        (competitionParticipants ?? []).Where(p =>
+        (participantsState.Data ?? []).Where(p =>
             p.MemberId.HasValue
-                ? !(results ?? []).Any(r => r.MemberId == p.MemberId)
-                : !(results ?? []).Any(r => r.ExternalParticipantId == p.ExternalParticipantId));
+                ? !(resultsState.Data ?? []).Any(r => r.MemberId == p.MemberId)
+                : !(resultsState.Data ?? []).Any(r => r.ExternalParticipantId == p.ExternalParticipantId));
 
     void FillFromParticipant(CompetitionParticipant p)
     {

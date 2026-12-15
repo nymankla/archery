@@ -18,7 +18,7 @@
 </div>
 
 <ErrorAlert @bind-Error="pageError" />
-<LoadFailure What="the members" Error="loadError" OnRetry="Reload" />
+<LoadFailure What="the members" Error="members.Error" OnRetry="Reload" />
 
 @if (showImport)
 {
@@ -111,7 +111,7 @@
     </div>
 }
 
-@if (members != null)
+@if (members.Data != null)
 {
     <div class="row g-2 mb-3">
         <div class="col-md-5">
@@ -143,18 +143,15 @@
     </div>
 }
 
-@if (members == null)
+@if (members is Loading)
 {
-    @if (loadError is null)
-    {
-        <p><em>Loading...</em></p>
-    }
+    <p><em>Loading...</em></p>
 }
-else if (members.Length == 0)
+else if (members.Data is { Length: 0 })
 {
     <p>No members registered yet.</p>
 }
-else
+else if (members.Data is { } all)
 {
     var visible = sort.Apply(FilteredMembers);
     @if (visible.Count == 0)
@@ -163,7 +160,7 @@ else
     }
     else
     {
-        <div class="text-muted small mb-2">Showing @visible.Count of @members.Length member@(members.Length == 1 ? "" : "s")</div>
+        <div class="text-muted small mb-2">Showing @visible.Count of @all.Length member@(all.Length == 1 ? "" : "s")</div>
     <table class="table table-striped table-hover">
         <thead>
             <tr>
@@ -211,13 +208,12 @@ else
 @code {
     ConfirmDialog confirm = default!;
 
-    Member[]? members;
+    LoadState<Member[]> members = new Loading();
     Member? editing;
     bool showForm;
     bool showImport;
     List<string> validationErrors = [];
     ApiError? pageError;
-    ApiError? loadError;
 
     string searchText = string.Empty;
     string statusFilter = string.Empty;
@@ -234,7 +230,7 @@ else
 
     void OnSort(string column) => sort.Toggle(column);
 
-    IEnumerable<Member> FilteredMembers => (members ?? []).Where(m =>
+    IEnumerable<Member> FilteredMembers => (members.Data ?? []).Where(m =>
         (string.IsNullOrWhiteSpace(searchText) ||
             m.FullName.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
             (m.Email?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false)) &&
@@ -255,7 +251,7 @@ else
 
     async Task Reload()
     {
-        loadError = (await Api.GetMembersAsync().TryAsync()).OnSuccess(loaded => members = loaded ?? []);
+        members = members.After(await Api.GetMembersAsync().TryAsync(), loaded => loaded ?? []);
     }
 
     void ShowAddForm()
