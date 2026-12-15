@@ -20,11 +20,24 @@ public class MemberFeeOverview
 
 public class BulkFeeRequest
 {
+    /// <summary><see cref="AgeOp"/> for members older than <see cref="MinAge"/>.</summary>
+    public const string OlderThan = ">";
+
+    /// <summary><see cref="AgeOp"/> for members at least <see cref="MinAge"/> old; any other value means the same.</summary>
+    public const string AtLeast = ">=";
+
     public int Year { get; set; }
     public decimal Amount { get; set; }
     public DateOnly DueDate { get; set; }
     public int? MinAge { get; set; }
     public string? AgeOp { get; set; }
+
+    /// <summary>
+    /// The latest birth year that still gets a fee, or null without an age limit. The club uses calendar-year age (fee
+    /// year minus birth year). The web page's count and the API's selection both use this, so they can't disagree.
+    /// </summary>
+    [JsonIgnore]
+    public int? LatestBirthYear => MinAge is { } minAge ? Year - minAge - (AgeOp == OlderThan ? 1 : 0) : null;
 }
 
 public class ImportResult
