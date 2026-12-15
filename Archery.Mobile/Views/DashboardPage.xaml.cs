@@ -4,7 +4,7 @@ namespace Archery.Mobile.Views;
 
 public partial class DashboardPage : ContentPage
 {
-    readonly DashboardViewModel _vm;
+    private readonly DashboardViewModel _vm;
 
     public DashboardPage(DashboardViewModel vm)
     {

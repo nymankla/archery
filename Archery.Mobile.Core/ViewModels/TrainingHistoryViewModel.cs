@@ -40,17 +40,11 @@ public sealed partial class TrainingHistoryViewModel(
     }
 
     [RelayCommand]
-    async Task LoadDatesAsync(CancellationToken ct)
+    private async Task LoadDatesAsync(CancellationToken ct)
     {
         await RunAsync(async token =>
         {
-            var dates = await api.GetTrainingDatesAsync(token);
-
-            Dates.Clear();
-            foreach (var date in dates.OrderByDescending(d => d))
-                Dates.Add(date.ToDateTime(TimeOnly.MinValue));
-
-            HasDates = Dates.Count > 0;
+            ShowDates(await api.GetTrainingDatesAsync(token));
 
             // Open on the most recent session, which is almost always the one being looked for.
             //
@@ -69,8 +63,19 @@ public sealed partial class TrainingHistoryViewModel(
         }, ct);
     }
 
+    private void ShowDates(IEnumerable<DateOnly> dates)
+    {
+        Dates.Clear();
+        foreach (var date in dates.OrderByDescending(d => d))
+        {
+            Dates.Add(date.ToDateTime(TimeOnly.MinValue));
+        }
+
+        HasDates = Dates.Count > 0;
+    }
+
     [RelayCommand]
-    async Task RefreshAsync(CancellationToken ct)
+    private async Task RefreshAsync(CancellationToken ct)
     {
         IsRefreshing = true;
         SelectedDate = null;
@@ -79,7 +84,7 @@ public sealed partial class TrainingHistoryViewModel(
     }
 
     /// <summary>Set while the view model selects a date itself, so the handler below stands down.</summary>
-    bool _suppressDateReload;
+    private bool _suppressDateReload;
 
     async partial void OnSelectedDateChanged(DateTime? value)
     {
@@ -97,7 +102,7 @@ public sealed partial class TrainingHistoryViewModel(
         await RunAsync(token => LoadDetailAsync(value.Value, token));
     }
 
-    async Task LoadDetailAsync(DateTime date, CancellationToken ct)
+    private async Task LoadDetailAsync(DateTime date, CancellationToken ct)
     {
         var detail = await api.GetTrainingAttendanceByDateAsync(DateOnly.FromDateTime(date), ct);
 

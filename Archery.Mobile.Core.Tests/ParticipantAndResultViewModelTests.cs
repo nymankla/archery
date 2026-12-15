@@ -5,9 +5,9 @@ namespace Archery.Mobile.Core.Tests;
 
 public class ParticipantRegisterViewModelTests
 {
-    static readonly Guid CompetitionId = Guid.NewGuid();
+    private static readonly Guid CompetitionId = Guid.NewGuid();
 
-    static Member M(string name, bool active = true) => new()
+    private static Member M(string name, bool active = true) => new()
     {
         Id = Guid.NewGuid(),
         FirstName = name,
@@ -16,7 +16,7 @@ public class ParticipantRegisterViewModelTests
         Email = $"{name.ToLowerInvariant()}@example.com"
     };
 
-    static ExternalParticipant E(string name, string? club = null) => new()
+    private static ExternalParticipant E(string name, string? club = null) => new()
     {
         Id = Guid.NewGuid(),
         FirstName = name,
@@ -24,7 +24,7 @@ public class ParticipantRegisterViewModelTests
         ClubAffiliation = club
     };
 
-    static (ParticipantRegisterViewModel Vm, FakeApiClient Api, FakeNavigationService Nav) Build(
+    private static (ParticipantRegisterViewModel Vm, FakeApiClient Api, FakeNavigationService Nav) Build(
         Member[]? members = null, ExternalParticipant[]? externals = null,
         CompetitionParticipant[]? registered = null)
     {
@@ -167,16 +167,16 @@ public class ParticipantRegisterViewModelTests
 
 public class ResultEditViewModelTests
 {
-    static readonly Guid CompetitionId = Guid.NewGuid();
+    private static readonly Guid CompetitionId = Guid.NewGuid();
 
-    static Member M(string name) => new()
+    private static Member M(string name) => new()
     {
         Id = Guid.NewGuid(),
         FirstName = name,
         LastName = "Archer"
     };
 
-    static (ResultEditViewModel Vm, FakeApiClient Api, FakeNavigationService Nav) Build(
+    private static (ResultEditViewModel Vm, FakeApiClient Api, FakeNavigationService Nav) Build(
         Member[]? members = null, ExternalParticipant[]? externals = null,
         CompetitionParticipant[]? participants = null, CompetitionResult[]? results = null)
     {

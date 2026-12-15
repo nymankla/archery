@@ -4,11 +4,11 @@ namespace aspire.ApiService.Services;
 /// One run of an import: adds or updates a record per spreadsheet row and collects the row errors. Nothing is saved;
 /// that is up to the caller.
 /// </summary>
-abstract class SpreadsheetImport
+internal abstract class SpreadsheetImport
 {
-    readonly List<string> _errors = [];
-    int _added;
-    int _updated;
+    private readonly List<string> _errors = [];
+    private int _added;
+    private int _updated;
 
     public ImportResult Result => new(_added, _updated, _errors);
 
@@ -40,8 +40,8 @@ abstract class SpreadsheetImport
 /// <summary>What became of one spreadsheet row.</summary>
 union RowOutcome(RowAdded, RowUpdated, RowRejected);
 
-sealed record RowAdded;
+internal sealed record RowAdded;
 
-sealed record RowUpdated;
+internal sealed record RowUpdated;
 
-sealed record RowRejected(IReadOnlyList<string> Errors);
+internal sealed record RowRejected(IReadOnlyList<string> Errors);

@@ -18,7 +18,9 @@ internal static class QueryAttributes
     public static Guid? GetGuid(this IDictionary<string, object> query, string key)
     {
         if (!query.TryGetValue(key, out var value))
+        {
             return null;
+        }
 
         return value switch
         {

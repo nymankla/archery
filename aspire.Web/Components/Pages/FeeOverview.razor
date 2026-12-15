@@ -218,9 +218,9 @@ else if (rows.Data is { } all)
 
 @code {
     /// <summary>A status button: its label and the rows it keeps.</summary>
-    sealed record FeeFilter(string Label, Func<MemberFeeOverview, bool> Keeps);
+    private sealed record FeeFilter(string Label, Func<MemberFeeOverview, bool> Keeps);
 
-    static readonly FeeFilter[] FilterOptions =
+    private static readonly FeeFilter[] FilterOptions =
     [
         new("All", _ => true),
         new("Paid", r => r.Status == FeeStatus.Paid),
@@ -228,24 +228,24 @@ else if (rows.Data is { } all)
         new("No fee", r => r.FeeId == null),
     ];
 
-    ConfirmDialog confirm = default!;
+    private ConfirmDialog confirm = default!;
 
-    int currentYear = DateTime.Today.Year;
-    int selectedYear = DateTime.Today.Year;
-    FeeFilter activeFilter = FilterOptions[0];
-    bool showBulkCreate;
-    bool busy;
-    string? formError;
+    private int currentYear = DateTime.Today.Year;
+    private int selectedYear = DateTime.Today.Year;
+    private FeeFilter activeFilter = FilterOptions[0];
+    private bool showBulkCreate;
+    private bool busy;
+    private string? formError;
 
-    decimal defaultAmount = 500;
-    DateOnly defaultDueDate;
+    private decimal defaultAmount = 500;
+    private DateOnly defaultDueDate;
 
-    bool ageFilterEnabled;
-    int ageFilterAge = 18;
-    string ageFilterOp = BulkFeeRequest.AtLeast;
+    private bool ageFilterEnabled;
+    private int ageFilterAge = 18;
+    private string ageFilterOp = BulkFeeRequest.AtLeast;
 
     /// <summary>What "Create fees" sends; the count shown before it uses the same request's age limit.</summary>
-    BulkFeeRequest BulkRequest => new()
+    private BulkFeeRequest BulkRequest => new()
     {
         Year = selectedYear,
         Amount = defaultAmount,
@@ -254,7 +254,7 @@ else if (rows.Data is { } all)
         AgeOp = ageFilterEnabled ? ageFilterOp : null
     };
 
-    IEnumerable<MemberFeeOverview> BulkEligible
+    private IEnumerable<MemberFeeOverview> BulkEligible
     {
         get
         {
@@ -263,11 +263,11 @@ else if (rows.Data is { } all)
         }
     }
 
-    LoadState<List<MemberFeeOverview>> rows = new Loading();
+    private LoadState<List<MemberFeeOverview>> rows = new Loading();
 
-    string searchText = string.Empty;
+    private string searchText = string.Empty;
 
-    readonly SortState<MemberFeeOverview> sort = new SortState<MemberFeeOverview>()
+    private readonly SortState<MemberFeeOverview> sort = new SortState<MemberFeeOverview>()
         .Add("member", r => r.FullName)
         .Add("email", r => r.Email)
         .Add("status", r => r.Status)
@@ -276,9 +276,9 @@ else if (rows.Data is { } all)
         .Add("paid", r => r.PaidDate)
         .Default("member");
 
-    void OnSort(string column) => sort.Toggle(column);
+    private void OnSort(string column) => sort.Toggle(column);
 
-    IEnumerable<MemberFeeOverview> FilteredRows
+    private IEnumerable<MemberFeeOverview> FilteredRows
     {
         get
         {
@@ -287,7 +287,7 @@ else if (rows.Data is { } all)
         }
     }
 
-    bool MatchesSearch(MemberFeeOverview row)
+    private bool MatchesSearch(MemberFeeOverview row)
         => row.FullName.Contains(searchText, StringComparison.OrdinalIgnoreCase)
             || (row.Email?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false);
 
@@ -297,16 +297,16 @@ else if (rows.Data is { } all)
         await Reload();
     }
 
-    async Task Reload()
+    private async Task Reload()
     {
         // Cleared first: another year's fees must not stay on screen under this year.
         rows = new Loading();
         rows = rows.After(await Api.GetFeeOverviewAsync(selectedYear).TryAsync(), loaded => loaded.ToList());
     }
 
-    void ToggleBulkCreate() => showBulkCreate = !showBulkCreate;
+    private void ToggleBulkCreate() => showBulkCreate = !showBulkCreate;
 
-    async Task BulkCreate()
+    private async Task BulkCreate()
     {
         formError = null;
         busy = true;
@@ -324,7 +324,7 @@ else if (rows.Data is { } all)
         await Reload();
     }
 
-    async Task CreateSingleFee(MemberFeeOverview r)
+    private async Task CreateSingleFee(MemberFeeOverview r)
     {
         formError = null;
         formError = (await Api.CreateFeeAsync(new MembershipFee
@@ -337,12 +337,14 @@ else if (rows.Data is { } all)
         }).TryAsync())?.Summary;
 
         if (formError is not null)
+        {
             return;
+        }
 
         await Reload();
     }
 
-    async Task MarkPaid(MemberFeeOverview r)
+    private async Task MarkPaid(MemberFeeOverview r)
     {
         formError = null;
         formError = (await Api.UpdateFeeAsync(r.FeeId!.Value, new MembershipFee
@@ -357,19 +359,21 @@ else if (rows.Data is { } all)
         }).TryAsync())?.Summary;
 
         if (formError is not null)
+        {
             return;
+        }
 
         await Reload();
     }
 
-    void ConfirmDeleteFee(MemberFeeOverview r) =>
+    private void ConfirmDeleteFee(MemberFeeOverview r) =>
         confirm.Show($"Delete fee for {r.FullName}?", async () =>
         {
             formError = (await Api.DeleteFeeAsync(r.FeeId!.Value).TryAsync())?.Summary;
             await Reload();
         });
 
-    static string StatusBadge(FeeStatus? status) => status switch
+    private static string StatusBadge(FeeStatus? status) => status switch
     {
         FeeStatus.Paid    => "bg-success",
         FeeStatus.Partial => "bg-warning text-dark",

@@ -5,7 +5,7 @@ namespace aspire.Web.Tests.Pages;
 
 public class MembersTests : WebTest
 {
-    static readonly Member Anna = new()
+    private static readonly Member Anna = new()
     {
         Id = Guid.NewGuid(),
         FirstName = "Anna",
@@ -19,7 +19,7 @@ public class MembersTests : WebTest
         PreferredBowClass = BowClass.Barebow
     };
 
-    static readonly Member Bo = new()
+    private static readonly Member Bo = new()
     {
         Id = Guid.NewGuid(),
         FirstName = "Bo",
@@ -30,7 +30,7 @@ public class MembersTests : WebTest
         PreferredBowClass = BowClass.Compound
     };
 
-    IRenderedComponent<Members> RenderPage(params Member[] members)
+    private IRenderedComponent<Members> RenderPage(params Member[] members)
     {
         Api.Returns("/members", members);
         return Render<Members>();

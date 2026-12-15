@@ -9,7 +9,7 @@ namespace Archery.Client.Tests;
 /// </summary>
 public class ArcheryApiErrorsTests
 {
-    static HttpResponseMessage Response(HttpStatusCode status, string body,
+    private static HttpResponseMessage Response(HttpStatusCode status, string body,
         string contentType = "application/json") =>
         new(status) { Content = new StringContent(body, Encoding.UTF8, contentType) };
 
@@ -154,7 +154,7 @@ public class ArcheryApiErrorsTests
         Assert.Equal(["Not found."], error.Messages);
     }
 
-    sealed class BrokenContent(Exception failure) : HttpContent
+    private sealed class BrokenContent(Exception failure) : HttpContent
     {
         protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) => Task.FromException(failure);
 

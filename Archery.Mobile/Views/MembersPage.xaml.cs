@@ -4,7 +4,7 @@ namespace Archery.Mobile.Views;
 
 public partial class MembersPage : ContentPage
 {
-    readonly MembersViewModel _vm;
+    private readonly MembersViewModel _vm;
 
     public MembersPage(MembersViewModel vm)
     {

@@ -153,14 +153,14 @@ else
 @code {
     [Parameter] public Guid Id { get; set; }
 
-    ConfirmDialog confirm = default!;
-    ApiError? pageError;
+    private ConfirmDialog confirm = default!;
+    private ApiError? pageError;
 
-    LoadState<Member?> memberState = new Loading();
-    LoadState<MembershipFee[]> feesState = new Loading();
-    MembershipFee? editingFee;
+    private LoadState<Member?> memberState = new Loading();
+    private LoadState<MembershipFee[]> feesState = new Loading();
+    private MembershipFee? editingFee;
 
-    readonly SortState<MembershipFee> sort = new SortState<MembershipFee>()
+    private readonly SortState<MembershipFee> sort = new SortState<MembershipFee>()
         .Add("year", f => f.Year)
         .Add("amount", f => f.Amount)
         .Add("due", f => f.DueDate)
@@ -168,23 +168,25 @@ else
         .Add("status", f => f.Status)
         .Default("year", ascending: false);
 
-    void OnSort(string column) => sort.Toggle(column);
+    private void OnSort(string column) => sort.Toggle(column);
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
-    async Task LoadAsync()
+    private async Task LoadAsync()
     {
         memberState = memberState.After(await Api.GetMemberAsync(Id).TryAsync());
         if (memberState is Loaded<Member?>)
+        {
             await ReloadFees();
+        }
     }
 
-    async Task ReloadFees()
+    private async Task ReloadFees()
     {
         feesState = feesState.After(await Api.GetFeesByMemberAsync(Id).TryAsync());
     }
 
-    void ShowAddFeeForm()
+    private void ShowAddFeeForm()
     {
         editingFee = new MembershipFee
         {
@@ -195,7 +197,7 @@ else
         };
     }
 
-    void ShowEditFeeForm(MembershipFee f)
+    private void ShowEditFeeForm(MembershipFee f)
     {
         editingFee = new MembershipFee
         {
@@ -205,31 +207,33 @@ else
         };
     }
 
-    void CancelFeeForm()
+    private void CancelFeeForm()
     {
         editingFee = null;
     }
 
-    async Task SaveFee(MembershipFee fee)
+    private async Task SaveFee(MembershipFee fee)
     {
         pageError = await (fee.Id == Guid.Empty
             ? Api.CreateFeeAsync(fee)
             : Api.UpdateFeeAsync(fee.Id, fee)).TryAsync();
         if (pageError is not null)
+        {
             return;
+        }
 
         editingFee = null;
         await ReloadFees();
     }
 
-    void DeleteFee(MembershipFee fee) =>
+    private void DeleteFee(MembershipFee fee) =>
         confirm.Show($"Delete {fee.Year} fee ({fee.Amount.ToString("C")})?", async () =>
         {
             pageError = await Api.DeleteFeeAsync(fee.Id).TryAsync();
             await ReloadFees();
         });
 
-    static string FeeStatusClass(FeeStatus s) => s switch
+    private static string FeeStatusClass(FeeStatus s) => s switch
     {
         FeeStatus.Paid => "bg-success",
         FeeStatus.Partial => "bg-warning text-dark",

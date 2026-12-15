@@ -52,58 +52,43 @@ public sealed partial class DashboardViewModel(
     }
 
     [RelayCommand]
-    async Task LoadAsync(CancellationToken ct)
+    private async Task LoadAsync(CancellationToken ct) =>
+        await RunAsync(async token => ShowDashboard(await api.GetDashboardAsync(token)), ct);
+
+    /// <summary>Fills every card from the answer; no answer empties them.</summary>
+    private void ShowDashboard(DashboardData? data)
     {
-        await RunAsync(async token =>
-        {
-            Data = await api.GetDashboardAsync(token);
-            HasData = Data is not null;
+        Data = data;
+        HasData = data is not null;
 
-            TopScorers.Clear();
-            RecentCompetitions.Clear();
+        Show(TopScorers, data?.TopScorers ?? []);
+        Show(RecentCompetitions, data?.RecentCompetitions ?? []);
+        HasTopScorers = TopScorers.Count > 0;
+        HasRecentCompetitions = RecentCompetitions.Count > 0;
 
-            if (Data is null)
-            {
-                HasTopScorers = false;
-                HasRecentCompetitions = false;
-                HasNextCompetition = false;
-                CollectionRate = 0;
-                return;
-            }
+        // Clamped: the meter must not overflow its track if the server ever reports >100.
+        CollectionRate = data is null ? 0 : Math.Clamp(data.Fees.CollectionRatePct / 100d, 0d, 1d);
 
-            foreach (var scorer in Data.TopScorers)
-                TopScorers.Add(scorer);
-
-            foreach (var competition in Data.RecentCompetitions)
-                RecentCompetitions.Add(competition);
-
-            HasTopScorers = TopScorers.Count > 0;
-            HasRecentCompetitions = RecentCompetitions.Count > 0;
-
-            // Clamped: the meter must not overflow its track if the server ever reports >100.
-            CollectionRate = Math.Clamp(Data.Fees.CollectionRatePct / 100d, 0d, 1d);
-
-            var next = Data.Competitions.NextCompetition;
-            HasNextCompetition = next is not null;
-            NextCompetitionSummary = next is null
-                ? string.Empty
-                : $"{next.Name} · {next.Date:yyyy-MM-dd} · {next.Location}";
-        }, ct);
+        var next = data?.Competitions.NextCompetition;
+        HasNextCompetition = next is not null;
+        NextCompetitionSummary = next is null
+            ? string.Empty
+            : $"{next.Name} · {next.Date:yyyy-MM-dd} · {next.Location}";
     }
 
     [RelayCommand]
-    async Task RefreshAsync(CancellationToken ct)
+    private async Task RefreshAsync(CancellationToken ct)
     {
         IsRefreshing = true;
         await LoadAsync(ct);
     }
 
     [RelayCommand]
-    Task OpenMembersAsync() => navigation.GoToRootAsync(Routes.Members);
+    private Task OpenMembersAsync() => navigation.GoToRootAsync(Routes.Members);
 
     [RelayCommand]
-    Task OpenCompetitionsAsync() => navigation.GoToRootAsync(Routes.Competitions);
+    private Task OpenCompetitionsAsync() => navigation.GoToRootAsync(Routes.Competitions);
 
     [RelayCommand]
-    Task OpenTrainingAsync() => navigation.GoToRootAsync(Routes.TrainingAttendance);
+    private Task OpenTrainingAsync() => navigation.GoToRootAsync(Routes.TrainingAttendance);
 }

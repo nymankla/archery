@@ -6,7 +6,7 @@ namespace aspire.Web.Tests;
 
 public class ApiClientResilienceTests
 {
-    static async Task<TimeSpan> Timeout(HttpTimeoutStrategyOptions options, HttpMethod method)
+    private static async Task<TimeSpan> Timeout(HttpTimeoutStrategyOptions options, HttpMethod method)
     {
         var context = ResilienceContextPool.Shared.Get();
         context.SetRequestMessage(new HttpRequestMessage(method, "https://apiservice/members"));

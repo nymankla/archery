@@ -14,7 +14,7 @@ public sealed partial class MembersViewModel(
     ILogger<MembersViewModel> logger) : BaseViewModel(logger)
 {
     /// <summary>Everything fetched, before filtering; <see cref="Members"/> is the visible slice.</summary>
-    readonly List<Member> _all = [];
+    private readonly List<Member> _all = [];
 
     public ObservableCollection<Member> Members { get; } = [];
 
@@ -48,7 +48,7 @@ public sealed partial class MembersViewModel(
     }
 
     [RelayCommand]
-    async Task LoadAsync(CancellationToken ct)
+    private async Task LoadAsync(CancellationToken ct)
     {
         await RunAsync(async token =>
         {
@@ -60,31 +60,35 @@ public sealed partial class MembersViewModel(
     }
 
     [RelayCommand]
-    async Task RefreshAsync(CancellationToken ct)
+    private async Task RefreshAsync(CancellationToken ct)
     {
         IsRefreshing = true;
         await LoadAsync(ct);
     }
 
     [RelayCommand]
-    Task AddAsync() => navigation.GoToAsync(Routes.MemberEdit);
+    private Task AddAsync() => navigation.GoToAsync(Routes.MemberEdit);
 
     [RelayCommand]
-    Task OpenAsync(Member? member) => member is null
+    private Task OpenAsync(Member? member) => member is null
         ? Task.CompletedTask
         : navigation.GoToAsync(Routes.MemberDetail,
             new Dictionary<string, object> { [Routes.MemberIdKey] = member.Id });
 
     [RelayCommand]
-    async Task DeleteAsync(Member? member, CancellationToken ct)
+    private async Task DeleteAsync(Member? member, CancellationToken ct)
     {
         if (member is null)
+        {
             return;
+        }
 
         if (!await dialogs.ConfirmAsync("Delete member",
                 $"Delete {member.FullName}? Their fees, competition results and training attendance are deleted too.",
                 "Delete", "Cancel"))
+        {
             return;
+        }
 
         var deleted = await RunAsync(
             token => api.DeleteMemberAsync(member.Id, token), ct);
@@ -97,10 +101,12 @@ public sealed partial class MembersViewModel(
     }
 
     [RelayCommand]
-    async Task SignOutAsync(CancellationToken ct)
+    private async Task SignOutAsync(CancellationToken ct)
     {
         if (!await dialogs.ConfirmAsync("Sign out", "Sign out of Archery Club?", "Sign out", "Cancel"))
+        {
             return;
+        }
 
         await auth.SignOutAsync(ct);
         _all.Clear();
@@ -117,7 +123,7 @@ public sealed partial class MembersViewModel(
     partial void OnSortChanged(MemberSort value) => ApplyFilter();
 
     /// <summary>Mirrors the filter composition on the web app's Members page.</summary>
-    void ApplyFilter()
+    private void ApplyFilter()
     {
         Show(Members, Sorted(_all.Where(Matches)));
 
@@ -126,12 +132,12 @@ public sealed partial class MembersViewModel(
             : $"{Members.Count} of {_all.Count} members";
     }
 
-    bool Matches(Member member)
+    private bool Matches(Member member)
         => (!ActiveOnly || member.IsActive)
            && (BowClassFilter is not { } bowClass || member.PreferredBowClass == bowClass)
            && MatchesSearch(SearchText, member.FullName, member.Email);
 
-    IEnumerable<Member> Sorted(IEnumerable<Member> members) => Sort switch
+    private IEnumerable<Member> Sorted(IEnumerable<Member> members) => Sort switch
     {
         MemberSort.JoinDateNewest => members.OrderByDescending(m => m.JoinDate),
         MemberSort.JoinDateOldest => members.OrderBy(m => m.JoinDate),

@@ -5,7 +5,7 @@ namespace aspire.Web.Tests.Shared;
 
 public class ConfirmDialogTests : WebTest
 {
-    sealed class Owner : IHandleEvent
+    private sealed class Owner : IHandleEvent
     {
         public int Handled { get; private set; }
 
@@ -16,9 +16,9 @@ public class ConfirmDialogTests : WebTest
         }
     }
 
-    readonly Owner _owner = new();
+    private readonly Owner _owner = new();
 
-    IRenderedComponent<ConfirmDialog> RenderDialog() => Render<ConfirmDialog>(p => p.Add(d => d.Owner, _owner));
+    private IRenderedComponent<ConfirmDialog> RenderDialog() => Render<ConfirmDialog>(p => p.Add(d => d.Owner, _owner));
 
     [Fact]
     public void IsHiddenUntilShown() => Assert.Empty(RenderDialog().Markup.Trim());

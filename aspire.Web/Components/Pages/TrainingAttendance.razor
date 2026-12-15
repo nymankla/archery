@@ -135,58 +135,64 @@ else
 }
 
 @code {
-	LoadState<Member[]> members = new Loading();
-	LoadState<ExternalParticipant[]> guests = new Loading();
+	private LoadState<Member[]> members = new Loading();
+	private LoadState<ExternalParticipant[]> guests = new Loading();
 	// The selected date's saved ticks. Back to Loading on every date change, so a failure never shows another date's.
-	LoadState<TrainingSessionDetail?> attendance = new Loading();
+	private LoadState<TrainingSessionDetail?> attendance = new Loading();
 
-	DateOnly selectedDate = DateOnly.FromDateTime(DateTime.Today);
-	string? notes;
+	private DateOnly selectedDate = DateOnly.FromDateTime(DateTime.Today);
+	private string? notes;
 
-	HashSet<Guid> selectedMemberIds = new();
-	HashSet<Guid> selectedExternalIds = new();
+	private HashSet<Guid> selectedMemberIds = new();
+	private HashSet<Guid> selectedExternalIds = new();
 
-	bool activeOnly = true;
-	string memberSearch = string.Empty;
-	string externalSearch = string.Empty;
+	private bool activeOnly = true;
+	private string memberSearch = string.Empty;
+	private string externalSearch = string.Empty;
 
-	bool saving;
-	string? saveMessage;
-	ApiError? saveError;
-	ApiError? LoadError => members.Error ?? guests.Error ?? attendance.Error;
+	private bool saving;
+	private string? saveMessage;
+	private ApiError? saveError;
+	private ApiError? LoadError => members.Error ?? guests.Error ?? attendance.Error;
 
 	protected override Task OnInitializedAsync() => LoadAsync();
 
-	async Task LoadAsync()
+	private async Task LoadAsync()
 	{
 		members = members.After(await Api.GetMembersAsync().TryAsync());
 		if (members.Error is null)
+		{
 			guests = guests.After(await Api.GetExternalParticipantsAsync().TryAsync());
+		}
 		if (members.Error is null && guests.Error is null)
+		{
 			await LoadAttendance();
+		}
 	}
 
-	async Task OnDateChanged()
+	private async Task OnDateChanged()
 	{
 		saveMessage = null;
 		await LoadAttendance();
 	}
 
-	async Task LoadAttendance()
+	private async Task LoadAttendance()
 	{
 		// The ticks belong to the previous date until the answer is here, so saving waits for it.
 		attendance = new Loading();
 		var date = selectedDate;
 		var answer = await Api.GetTrainingAttendanceByDateAsync(date).TryAsync();
 		if (date != selectedDate)
+		{
 			return; // Another date was picked meanwhile; its own answer counts.
+		}
 
 		attendance = attendance.After(answer);
 		ShowAttendance(attendance.Data);
 	}
 
 	// Shows the saved ticks for the date, or none when nothing was saved or the load failed.
-	void ShowAttendance(TrainingSessionDetail? detail)
+	private void ShowAttendance(TrainingSessionDetail? detail)
 	{
 		if (detail is not null)
 		{
@@ -202,29 +208,37 @@ else
 		}
 	}
 
-	void ToggleMember(Guid id, bool isChecked)
+	private void ToggleMember(Guid id, bool isChecked)
 	{
 		if (isChecked)
+		{
 			selectedMemberIds.Add(id);
+		}
 		else
+		{
 			selectedMemberIds.Remove(id);
+		}
 	}
 
-	void ToggleExternal(Guid id, bool isChecked)
+	private void ToggleExternal(Guid id, bool isChecked)
 	{
 		if (isChecked)
+		{
 			selectedExternalIds.Add(id);
+		}
 		else
+		{
 			selectedExternalIds.Remove(id);
+		}
 	}
 
-	void Clear()
+	private void Clear()
 	{
 		selectedMemberIds.Clear();
 		selectedExternalIds.Clear();
 	}
 
-	async Task Save()
+	private async Task Save()
 	{
 		saving = true;
 		saveMessage = null;

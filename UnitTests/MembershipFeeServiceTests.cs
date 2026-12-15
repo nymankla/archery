@@ -9,12 +9,12 @@ namespace UnitTests;
 
 public class MembershipFeeServiceTests
 {
-    static ArcheryDbContext CreateDb() => new(
+    private static ArcheryDbContext CreateDb() => new(
         new DbContextOptionsBuilder<ArcheryDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    static Member ActiveMember(string first, string last) => new()
+    private static Member ActiveMember(string first, string last) => new()
     {
         Id = Guid.NewGuid(),
         FirstName = first,

@@ -10,12 +10,12 @@ namespace UnitTests;
 
 public class MemberPersonnummerTests
 {
-    static ArcheryDbContext CreateDb() => new(
+    private static ArcheryDbContext CreateDb() => new(
         new DbContextOptionsBuilder<ArcheryDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    static Member NewMember(string first, string last, string? personnummer = null) => new()
+    private static Member NewMember(string first, string last, string? personnummer = null) => new()
     {
         Id = Guid.NewGuid(),
         FirstName = first,
@@ -109,7 +109,7 @@ public class MemberPersonnummerTests
         Assert.Equal("123", updated.Ok().Phone);
     }
 
-    static FormFile Csv(string content)
+    private static FormFile Csv(string content)
     {
         var bytes = Encoding.UTF8.GetBytes(content);
         return new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "members.csv");

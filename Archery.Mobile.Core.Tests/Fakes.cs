@@ -57,27 +57,36 @@ public sealed class FakeApiClient : IArcheryApiClient
 
     public MembershipFee? LastFeeUpdate { get; private set; }
 
-    T Record<T>(string call, T result)
+    private T Record<T>(string call, T result)
     {
         Calls.Add(call);
         if (Throws is not null)
+        {
             throw Throws;
+        }
+
         return result;
     }
 
     /// <summary>Behaves like the real client: a non-success <see cref="MutationStatus"/> throws.</summary>
-    async Task Mutation(string call)
+    private async Task Mutation(string call)
     {
         Calls.Add(call);
         if (Throws is not null)
+        {
             throw Throws;
+        }
 
         using var response = new HttpResponseMessage(MutationStatus);
         if (MutationBody is not null)
+        {
             response.Content = new StringContent(MutationBody, System.Text.Encoding.UTF8, "application/json");
+        }
 
         if (!response.IsSuccessStatusCode)
+        {
             throw new ArcheryApiException(await ArcheryApiErrors.ReadAsync(response));
+        }
     }
 
     public Task<Member[]> GetMembersAsync(CancellationToken ct = default) =>

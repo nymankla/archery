@@ -46,10 +46,12 @@ public static class ArcheryApiErrors
         return new ApiError(status, messages.Count > 0 ? messages : [FallbackFor(status)]);
     }
 
-    static List<string> Parse(string body)
+    private static List<string> Parse(string body)
     {
         if (string.IsNullOrWhiteSpace(body))
+        {
             return [];
+        }
 
         JsonDocument doc;
         try
@@ -63,10 +65,12 @@ public static class ArcheryApiErrors
         }
 
         using (doc)
+        {
             return FromJson(doc.RootElement);
+        }
     }
 
-    static List<string> FromJson(JsonElement root) => root.ValueKind switch
+    private static List<string> FromJson(JsonElement root) => root.ValueKind switch
     {
         // The import endpoints return a bare JSON string on parse failure.
         JsonValueKind.String => Text(root) is { } single ? [single] : [],
@@ -74,25 +78,32 @@ public static class ArcheryApiErrors
         _ => [],
     };
 
-    static List<string> FromObject(JsonElement root)
+    private static List<string> FromObject(JsonElement root)
     {
         var result = new List<string>();
         if (TryGetProperty(root, "errors", out var errors))
+        {
             AddErrors(errors, result);
+        }
+
         if (result.Count > 0)
+        {
             return result;
+        }
 
         // {"message":...}, then ProblemDetails' detail/title.
         foreach (var key in (string[])["message", "detail", "title"])
         {
             if (TryGetProperty(root, key, out var value) && Text(value) is { } text)
+            {
                 return [text];
+            }
         }
 
         return result;
     }
 
-    static void AddErrors(JsonElement errors, List<string> into)
+    private static void AddErrors(JsonElement errors, List<string> into)
     {
         if (errors.ValueKind != JsonValueKind.Object)
         {
@@ -103,29 +114,35 @@ public static class ArcheryApiErrors
 
         // ProblemDetails shape: {"errors":{"Field":["..."]}}
         foreach (var field in errors.EnumerateObject())
+        {
             AddStrings(field.Value, into);
+        }
     }
 
-    static void AddStrings(JsonElement element, List<string> into)
+    private static void AddStrings(JsonElement element, List<string> into)
     {
         if (element.ValueKind != JsonValueKind.Array)
+        {
             return;
+        }
 
         foreach (var item in element.EnumerateArray())
         {
             if (Text(item) is { } text)
+            {
                 into.Add(text);
+            }
         }
     }
 
     /// <summary>The element's text, or null when it isn't a string with something in it.</summary>
-    static string? Text(JsonElement element)
+    private static string? Text(JsonElement element)
         => element.ValueKind == JsonValueKind.String && element.GetString() is { } text && !string.IsNullOrWhiteSpace(text)
             ? text
             : null;
 
     /// <summary>Property lookup that tolerates camelCase or PascalCase from either serializer.</summary>
-    static bool TryGetProperty(JsonElement root, string name, out JsonElement value)
+    private static bool TryGetProperty(JsonElement root, string name, out JsonElement value)
     {
         foreach (var property in root.EnumerateObject())
         {
@@ -140,7 +157,7 @@ public static class ArcheryApiErrors
         return false;
     }
 
-    static string FallbackFor(int status) => status switch
+    private static string FallbackFor(int status) => status switch
     {
         400 => "The server rejected the request.",
         401 => "Your session has expired. Please sign in again.",

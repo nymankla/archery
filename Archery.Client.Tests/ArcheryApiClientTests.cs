@@ -6,7 +6,7 @@ namespace Archery.Client.Tests;
 
 public class ArcheryApiClientTests
 {
-    static (ArcheryApiClient Client, StubHttpMessageHandler Handler) Build(
+    private static (ArcheryApiClient Client, StubHttpMessageHandler Handler) Build(
         StubHttpMessageHandler handler, string? token = "tok-123")
     {
         var http = new HttpClient(handler) { BaseAddress = new Uri("https://apiservice") };
@@ -106,7 +106,7 @@ public class ArcheryApiClientTests
 
     // ---------- the asymmetric no-session response ----------
 
-    const string NoSessionJson =
+    private const string NoSessionJson =
         """{"sessionId":null,"date":"2026-03-09","notes":null,"attendees":[]}""";
 
     // GET /training-attendance/by-date returns a different shape when no session exists for

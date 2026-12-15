@@ -15,11 +15,15 @@ public static partial class PersonnummerParser
     public static Result<string?> Normalize(string? input, DateOnly today)
     {
         if (string.IsNullOrWhiteSpace(input))
+        {
             return new Success<string?>(null);
+        }
 
         var match = Pattern().Match(input.Trim());
         if (!match.Success)
+        {
             return Invalid();
+        }
 
         var year = FullYear(match.Groups["year"].Value, match.Groups["separator"].Value == "+", today.Year);
         var digits = $"{year:D4}{match.Groups["monthDay"].Value}{match.Groups["serial"].Value}";
@@ -28,26 +32,31 @@ public static partial class PersonnummerParser
             : Invalid();
     }
 
-    static Result<string?> Invalid() => new Invalid("Personnummer is invalid.");
+    private static Result<string?> Invalid() => new Invalid("Personnummer is invalid.");
 
     /// <summary>A two-digit year is the latest one not after this year; "+" marks someone who is 100 or older.</summary>
-    static int FullYear(string year, bool hundredOrOlder, int thisYear)
+    private static int FullYear(string year, bool hundredOrOlder, int thisYear)
     {
         var value = int.Parse(year, CultureInfo.InvariantCulture);
         if (year.Length == 4)
+        {
             return value;
+        }
 
         var full = (thisYear / 100 * 100) + value;
         if (full > thisYear)
+        {
             full -= 100;
+        }
+
         return hundredOrOlder ? full - 100 : full;
     }
 
-    static bool IsDate(string yyyyMMdd) =>
+    private static bool IsDate(string yyyyMMdd) =>
         DateOnly.TryParseExact(yyyyMMdd, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
 
     /// <summary>The Luhn check over the ten digits YYMMDDNNNN: every other digit from the first is doubled.</summary>
-    static bool HasValidCheckDigit(string tenDigits)
+    private static bool HasValidCheckDigit(string tenDigits)
     {
         var sum = 0;
         for (var i = 0; i < tenDigits.Length; i++)

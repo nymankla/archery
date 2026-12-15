@@ -25,7 +25,7 @@ public partial class AppShell : Shell
         auth.SessionEnded += OnSessionEnded;
     }
 
-    async void OnSessionEnded(object? sender, EventArgs e)
+    private async void OnSessionEnded(object? sender, EventArgs e)
     {
         await MainThread.InvokeOnMainThreadAsync(async () =>
         {

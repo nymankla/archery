@@ -208,9 +208,9 @@ else if (dashboard.Data is { } data)
 }
 
 @code {
-    LoadState<DashboardData?> dashboard = new Loading();
+    private LoadState<DashboardData?> dashboard = new Loading();
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
-    async Task LoadAsync() => dashboard = dashboard.After(await Api.GetDashboardAsync().TryAsync());
+    private async Task LoadAsync() => dashboard = dashboard.After(await Api.GetDashboardAsync().TryAsync());
 }

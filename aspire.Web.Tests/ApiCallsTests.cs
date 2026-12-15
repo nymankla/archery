@@ -2,7 +2,7 @@ namespace aspire.Web.Tests;
 
 public class ApiCallsTests
 {
-    static readonly ApiError Error = new(400, ["Name is required."]);
+    private static readonly ApiError Error = new(400, ["Name is required."]);
 
     [Fact]
     public async Task Success_GivesNoError()

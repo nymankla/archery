@@ -2,7 +2,7 @@ namespace Archery.Mobile.Core.Tests;
 
 public class TrainingHistoryViewModelTests
 {
-    static (TrainingHistoryViewModel Vm, FakeApiClient Api) Build(params DateOnly[] dates)
+    private static (TrainingHistoryViewModel Vm, FakeApiClient Api) Build(params DateOnly[] dates)
     {
         var api = new FakeApiClient { TrainingDates = [.. dates] };
         return (new TrainingHistoryViewModel(api, TestLogger.For<TrainingHistoryViewModel>()), api);

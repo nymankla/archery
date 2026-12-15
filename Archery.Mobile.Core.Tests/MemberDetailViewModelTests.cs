@@ -2,7 +2,7 @@ namespace Archery.Mobile.Core.Tests;
 
 public class MemberDetailViewModelTests
 {
-    static (MemberDetailViewModel Vm, FakeApiClient Api, FakeNavigationService Nav, FakeDialogService Dialogs)
+    private static (MemberDetailViewModel Vm, FakeApiClient Api, FakeNavigationService Nav, FakeDialogService Dialogs)
         Build(Member member, params MembershipFee[] fees)
     {
         var api = new FakeApiClient { Members = [member], Fees = [.. fees] };
@@ -12,7 +12,7 @@ public class MemberDetailViewModelTests
             api, nav, dialogs);
     }
 
-    static Member Member(Guid id) => new()
+    private static Member Member(Guid id) => new()
     {
         Id = id,
         FirstName = "Alex",
@@ -22,7 +22,7 @@ public class MemberDetailViewModelTests
         IsActive = true
     };
 
-    static MembershipFee Fee(Guid memberId, int year, FeeStatus status = FeeStatus.Unpaid) => new()
+    private static MembershipFee Fee(Guid memberId, int year, FeeStatus status = FeeStatus.Unpaid) => new()
     {
         Id = Guid.NewGuid(),
         MemberId = memberId,

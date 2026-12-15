@@ -11,9 +11,9 @@ namespace aspire.Web.Tests;
 /// <summary>The app as a browser meets it: who gets in, and what the login endpoints answer.</summary>
 public sealed class WebAppTests : IDisposable
 {
-    readonly WebFactory _web = new();
+    private readonly WebFactory _web = new();
 
-    static CancellationToken Ct => TestContext.Current.CancellationToken;
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public void Dispose() => _web.Dispose();
 
@@ -41,7 +41,7 @@ public sealed class WebAppTests : IDisposable
     }
 
     /// <summary>Where the user ends up after signing in.</summary>
-    async Task<string?> ReturnAddressAsync(string loginUrl)
+    private async Task<string?> ReturnAddressAsync(string loginUrl)
     {
         var response = await _web.CreateBrowser().GetAsync(loginUrl, Ct);
         var state = QueryHelpers.ParseQuery(response.Headers.Location!.Query)["state"].Single();

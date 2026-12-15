@@ -206,19 +206,19 @@ else if (members.Data is { } all)
 <ConfirmDialog @ref="confirm" Owner="this" />
 
 @code {
-    ConfirmDialog confirm = default!;
+    private ConfirmDialog confirm = default!;
 
-    LoadState<Member[]> members = new Loading();
-    Member? editing;
-    bool showImport;
-    List<string> validationErrors = [];
-    ApiError? pageError;
+    private LoadState<Member[]> members = new Loading();
+    private Member? editing;
+    private bool showImport;
+    private List<string> validationErrors = [];
+    private ApiError? pageError;
 
-    string searchText = string.Empty;
-    string statusFilter = string.Empty;
-    BowClass? bowClassFilter;
+    private string searchText = string.Empty;
+    private string statusFilter = string.Empty;
+    private BowClass? bowClassFilter;
 
-    readonly SortState<Member> sort = new SortState<Member>()
+    private readonly SortState<Member> sort = new SortState<Member>()
         .Add("name", m => m.FullName)
         .Add("email", m => m.Email)
         .Add("phone", m => m.Phone)
@@ -227,9 +227,9 @@ else if (members.Data is { } all)
         .Add("status", m => m.IsActive)
         .Default("name");
 
-    void OnSort(string column) => sort.Toggle(column);
+    private void OnSort(string column) => sort.Toggle(column);
 
-    IEnumerable<Member> FilteredMembers => (members.Data ?? []).Where(m =>
+    private IEnumerable<Member> FilteredMembers => (members.Data ?? []).Where(m =>
         (string.IsNullOrWhiteSpace(searchText) ||
             m.FullName.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
             (m.Email?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false)) &&
@@ -238,7 +238,7 @@ else if (members.Data is { } all)
             (statusFilter == "inactive" && !m.IsActive)) &&
         (bowClassFilter is null || m.PreferredBowClass == bowClassFilter));
 
-    void ClearFilters()
+    private void ClearFilters()
     {
         searchText = string.Empty;
         statusFilter = string.Empty;
@@ -247,19 +247,19 @@ else if (members.Data is { } all)
 
     protected override async Task OnInitializedAsync() => await Reload();
 
-    async Task Reload()
+    private async Task Reload()
     {
         members = members.After(await Api.GetMembersAsync().TryAsync());
     }
 
-    void ShowAddForm()
+    private void ShowAddForm()
     {
         validationErrors = [];
         var today = DateOnly.FromDateTime(DateTime.Today);
         editing = new Member { DateOfBirth = today, JoinDate = today };
     }
 
-    void ShowEditForm(Member m)
+    private void ShowEditForm(Member m)
     {
         validationErrors = [];
         editing = new Member
@@ -271,13 +271,13 @@ else if (members.Data is { } all)
         };
     }
 
-    void CancelForm()
+    private void CancelForm()
     {
         editing = null;
         validationErrors = [];
     }
 
-    async Task Save(Member member)
+    private async Task Save(Member member)
     {
         validationErrors = [];
 
@@ -295,21 +295,21 @@ else if (members.Data is { } all)
         await Reload();
     }
 
-    void Delete(Member m) =>
+    private void Delete(Member m) =>
         confirm.Show($"Delete member {m.FullName}? Their fees, competition results and training attendance are deleted too.", async () =>
         {
             pageError = await Api.DeleteMemberAsync(m.Id).TryAsync();
             await Reload();
         });
 
-    void ToggleImport()
+    private void ToggleImport()
     {
         showImport = !showImport;
     }
 
-    bool exporting;
+    private bool exporting;
 
-    async Task ExportAsync(string format)
+    private async Task ExportAsync(string format)
     {
         exporting = true;
         try

@@ -4,7 +4,7 @@ namespace Archery.Mobile.Core.Tests;
 
 public class CompetitionsViewModelTests
 {
-    static Competition C(string name, int year, string location = "Range") => new()
+    private static Competition C(string name, int year, string location = "Range") => new()
     {
         Id = Guid.NewGuid(),
         Name = name,
@@ -14,7 +14,7 @@ public class CompetitionsViewModelTests
         Type = CompetitionType.Indoor
     };
 
-    static (CompetitionsViewModel Vm, FakeApiClient Api, FakeNavigationService Nav, FakeDialogService Dialogs)
+    private static (CompetitionsViewModel Vm, FakeApiClient Api, FakeNavigationService Nav, FakeDialogService Dialogs)
         Build(params Competition[] competitions)
     {
         var api = new FakeApiClient { Competitions = [.. competitions] };
@@ -78,7 +78,7 @@ public class CompetitionsViewModelTests
 
 public class CompetitionEditViewModelTests
 {
-    static (CompetitionEditViewModel Vm, FakeApiClient Api, FakeNavigationService Nav) Build(
+    private static (CompetitionEditViewModel Vm, FakeApiClient Api, FakeNavigationService Nav) Build(
         params Competition[] competitions)
     {
         var api = new FakeApiClient { Competitions = [.. competitions] };
@@ -152,9 +152,9 @@ public class CompetitionEditViewModelTests
 
 public class CompetitionDetailViewModelTests
 {
-    static readonly Guid CompetitionId = Guid.NewGuid();
+    private static readonly Guid CompetitionId = Guid.NewGuid();
 
-    static CompetitionParticipant P(string name, Guid? memberId = null, Guid? externalId = null,
+    private static CompetitionParticipant P(string name, Guid? memberId = null, Guid? externalId = null,
         BowClass bow = BowClass.Recurve)
     {
         var member = memberId is { } id
@@ -178,7 +178,7 @@ public class CompetitionDetailViewModelTests
         };
     }
 
-    static CompetitionResult R(string name, int score, int x = 0, Guid? memberId = null,
+    private static CompetitionResult R(string name, int score, int x = 0, Guid? memberId = null,
         BowClass bow = BowClass.Recurve) => new()
         {
             Id = Guid.NewGuid(),
@@ -190,7 +190,7 @@ public class CompetitionDetailViewModelTests
             XCount = x
         };
 
-    static (CompetitionDetailViewModel Vm, FakeApiClient Api, FakeNavigationService Nav, FakeDialogService Dialogs)
+    private static (CompetitionDetailViewModel Vm, FakeApiClient Api, FakeNavigationService Nav, FakeDialogService Dialogs)
         Build(CompetitionParticipant[]? participants = null, CompetitionResult[]? results = null)
     {
         var api = new FakeApiClient

@@ -5,7 +5,7 @@ namespace aspire.Web.Tests.Pages;
 
 public class ExternalParticipantsTests : WebTest
 {
-    static readonly ExternalParticipant Gustav = new()
+    private static readonly ExternalParticipant Gustav = new()
     {
         Id = Guid.NewGuid(),
         FirstName = "Gustav",
@@ -15,9 +15,9 @@ public class ExternalParticipantsTests : WebTest
         ClubAffiliation = "Umeå BK"
     };
 
-    static readonly ExternalParticipant Ada = new() { Id = Guid.NewGuid(), FirstName = "Ada", LastName = "Ek" };
+    private static readonly ExternalParticipant Ada = new() { Id = Guid.NewGuid(), FirstName = "Ada", LastName = "Ek" };
 
-    static readonly ExternalParticipant Olle = new()
+    private static readonly ExternalParticipant Olle = new()
     {
         Id = Guid.NewGuid(),
         FirstName = "Olle",
@@ -25,7 +25,7 @@ public class ExternalParticipantsTests : WebTest
         ClubAffiliation = "umeå bk"
     };
 
-    IRenderedComponent<ExternalParticipants> RenderPage(params ExternalParticipant[] guests)
+    private IRenderedComponent<ExternalParticipants> RenderPage(params ExternalParticipant[] guests)
     {
         Api.Returns("/external-participants", guests);
         return Render<ExternalParticipants>();

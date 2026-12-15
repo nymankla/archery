@@ -4,7 +4,7 @@ namespace aspire.Web.Tests;
 
 public class FileDownloaderTests : WebTest
 {
-    FileDownloader Downloader => Services.GetRequiredService<FileDownloader>();
+    private FileDownloader Downloader => Services.GetRequiredService<FileDownloader>();
 
     [Fact]
     public async Task ExportedFile_IsSavedInTheBrowser()

@@ -12,6 +12,6 @@ public static class DashboardEndpoints
         return app;
     }
 
-    static async Task<IResult> GetDashboard(IDashboardService svc, CancellationToken ct)
+    private static async Task<IResult> GetDashboard(IDashboardService svc, CancellationToken ct)
         => Results.Ok(await svc.GetDashboardAsync(ct));
 }

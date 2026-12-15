@@ -4,7 +4,7 @@ using aspire.ApiService.Infrastructure;
 namespace aspire.ApiService.Services;
 
 /// <summary>One spreadsheet row of a competition import.</summary>
-sealed record CompetitionImportRow
+internal sealed record CompetitionImportRow
 {
     public required string Name { get; init; }
     public required DateOnly Date { get; init; }
@@ -16,24 +16,22 @@ sealed record CompetitionImportRow
     /// <summary>Reads the row, or says which required column is wrong. An unknown type becomes indoor.</summary>
     public static Result<CompetitionImportRow> Parse(Dictionary<string, string> row)
     {
-        var name = row.Col("Name");
-        var location = row.Col("Location");
-        var roundType = row.Col("RoundType");
-        if (string.IsNullOrWhiteSpace(name))
-            return new Invalid("Name is required.");
-        if (string.IsNullOrWhiteSpace(location))
-            return new Invalid("Location is required.");
-        if (string.IsNullOrWhiteSpace(roundType))
-            return new Invalid("RoundType is required.");
+        if (row.FirstMissing("Name", "Location", "RoundType") is { } missing)
+        {
+            return new Invalid($"{missing} is required.");
+        }
+
         if (!DateOnly.TryParse(row.Col("Date"), out var date))
+        {
             return new Invalid("Date is required.");
+        }
 
         return new Success<CompetitionImportRow>(new CompetitionImportRow
         {
-            Name = name,
+            Name = row.Col("Name"),
             Date = date,
-            Location = location,
-            RoundType = roundType,
+            Location = row.Col("Location"),
+            RoundType = row.Col("RoundType"),
             Type = Enum.TryParse<CompetitionType>(row.Col("Type"), ignoreCase: true, out var type) ? type : CompetitionType.Indoor,
             Description = SpreadsheetParser.NullIfEmpty(row.Col("Description"))
         });

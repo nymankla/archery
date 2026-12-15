@@ -7,9 +7,9 @@ namespace UnitTests;
 
 public class ExternalParticipantServiceTests
 {
-    const string Header = "FirstName,LastName,Email,Phone,ClubAffiliation\n";
+    private const string Header = "FirstName,LastName,Email,Phone,ClubAffiliation\n";
 
-    static ExternalParticipant Guest(string first = "Bo", string last = "Berg", string? email = "bo@example.se") => new()
+    private static ExternalParticipant Guest(string first = "Bo", string last = "Berg", string? email = "bo@example.se") => new()
     {
         FirstName = first,
         LastName = last,

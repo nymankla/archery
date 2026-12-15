@@ -6,14 +6,14 @@ namespace aspire.Web.Tests.Auth;
 
 public sealed class MemoryCacheTicketStoreTests : IDisposable
 {
-    sealed class Clock : Microsoft.Extensions.Internal.ISystemClock
+    private sealed class Clock : Microsoft.Extensions.Internal.ISystemClock
     {
         public DateTimeOffset UtcNow { get; set; } = DateTimeOffset.UtcNow;
     }
 
-    readonly Clock _clock = new();
-    readonly MemoryCache _cache;
-    readonly MemoryCacheTicketStore _store;
+    private readonly Clock _clock = new();
+    private readonly MemoryCache _cache;
+    private readonly MemoryCacheTicketStore _store;
 
     public MemoryCacheTicketStoreTests()
     {
@@ -23,7 +23,7 @@ public sealed class MemoryCacheTicketStoreTests : IDisposable
 
     public void Dispose() => _cache.Dispose();
 
-    static AuthenticationTicket Ticket(DateTimeOffset? expires = null) =>
+    private static AuthenticationTicket Ticket(DateTimeOffset? expires = null) =>
         new(FakeAuthentication.User, new AuthenticationProperties { ExpiresUtc = expires }, "Cookies");
 
     [Fact]

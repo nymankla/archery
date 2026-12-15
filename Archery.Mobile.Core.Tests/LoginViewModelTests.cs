@@ -2,7 +2,7 @@ namespace Archery.Mobile.Core.Tests;
 
 public class LoginViewModelTests
 {
-    static (LoginViewModel Vm, FakeAuthService Auth, FakeNavigationService Nav) Build()
+    private static (LoginViewModel Vm, FakeAuthService Auth, FakeNavigationService Nav) Build()
     {
         var auth = new FakeAuthService();
         var nav = new FakeNavigationService();
@@ -29,7 +29,9 @@ public class LoginViewModelTests
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(vm.IsNotRestoring))
+            {
                 states.Add(vm.IsNotRestoring);
+            }
         };
 
         await vm.OnAppearingAsync(TestContext.Current.CancellationToken);

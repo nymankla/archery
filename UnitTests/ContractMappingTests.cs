@@ -6,12 +6,12 @@ namespace UnitTests;
 
 public class ContractMappingTests
 {
-    static readonly Guid Id = Guid.NewGuid();
-    static readonly Guid OtherId = Guid.NewGuid();
-    static readonly DateOnly DayOne = new(2025, 1, 2);
-    static readonly DateOnly DayTwo = new(2025, 3, 4);
+    private static readonly Guid Id = Guid.NewGuid();
+    private static readonly Guid OtherId = Guid.NewGuid();
+    private static readonly DateOnly DayOne = new(2025, 1, 2);
+    private static readonly DateOnly DayTwo = new(2025, 3, 4);
 
-    static Wire.Member WireMember() => new()
+    private static Wire.Member WireMember() => new()
     {
         Id = Id,
         FirstName = "Anna",
@@ -26,7 +26,7 @@ public class ContractMappingTests
         PreferredBowClass = BowClass.Barebow
     };
 
-    static void AssertSameMember(Wire.Member expected, Wire.Member actual)
+    private static void AssertSameMember(Wire.Member expected, Wire.Member actual)
     {
         Assert.Equal(expected.Id, actual.Id);
         Assert.Equal(expected.FirstName, actual.FirstName);

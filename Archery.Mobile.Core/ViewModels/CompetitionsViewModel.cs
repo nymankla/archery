@@ -12,7 +12,7 @@ public sealed partial class CompetitionsViewModel(
     IDialogService dialogs,
     ILogger<CompetitionsViewModel> logger) : BaseViewModel(logger)
 {
-    readonly List<Competition> _all = [];
+    private readonly List<Competition> _all = [];
 
     public ObservableCollection<Competition> Competitions { get; } = [];
 
@@ -29,7 +29,7 @@ public sealed partial class CompetitionsViewModel(
     }
 
     [RelayCommand]
-    async Task LoadAsync(CancellationToken ct)
+    private async Task LoadAsync(CancellationToken ct)
     {
         await RunAsync(async token =>
         {
@@ -41,26 +41,28 @@ public sealed partial class CompetitionsViewModel(
     }
 
     [RelayCommand]
-    async Task RefreshAsync(CancellationToken ct)
+    private async Task RefreshAsync(CancellationToken ct)
     {
         IsRefreshing = true;
         await LoadAsync(ct);
     }
 
     [RelayCommand]
-    Task AddAsync() => navigation.GoToAsync(Routes.CompetitionEdit);
+    private Task AddAsync() => navigation.GoToAsync(Routes.CompetitionEdit);
 
     [RelayCommand]
-    Task OpenAsync(Competition? competition) => competition is null
+    private Task OpenAsync(Competition? competition) => competition is null
         ? Task.CompletedTask
         : navigation.GoToAsync(Routes.CompetitionDetail,
             new Dictionary<string, object> { [Routes.CompetitionIdKey] = competition.Id });
 
     [RelayCommand]
-    async Task DeleteAsync(Competition? competition, CancellationToken ct)
+    private async Task DeleteAsync(Competition? competition, CancellationToken ct)
     {
         if (competition is null)
+        {
             return;
+        }
 
         if (!await dialogs.ConfirmAsync("Delete competition",
                 $"Delete {competition.Name}? Its participants and results go with it.",
@@ -81,7 +83,7 @@ public sealed partial class CompetitionsViewModel(
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
 
-    void ApplyFilter()
+    private void ApplyFilter()
     {
         IEnumerable<Competition> query = _all;
 
@@ -96,7 +98,9 @@ public sealed partial class CompetitionsViewModel(
         // Newest first: the competition being looked at is nearly always a recent or upcoming one.
         Competitions.Clear();
         foreach (var competition in query.OrderByDescending(c => c.Date))
+        {
             Competitions.Add(competition);
+        }
 
         CountSummary = Competitions.Count == _all.Count
             ? $"{_all.Count} competitions"

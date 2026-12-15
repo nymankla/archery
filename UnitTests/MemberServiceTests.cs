@@ -10,14 +10,14 @@ namespace UnitTests;
 
 public class MemberServiceTests
 {
-    const string Personnummer = "199001010017";
-    const string OtherPersonnummer = "198112189876";
-    const string DuplicateError = "A member with this personnummer already exists.";
-    const string Header = "FirstName,LastName,DateOfBirth,Email,Personnummer,Phone,Address,JoinDate,IsActive,PreferredBowClass\n";
+    private const string Personnummer = "199001010017";
+    private const string OtherPersonnummer = "198112189876";
+    private const string DuplicateError = "A member with this personnummer already exists.";
+    private const string Header = "FirstName,LastName,DateOfBirth,Email,Personnummer,Phone,Address,JoinDate,IsActive,PreferredBowClass\n";
 
-    static readonly DateOnly BirthDate = new(1990, 1, 1);
+    private static readonly DateOnly BirthDate = new(1990, 1, 1);
 
-    static Member NewMember(string first = "Anna", string last = "Berg", string? email = "anna@example.se", string? personnummer = null) => new()
+    private static Member NewMember(string first = "Anna", string last = "Berg", string? email = "anna@example.se", string? personnummer = null) => new()
     {
         FirstName = first,
         LastName = last,

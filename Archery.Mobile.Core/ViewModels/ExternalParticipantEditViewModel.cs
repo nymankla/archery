@@ -10,7 +10,7 @@ public sealed partial class ExternalParticipantEditViewModel(
     INavigationService navigation,
     ILogger<ExternalParticipantEditViewModel> logger) : BaseViewModel(logger)
 {
-    Guid? _participantId;
+    private Guid? _participantId;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSave))]
@@ -40,7 +40,9 @@ public sealed partial class ExternalParticipantEditViewModel(
         Title = participantId is null ? "Add guest" : "Edit guest";
 
         if (participantId is null)
+        {
             return;
+        }
 
         await RunAsync(async token =>
         {
@@ -59,10 +61,12 @@ public sealed partial class ExternalParticipantEditViewModel(
     }
 
     [RelayCommand]
-    async Task SaveAsync(CancellationToken ct)
+    private async Task SaveAsync(CancellationToken ct)
     {
         if (!CanSave)
+        {
             return;
+        }
 
         var participant = new ExternalParticipant
         {
@@ -79,12 +83,14 @@ public sealed partial class ExternalParticipantEditViewModel(
             : api.CreateExternalParticipantAsync(participant, token), ct);
 
         if (saved)
+        {
             await navigation.GoBackAsync();
+        }
     }
 
     [RelayCommand]
-    Task CancelAsync() => navigation.GoBackAsync();
+    private Task CancelAsync() => navigation.GoBackAsync();
 
-    static string? Trimmed(string? value) =>
+    private static string? Trimmed(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

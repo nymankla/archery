@@ -13,14 +13,14 @@ public static partial class ImportEndpoints
         return app;
     }
 
-    static void MapImport<TService>(this IEndpointRouteBuilder app, string pattern, string tag)
+    private static void MapImport<TService>(this IEndpointRouteBuilder app, string pattern, string tag)
         where TService : ISpreadsheetImporter
         => app.MapPost(pattern, Import<TService>)
             .WithTags(tag)
             .DisableAntiforgery()
             .RequireAuthorization();
 
-    static async Task<IResult> Import<TService>(
+    private static async Task<IResult> Import<TService>(
         IFormFile file, TService svc, ILogger<TService> logger, CancellationToken ct)
         where TService : ISpreadsheetImporter
     {

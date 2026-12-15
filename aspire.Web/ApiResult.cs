@@ -8,9 +8,15 @@ public union ApiResult<T>(Fetched<T>, ApiError)
     public ApiError? OnSuccess(Action<T> use)
     {
         if (this is ApiError error)
+        {
             return error;
+        }
+
         if (this is not Fetched<T>(var value))
+        {
             throw new InvalidOperationException("An ApiResult holds neither a value nor an error (default struct).");
+        }
+
         use(value);
         return null;
     }

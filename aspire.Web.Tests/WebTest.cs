@@ -30,7 +30,7 @@ public abstract class WebTest : BunitContext
     protected void AllowDownloads() =>
         JSInterop.SetupVoid("fileDownload.saveFromBase64", _ => true).SetVoidResult();
 
-    sealed class NoToken : IArcheryTokenProvider
+    private sealed class NoToken : IArcheryTokenProvider
     {
         public ValueTask<string?> GetAccessTokenAsync(CancellationToken ct = default) => ValueTask.FromResult<string?>(null);
     }

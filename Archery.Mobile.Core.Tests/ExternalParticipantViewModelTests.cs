@@ -4,7 +4,7 @@ namespace Archery.Mobile.Core.Tests;
 
 public class ExternalParticipantsViewModelTests
 {
-    static ExternalParticipant E(string first, string last, string? club = null, string? email = null) => new()
+    private static ExternalParticipant E(string first, string last, string? club = null, string? email = null) => new()
     {
         Id = Guid.NewGuid(),
         FirstName = first,
@@ -13,7 +13,7 @@ public class ExternalParticipantsViewModelTests
         Email = email
     };
 
-    static (ExternalParticipantsViewModel Vm, FakeApiClient Api, FakeNavigationService Nav, FakeDialogService Dialogs)
+    private static (ExternalParticipantsViewModel Vm, FakeApiClient Api, FakeNavigationService Nav, FakeDialogService Dialogs)
         Build(params ExternalParticipant[] participants)
     {
         var api = new FakeApiClient { Externals = [.. participants] };
@@ -165,7 +165,7 @@ public class ExternalParticipantsViewModelTests
 
 public class ExternalParticipantEditViewModelTests
 {
-    static (ExternalParticipantEditViewModel Vm, FakeApiClient Api, FakeNavigationService Nav) Build(
+    private static (ExternalParticipantEditViewModel Vm, FakeApiClient Api, FakeNavigationService Nav) Build(
         params ExternalParticipant[] participants)
     {
         var api = new FakeApiClient { Externals = [.. participants] };

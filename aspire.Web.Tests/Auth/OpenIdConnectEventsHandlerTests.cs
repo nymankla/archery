@@ -11,18 +11,18 @@ namespace aspire.Web.Tests.Auth;
 
 public class OpenIdConnectEventsHandlerTests
 {
-    static readonly AuthenticationScheme Scheme = new("oidc", null, typeof(OpenIdConnectHandler));
+    private static readonly AuthenticationScheme Scheme = new("oidc", null, typeof(OpenIdConnectHandler));
 
-    readonly FakeAuthentication _auth = new();
-    readonly OpenIdConnectEventsHandler _events = new(NullLogger<OpenIdConnectEventsHandler>.Instance);
-    readonly DefaultHttpContext _http;
+    private readonly FakeAuthentication _auth = new();
+    private readonly OpenIdConnectEventsHandler _events = new(NullLogger<OpenIdConnectEventsHandler>.Instance);
+    private readonly DefaultHttpContext _http;
 
     public OpenIdConnectEventsHandlerTests() => _http = new DefaultHttpContext
     {
         RequestServices = new ServiceCollection().AddSingleton<IAuthenticationService>(_auth).BuildServiceProvider()
     };
 
-    static AuthenticationProperties PropertiesWith(string name, string value)
+    private static AuthenticationProperties PropertiesWith(string name, string value)
     {
         var properties = new AuthenticationProperties();
         properties.StoreTokens([new AuthenticationToken { Name = name, Value = value }]);
@@ -40,7 +40,7 @@ public class OpenIdConnectEventsHandlerTests
         Assert.NotEqual("old", properties.GetTokenValue("last_activity_utc"));
     }
 
-    async Task<OpenIdConnectMessage> SignOutAsync(AuthenticationProperties properties)
+    private async Task<OpenIdConnectMessage> SignOutAsync(AuthenticationProperties properties)
     {
         var context = new RedirectContext(_http, Scheme, new OpenIdConnectOptions { ClientId = "web" }, properties)
         {

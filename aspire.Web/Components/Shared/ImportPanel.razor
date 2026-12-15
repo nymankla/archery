@@ -59,12 +59,12 @@
     [Parameter] public EventCallback<ImportResult> OnImported { get; set; }
     [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
 
-    string? googleSheetsUrl;
-    bool importing;
-    ImportResult? result;
-    string? error;
+    private string? googleSheetsUrl;
+    private bool importing;
+    private ImportResult? result;
+    private string? error;
 
-    async Task OnFileSelected(InputFileChangeEventArgs e)
+    private async Task OnFileSelected(InputFileChangeEventArgs e)
     {
         result = null;
         error = null;
@@ -74,14 +74,20 @@
             using var ms = new MemoryStream();
             await e.File.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024).CopyToAsync(ms);
             result = OnImport != null ? await OnImport(ms.ToArray(), e.File.Name) : null;
-            if (result != null) await OnImported.InvokeAsync(result);
-            else error = "Import failed — server returned an error.";
+            if (result != null)
+            {
+                await OnImported.InvokeAsync(result);
+            }
+            else
+            {
+                error = "Import failed — server returned an error.";
+            }
         }
         catch (Exception ex) { error = ex.Message; }
         finally { importing = false; }
     }
 
-    async Task ImportFromGoogleSheets()
+    private async Task ImportFromGoogleSheets()
     {
         result = null;
         error = null;
@@ -96,18 +102,30 @@
         {
             var bytes = await HttpFactory.CreateClient("external").GetByteArrayAsync(exportUrl);
             result = OnImport != null ? await OnImport(bytes, "import.csv") : null;
-            if (result != null) await OnImported.InvokeAsync(result);
-            else error = "Import failed — server returned an error.";
+            if (result != null)
+            {
+                await OnImported.InvokeAsync(result);
+            }
+            else
+            {
+                error = "Import failed — server returned an error.";
+            }
         }
         catch (Exception ex) { error = $"Failed to fetch sheet: {ex.Message}"; }
         finally { importing = false; }
     }
 
-    static string? BuildGoogleSheetsExportUrl(string? url)
+    private static string? BuildGoogleSheetsExportUrl(string? url)
     {
-        if (string.IsNullOrWhiteSpace(url)) return null;
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return null;
+        }
         var idMatch = Regex.Match(url, @"spreadsheets/d/([^/\?#]+)");
-        if (!idMatch.Success) return null;
+        if (!idMatch.Success)
+        {
+            return null;
+        }
         var id = idMatch.Groups[1].Value;
         var gidMatch = Regex.Match(url, @"gid=(\d+)");
         var gid = gidMatch.Success ? gidMatch.Groups[1].Value : "0";

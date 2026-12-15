@@ -4,7 +4,7 @@ namespace Archery.Mobile.Views;
 
 public partial class TrainingHistoryPage : ContentPage
 {
-    readonly TrainingHistoryViewModel _vm;
+    private readonly TrainingHistoryViewModel _vm;
 
     public TrainingHistoryPage(TrainingHistoryViewModel vm)
     {

@@ -10,7 +10,7 @@ public class TrainingAttendanceService(ArcheryDbContext db) : ITrainingAttendanc
 {
     // Raised when another request saved the same date at the same time (the unique index on
     // TrainingSession.Date or on an attendance row fired). Reloading shows the winning save.
-    const string ConcurrentSaveError = "Attendance for this date was changed by someone else. Reload and try again.";
+    private const string ConcurrentSaveError = "Attendance for this date was changed by someone else. Reload and try again.";
 
 
     public async Task<IReadOnlyList<DateOnly>> GetTrainingDatesAsync(CancellationToken ct = default)
@@ -31,7 +31,9 @@ public class TrainingAttendanceService(ArcheryDbContext db) : ITrainingAttendanc
             .FirstOrDefaultAsync(s => s.Date == date, ct);
 
         if (session is null)
+        {
             return null;
+        }
 
         var attendees = session.Attendances.Select(a => new AttendeeInfo(
             a.Id,
@@ -70,13 +72,15 @@ public class TrainingAttendanceService(ArcheryDbContext db) : ITrainingAttendanc
         return new Success<TrainingSessionDetail>(detail);
     }
 
-    async Task<TrainingSession> FindOrAddSessionAsync(DateOnly date, CancellationToken ct)
+    private async Task<TrainingSession> FindOrAddSessionAsync(DateOnly date, CancellationToken ct)
     {
         var session = await db.TrainingSessions
             .Include(s => s.Attendances)
             .FirstOrDefaultAsync(s => s.Date == date, ct);
         if (session is not null)
+        {
             return session;
+        }
 
         session = new TrainingSession { Id = Guid.NewGuid(), Date = date };
         db.TrainingSessions.Add(session);
@@ -85,7 +89,7 @@ public class TrainingAttendanceService(ArcheryDbContext db) : ITrainingAttendanc
 
     // Applies the difference rather than delete-all-then-insert, so the whole save is one SaveChanges (atomic)
     // and an attendee who stays never has their row deleted and re-added.
-    void ApplyAttendees(TrainingSession session, SaveAttendanceRequest request)
+    private void ApplyAttendees(TrainingSession session, SaveAttendanceRequest request)
     {
         var memberIds = request.MemberIds.ToHashSet();
         var externalIds = request.ExternalParticipantIds.ToHashSet();
@@ -98,7 +102,9 @@ public class TrainingAttendanceService(ArcheryDbContext db) : ITrainingAttendanc
                 GuestParticipant(var id) => externalIds.Remove(id)
             };
             if (!stays)
+            {
                 db.TrainingAttendances.Remove(attendance);
+            }
         }
 
         // Whatever is left in the two sets was not there before.
@@ -106,7 +112,7 @@ public class TrainingAttendanceService(ArcheryDbContext db) : ITrainingAttendanc
         db.TrainingAttendances.AddRange(externalIds.Select(id => NewAttendance(session, new GuestParticipant(id))));
     }
 
-    static TrainingAttendance NewAttendance(TrainingSession session, Participant who) => new()
+    private static TrainingAttendance NewAttendance(TrainingSession session, Participant who) => new()
     {
         Id = Guid.NewGuid(),
         TrainingSessionId = session.Id,
@@ -117,7 +123,10 @@ public class TrainingAttendanceService(ArcheryDbContext db) : ITrainingAttendanc
     public async Task<ExportFile?> ExportAsync(DateOnly date, ExportFormat format, CancellationToken ct = default)
     {
         var detail = await GetByDateAsync(date, ct);
-        if (detail is null) return null;
+        if (detail is null)
+        {
+            return null;
+        }
 
         string[] headers = ["First Name", "Last Name", "Personnummer", "Category"];
         var rows = detail.Attendees

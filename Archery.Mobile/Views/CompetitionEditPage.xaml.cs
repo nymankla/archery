@@ -5,9 +5,9 @@ namespace Archery.Mobile.Views;
 
 public partial class CompetitionEditPage : ContentPage, IQueryAttributable
 {
-    readonly CompetitionEditViewModel _vm;
-    Guid? _competitionId;
-    bool _initialised;
+    private readonly CompetitionEditViewModel _vm;
+    private Guid? _competitionId;
+    private bool _initialised;
 
     public CompetitionEditPage(CompetitionEditViewModel vm)
     {
@@ -23,7 +23,9 @@ public partial class CompetitionEditPage : ContentPage, IQueryAttributable
         base.OnAppearing();
 
         if (_initialised)
+        {
             return;
+        }
 
         _initialised = true;
         await _vm.InitialiseAsync(_competitionId);

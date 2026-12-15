@@ -6,15 +6,15 @@ using Microsoft.EntityFrameworkCore;
 namespace aspire.ApiService.Services;
 
 /// <summary>One run of a guest import. A row updates the guest with the same email; one without email is always new.</summary>
-sealed class ExternalParticipantImport : SpreadsheetImport
+internal sealed class ExternalParticipantImport : SpreadsheetImport
 {
-    readonly ArcheryDbContext _db;
+    private readonly ArcheryDbContext _db;
 
     // Nothing makes email unique, so one can match several guests. Added ones join the lookup, so a row repeated in
     // the file updates.
-    readonly Dictionary<string, List<ExternalParticipant>> _byEmail;
+    private readonly Dictionary<string, List<ExternalParticipant>> _byEmail;
 
-    ExternalParticipantImport(ArcheryDbContext db, List<ExternalParticipant> withEmail)
+    private ExternalParticipantImport(ArcheryDbContext db, List<ExternalParticipant> withEmail)
     {
         _db = db;
         _byEmail = withEmail.GroupBy(p => p.Email!).ToDictionary(g => g.Key, g => g.ToList());
@@ -27,29 +27,38 @@ sealed class ExternalParticipantImport : SpreadsheetImport
     {
         var parsed = ExternalParticipantImportRow.Parse(row);
         if (parsed is not Success<ExternalParticipantImportRow>(var input))
+        {
             return new RowRejected(parsed.Errors);
+        }
 
         var matches = FindMatches(input.Email);
         if (matches.Count > 1)
+        {
             return new RowRejected([$"matches {matches.Count} existing guests."]);
+        }
 
         if (matches.SingleOrDefault() is not { } existing)
+        {
             return AddNew(input);
+        }
 
         input.ApplyTo(existing);
         return new RowUpdated();
     }
 
-    List<ExternalParticipant> FindMatches(string? email)
+    private List<ExternalParticipant> FindMatches(string? email)
         => email is null ? [] : _byEmail.GetValueOrDefault(email) ?? [];
 
-    RowAdded AddNew(ExternalParticipantImportRow input)
+    private RowAdded AddNew(ExternalParticipantImportRow input)
     {
         var guest = new ExternalParticipant { Id = Guid.NewGuid() };
         input.ApplyTo(guest);
         _db.ExternalParticipants.Add(guest);
         if (input.Email is not null)
+        {
             _byEmail[input.Email] = [guest];
+        }
+
         return new RowAdded();
     }
 }

@@ -7,12 +7,12 @@ namespace UnitTests;
 
 public class DashboardServiceTests
 {
-    static ArcheryDbContext CreateDb() => new(
+    private static ArcheryDbContext CreateDb() => new(
         new DbContextOptionsBuilder<ArcheryDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    static Member ActiveMember(string first, string last, DateOnly? joinDate = null) => new()
+    private static Member ActiveMember(string first, string last, DateOnly? joinDate = null) => new()
     {
         Id = Guid.NewGuid(),
         FirstName = first,
@@ -22,7 +22,7 @@ public class DashboardServiceTests
         JoinDate = joinDate ?? new DateOnly(2020, 1, 1)
     };
 
-    static MembershipFee MakeFee(Guid memberId, int year, FeeStatus status, decimal amount) => new()
+    private static MembershipFee MakeFee(Guid memberId, int year, FeeStatus status, decimal amount) => new()
     {
         Id = Guid.NewGuid(),
         MemberId = memberId,
@@ -32,7 +32,7 @@ public class DashboardServiceTests
         DueDate = new DateOnly(year, 3, 31)
     };
 
-    static Competition MakeCompetition(string name, DateOnly date) => new()
+    private static Competition MakeCompetition(string name, DateOnly date) => new()
     {
         Id = Guid.NewGuid(),
         Name = name,

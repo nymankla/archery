@@ -17,7 +17,7 @@ namespace aspire.Web.Tests;
 /// <summary>Hosts the real web app in-process with its own cookies and OIDC setup; only Keycloak and the API are swapped out.</summary>
 public sealed class WebFactory : WebApplicationFactory<Program>
 {
-    const string SignInPath = "/test/sign-in";
+    private const string SignInPath = "/test/sign-in";
 
     public FakeApi Api { get; } = new();
 
@@ -42,7 +42,10 @@ public sealed class WebFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Development");
         foreach (var (key, value) in Settings)
+        {
             builder.UseSetting(key, value);
+        }
+
         builder.ConfigureTestServices(services =>
         {
             // The app keeps its keys in the project folder.
@@ -59,7 +62,7 @@ public sealed class WebFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>Adds a URL that signs in with the app's own cookie handler, in place of the round trip to Keycloak.</summary>
-    sealed class SignInFilter : IStartupFilter
+    private sealed class SignInFilter : IStartupFilter
     {
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
         {
@@ -68,7 +71,7 @@ public sealed class WebFactory : WebApplicationFactory<Program>
             next(app);
         };
 
-        static Task SignInAsync(HttpContext context)
+        private static Task SignInAsync(HttpContext context)
         {
             var properties = new AuthenticationProperties();
             properties.StoreTokens(

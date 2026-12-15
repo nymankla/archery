@@ -34,10 +34,7 @@ public sealed class MemoryCacheTicketStore(IMemoryCache cache) : ITicketStore
         return Task.CompletedTask;
     }
 
-    private void SetTicket(string key, AuthenticationTicket ticket)
-    {
-        cache.Set(key, ticket, BuildCacheOptions(ticket));
-    }
+    private void SetTicket(string key, AuthenticationTicket ticket) => cache.Set(key, ticket, BuildCacheOptions(ticket));
 
     private static string CreateKey() => $"{KeyPrefix}{Guid.NewGuid():N}";
 

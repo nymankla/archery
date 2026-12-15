@@ -4,9 +4,9 @@ namespace aspire.Web.Tests.Pages;
 
 public class MemberDetailTests : WebTest
 {
-    static readonly Guid Id = Guid.NewGuid();
+    private static readonly Guid Id = Guid.NewGuid();
 
-    static MembershipFee Fee(int year, decimal amount, FeeStatus status, DateOnly? paid = null) => new()
+    private static MembershipFee Fee(int year, decimal amount, FeeStatus status, DateOnly? paid = null) => new()
     {
         Id = Guid.NewGuid(),
         MemberId = Id,
@@ -17,19 +17,19 @@ public class MemberDetailTests : WebTest
         PaidDate = paid
     };
 
-    readonly MembershipFee _old = Fee(2024, 400, FeeStatus.Paid, new DateOnly(2024, 2, 1));
-    readonly MembershipFee _new = Fee(2025, 500, FeeStatus.Partial);
+    private readonly MembershipFee _old = Fee(2024, 400, FeeStatus.Paid, new DateOnly(2024, 2, 1));
+    private readonly MembershipFee _new = Fee(2025, 500, FeeStatus.Partial);
 
-    static readonly string FeesUrl = $"/membership-fees/member/{Id}";
+    private static readonly string FeesUrl = $"/membership-fees/member/{Id}";
 
-    IRenderedComponent<MemberDetail> RenderPage(Member member, params MembershipFee[] fees)
+    private IRenderedComponent<MemberDetail> RenderPage(Member member, params MembershipFee[] fees)
     {
         Api.Returns($"/members/{Id}", member);
         Api.Returns(FeesUrl, fees);
         return Render<MemberDetail>(p => p.Add(d => d.Id, Id));
     }
 
-    static Member Anna() => new() { Id = Id, FirstName = "Anna", LastName = "Berg", Email = "anna@example.com" };
+    private static Member Anna() => new() { Id = Id, FirstName = "Anna", LastName = "Berg", Email = "anna@example.com" };
 
     [Fact]
     public void ShowsTheMemberAndDashesForWhatIsMissing()

@@ -4,7 +4,7 @@ using aspire.ApiService.Infrastructure;
 namespace aspire.ApiService.Services;
 
 /// <summary>One spreadsheet row of a guest import.</summary>
-sealed record ExternalParticipantImportRow
+internal sealed record ExternalParticipantImportRow
 {
     public required string FirstName { get; init; }
     public required string LastName { get; init; }
@@ -18,9 +18,14 @@ sealed record ExternalParticipantImportRow
         var firstName = row.Col("FirstName");
         var lastName = row.Col("LastName");
         if (string.IsNullOrWhiteSpace(firstName))
+        {
             return new Invalid("FirstName is required.");
+        }
+
         if (string.IsNullOrWhiteSpace(lastName))
+        {
             return new Invalid("LastName is required.");
+        }
 
         return new Success<ExternalParticipantImportRow>(new ExternalParticipantImportRow
         {

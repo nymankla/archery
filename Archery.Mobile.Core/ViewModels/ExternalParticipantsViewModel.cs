@@ -16,7 +16,7 @@ public sealed partial class ExternalParticipantsViewModel(
     IDialogService dialogs,
     ILogger<ExternalParticipantsViewModel> logger) : BaseViewModel(logger)
 {
-    readonly List<ExternalParticipant> _all = [];
+    private readonly List<ExternalParticipant> _all = [];
 
     public ObservableCollection<ExternalParticipant> Participants { get; } = [];
 
@@ -49,7 +49,7 @@ public sealed partial class ExternalParticipantsViewModel(
     }
 
     [RelayCommand]
-    async Task LoadAsync(CancellationToken ct)
+    private async Task LoadAsync(CancellationToken ct)
     {
         await RunAsync(async token =>
         {
@@ -83,26 +83,28 @@ public sealed partial class ExternalParticipantsViewModel(
     }
 
     [RelayCommand]
-    async Task RefreshAsync(CancellationToken ct)
+    private async Task RefreshAsync(CancellationToken ct)
     {
         IsRefreshing = true;
         await LoadAsync(ct);
     }
 
     [RelayCommand]
-    Task AddAsync() => navigation.GoToAsync(Routes.ExternalParticipantEdit);
+    private Task AddAsync() => navigation.GoToAsync(Routes.ExternalParticipantEdit);
 
     [RelayCommand]
-    Task OpenAsync(ExternalParticipant? participant) => participant is null
+    private Task OpenAsync(ExternalParticipant? participant) => participant is null
         ? Task.CompletedTask
         : navigation.GoToAsync(Routes.ExternalParticipantEdit,
             new Dictionary<string, object> { [Routes.ExternalParticipantIdKey] = participant.Id });
 
     [RelayCommand]
-    async Task DeleteAsync(ExternalParticipant? participant, CancellationToken ct)
+    private async Task DeleteAsync(ExternalParticipant? participant, CancellationToken ct)
     {
         if (participant is null)
+        {
             return;
+        }
 
         if (!await dialogs.ConfirmAsync("Delete guest",
                 $"Delete {participant.FullName}?", "Delete", "Cancel"))
@@ -124,7 +126,7 @@ public sealed partial class ExternalParticipantsViewModel(
 
     partial void OnClubFilterChanged(string value) => ApplyFilter();
 
-    void ApplyFilter()
+    private void ApplyFilter()
     {
         Show(Participants, _all.Where(Matches).OrderBy(p => p.FirstName).ThenBy(p => p.LastName));
 
@@ -133,7 +135,7 @@ public sealed partial class ExternalParticipantsViewModel(
             : $"{Participants.Count} of {_all.Count} guests";
     }
 
-    bool Matches(ExternalParticipant participant)
+    private bool Matches(ExternalParticipant participant)
         => (ClubFilter == AllClubs || string.Equals(participant.ClubAffiliation, ClubFilter, StringComparison.OrdinalIgnoreCase))
            && MatchesSearch(SearchText, participant.FullName, participant.Email, participant.ClubAffiliation);
 }

@@ -11,7 +11,7 @@ public class ArcheryApiClient(
     public Task<ImportResult?> ImportMembersAsync(byte[] content, string fileName, CancellationToken ct = default)
         => ImportAsync("/members/import", content, fileName, ct);
 
-    async Task<ImportResult?> ImportAsync(string url, byte[] content, string fileName, CancellationToken ct)
+    private async Task<ImportResult?> ImportAsync(string url, byte[] content, string fileName, CancellationToken ct)
     {
         using var form = new MultipartFormDataContent();
         var fileContent = new ByteArrayContent(content);
@@ -135,15 +135,17 @@ public class ArcheryApiClient(
     public Task<ExportedFile?> ExportTrainingAttendanceAsync(DateOnly date, string format, CancellationToken ct = default)
         => GetBytesAsync($"/training-attendance/by-date/export?date={date:yyyy-MM-dd}&format={format}", ct);
 
-    async ValueTask AddBearerTokenAsync(HttpRequestMessage request, CancellationToken ct)
+    private async ValueTask AddBearerTokenAsync(HttpRequestMessage request, CancellationToken ct)
     {
         var token = await tokenProvider.GetAccessTokenAsync(ct);
 
         if (!string.IsNullOrWhiteSpace(token))
+        {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
     }
 
-    async Task<T?> GetFromJsonAsync<T>(string url, JsonTypeInfo<T> typeInfo, CancellationToken ct)
+    private async Task<T?> GetFromJsonAsync<T>(string url, JsonTypeInfo<T> typeInfo, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         await AddBearerTokenAsync(request, ct);
@@ -153,10 +155,10 @@ public class ArcheryApiClient(
     }
 
     /// <summary>A list endpoint: a <c>null</c> body reads as an empty list, so callers never need to check.</summary>
-    async Task<T[]> GetListAsync<T>(string url, JsonTypeInfo<T[]> typeInfo, CancellationToken ct)
+    private async Task<T[]> GetListAsync<T>(string url, JsonTypeInfo<T[]> typeInfo, CancellationToken ct)
         => await GetFromJsonAsync(url, typeInfo, ct) ?? [];
 
-    async Task<ExportedFile?> GetBytesAsync(string url, CancellationToken ct)
+    private async Task<ExportedFile?> GetBytesAsync(string url, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         await AddBearerTokenAsync(request, ct);
@@ -171,7 +173,7 @@ public class ArcheryApiClient(
         return new ExportedFile(fileName, contentType, content);
     }
 
-    async Task SendAsync(HttpMethod method, string url, CancellationToken ct)
+    private async Task SendAsync(HttpMethod method, string url, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(method, url);
         await AddBearerTokenAsync(request, ct);
@@ -179,7 +181,7 @@ public class ArcheryApiClient(
         await EnsureSuccessAsync(response, ct);
     }
 
-    async Task SendAsJsonAsync<T>(
+    private async Task SendAsJsonAsync<T>(
         HttpMethod method, string url, T value, JsonTypeInfo<T> typeInfo, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(method, url)
@@ -195,9 +197,11 @@ public class ArcheryApiClient(
     /// Every call fails the same way: a non-success status becomes an <see cref="ArcheryApiException"/>
     /// carrying the server's own messages, so callers never inspect a raw response.
     /// </summary>
-    static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken ct)
+    private static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken ct)
     {
         if (!response.IsSuccessStatusCode)
+        {
             throw new ArcheryApiException(await ArcheryApiErrors.ReadAsync(response, ct));
+        }
     }
 }

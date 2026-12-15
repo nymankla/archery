@@ -17,15 +17,15 @@ public static class CompetitionParticipantEndpoints
         return app;
     }
 
-    static async Task<IResult> GetByCompetition(
+    private static async Task<IResult> GetByCompetition(
         Guid competitionId, ICompetitionParticipantService svc, CancellationToken ct)
         => Results.Ok((await svc.GetByCompetitionAsync(competitionId, ct)).Select(p => p.ToContract()));
 
-    static async Task<IResult> Register(
+    private static async Task<IResult> Register(
         Wire.CompetitionParticipant input, ICompetitionParticipantService svc, CancellationToken ct)
         => (await svc.RegisterAsync(input.ToEntity(), ct))
             .ToHttpResult(created => Results.Created($"/competition-participants/{created.Id}", created.ToContract()));
 
-    static async Task<IResult> Remove(Guid id, ICompetitionParticipantService svc, CancellationToken ct)
+    private static async Task<IResult> Remove(Guid id, ICompetitionParticipantService svc, CancellationToken ct)
         => EndpointResults.NoContentOrNotFound(await svc.RemoveAsync(id, ct));
 }

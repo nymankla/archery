@@ -8,10 +8,10 @@ namespace UnitTests;
 
 public class CompetitionResultServiceTests
 {
-    const string DuplicateError = "A result already exists for this participant in the competition.";
-    const string CheckConstraint = "CK_CompetitionResult_SingleParticipant";
+    private const string DuplicateError = "A result already exists for this participant in the competition.";
+    private const string CheckConstraint = "CK_CompetitionResult_SingleParticipant";
 
-    static CompetitionResult Result(Guid? competitionId = null, Guid? memberId = null, Guid? externalId = null, int? placement = null) => new()
+    private static CompetitionResult Result(Guid? competitionId = null, Guid? memberId = null, Guid? externalId = null, int? placement = null) => new()
     {
         CompetitionId = competitionId ?? Guid.NewGuid(),
         MemberId = memberId,
@@ -20,7 +20,7 @@ public class CompetitionResultServiceTests
         Placement = placement
     };
 
-    static CompetitionResult ForMember() => Result(memberId: Guid.NewGuid());
+    private static CompetitionResult ForMember() => Result(memberId: Guid.NewGuid());
 
     [Fact]
     public async Task CreateAsync_SavesWithANewId()
@@ -215,10 +215,10 @@ public class CompetitionResultServiceTests
 
 public class CompetitionParticipantServiceTests
 {
-    const string DuplicateError = "This participant is already registered for the competition.";
-    const string CheckConstraint = "CK_CompetitionParticipant_SingleParticipant";
+    private const string DuplicateError = "This participant is already registered for the competition.";
+    private const string CheckConstraint = "CK_CompetitionParticipant_SingleParticipant";
 
-    static CompetitionParticipant ForMember(Guid? competitionId = null, Guid? memberId = null) => new()
+    private static CompetitionParticipant ForMember(Guid? competitionId = null, Guid? memberId = null) => new()
     {
         CompetitionId = competitionId ?? Guid.NewGuid(),
         MemberId = memberId ?? Guid.NewGuid()

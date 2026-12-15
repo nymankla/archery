@@ -8,14 +8,18 @@ namespace aspire.ApiService.Services;
 
 public class MembershipFeeService(ArcheryDbContext db) : IMembershipFeeService
 {
-    const string DuplicateFeeError = "A membership fee already exists for this member and year.";
-    const string BulkDuplicateFeeError = "One or more selected members already have a membership fee for this year.";
-    const string NotFoundError = "Membership fee not found.";
+    private const string DuplicateFeeError = "A membership fee already exists for this member and year.";
+    private const string BulkDuplicateFeeError = "One or more selected members already have a membership fee for this year.";
+    private const string NotFoundError = "Membership fee not found.";
 
     public async Task<IReadOnlyList<MembershipFee>> GetAllAsync(Guid? memberId = null, CancellationToken ct = default)
     {
         var query = db.MembershipFees.AsNoTracking();
-        if (memberId.HasValue) query = query.Where(f => f.MemberId == memberId.Value);
+        if (memberId.HasValue)
+        {
+            query = query.Where(f => f.MemberId == memberId.Value);
+        }
+
         return await query.ToListAsync(ct);
     }
 
@@ -53,7 +57,9 @@ public class MembershipFeeService(ArcheryDbContext db) : IMembershipFeeService
     public async Task<Result<MembershipFee>> CreateAsync(MembershipFee fee, CancellationToken ct = default)
     {
         if (await db.MembershipFees.AnyAsync(f => f.MemberId == fee.MemberId && f.Year == fee.Year, ct))
+        {
             return new Invalid(DuplicateFeeError);
+        }
 
         fee.Id = Guid.NewGuid();
         db.MembershipFees.Add(fee);
@@ -91,10 +97,10 @@ public class MembershipFeeService(ArcheryDbContext db) : IMembershipFeeService
     }
 
     /// <summary>Keeps the members old enough for the request's age limit, if it has one.</summary>
-    static IQueryable<Member> OfAge(IQueryable<Member> members, BulkFeeRequest request) =>
+    private static IQueryable<Member> OfAge(IQueryable<Member> members, BulkFeeRequest request) =>
         request.LatestBirthYear is { } latest ? members.Where(m => m.DateOfBirth.Year <= latest) : members;
 
-    static MembershipFee NewFee(Guid memberId, BulkFeeRequest request) => new()
+    private static MembershipFee NewFee(Guid memberId, BulkFeeRequest request) => new()
     {
         Id = Guid.NewGuid(),
         MemberId = memberId,
@@ -107,9 +113,15 @@ public class MembershipFeeService(ArcheryDbContext db) : IMembershipFeeService
     public async Task<Result<MembershipFee>> UpdateAsync(Guid id, MembershipFee input, CancellationToken ct = default)
     {
         var fee = await db.MembershipFees.FindAsync([id], ct);
-        if (fee is null) return new NotFound(NotFoundError);
+        if (fee is null)
+        {
+            return new NotFound(NotFoundError);
+        }
+
         if (await db.MembershipFees.AnyAsync(f => f.MemberId == fee.MemberId && f.Year == input.Year && f.Id != id, ct))
+        {
             return new Invalid(DuplicateFeeError);
+        }
 
         fee.Year = input.Year;
         fee.Amount = input.Amount;
@@ -131,7 +143,11 @@ public class MembershipFeeService(ArcheryDbContext db) : IMembershipFeeService
     public async Task<bool> DeleteAsync(Guid id, CancellationToken ct = default)
     {
         var fee = await db.MembershipFees.FindAsync([id], ct);
-        if (fee is null) return false;
+        if (fee is null)
+        {
+            return false;
+        }
+
         db.MembershipFees.Remove(fee);
         await db.SaveChangesAsync(ct);
         return true;

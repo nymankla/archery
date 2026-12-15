@@ -10,9 +10,9 @@ namespace aspire.Web.Tests.Auth;
 
 public class CookieOidcEventsTests
 {
-    readonly FakeAuthentication _auth = new();
+    private readonly FakeAuthentication _auth = new();
 
-    async Task<CookieValidatePrincipalContext> ValidateAsync(string lastActivity)
+    private async Task<CookieValidatePrincipalContext> ValidateAsync(string lastActivity)
     {
         _auth.SignInWith(("last_activity_utc", lastActivity));
         var http = new DefaultHttpContext
@@ -29,7 +29,7 @@ public class CookieOidcEventsTests
         return context;
     }
 
-    static string MinutesAgo(int minutes) => DateTimeOffset.UtcNow.AddMinutes(-minutes).ToString("O");
+    private static string MinutesAgo(int minutes) => DateTimeOffset.UtcNow.AddMinutes(-minutes).ToString("O");
 
     [Fact]
     public async Task ActiveSession_IsRenewedAndItsActivityUpdated()

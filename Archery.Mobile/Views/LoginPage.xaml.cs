@@ -4,7 +4,7 @@ namespace Archery.Mobile.Views;
 
 public partial class LoginPage : ContentPage
 {
-    readonly LoginViewModel _vm;
+    private readonly LoginViewModel _vm;
 
     public LoginPage(LoginViewModel vm)
     {

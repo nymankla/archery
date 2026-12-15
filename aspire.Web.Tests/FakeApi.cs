@@ -10,11 +10,11 @@ namespace aspire.Web.Tests;
 /// </summary>
 public sealed class FakeApi : HttpMessageHandler
 {
-    static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    readonly Dictionary<string, Func<HttpResponseMessage>> _responses = [];
-    readonly Dictionary<string, Task> _held = [];
-    readonly HashSet<string> _hanging = [];
+    private readonly Dictionary<string, Func<HttpResponseMessage>> _responses = [];
+    private readonly Dictionary<string, Task> _held = [];
+    private readonly HashSet<string> _hanging = [];
 
     public List<(string Request, string Body)> Calls { get; } = [];
 
@@ -67,13 +67,19 @@ public sealed class FakeApi : HttpMessageHandler
         Calls.Add((key, request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken)));
 
         if (_held.TryGetValue(key, out var gate))
+        {
             await gate;
+        }
 
         if (_hanging.Contains(key))
+        {
             await Task.Delay(Timeout.Infinite, cancellationToken);
+        }
 
         if (_responses.TryGetValue(key, out var respond))
+        {
             return respond();
+        }
 
         return request.Method == HttpMethod.Get
             ? throw new InvalidOperationException($"No response set up for {key}.")

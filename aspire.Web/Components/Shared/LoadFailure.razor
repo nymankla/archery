@@ -27,9 +27,9 @@
 
     [Parameter, EditorRequired] public EventCallback OnRetry { get; set; }
 
-    bool retrying;
+    private bool retrying;
 
-    async Task RetryAsync()
+    private async Task RetryAsync()
     {
         retrying = true;
         try

@@ -3,7 +3,7 @@ using aspire.ApiService.Infrastructure;
 namespace aspire.ApiService.Endpoints;
 
 /// <summary>The one place a service outcome becomes an HTTP status.</summary>
-static class EndpointResults
+internal static class EndpointResults
 {
     /// <summary>Validation failures use the API's single error shape: <c>{"errors":[...]}</c>.</summary>
     public static IResult Errors(IEnumerable<string> errors) => Results.BadRequest(new { errors });

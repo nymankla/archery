@@ -5,9 +5,9 @@ namespace Archery.Mobile.Views;
 
 public partial class ExternalParticipantEditPage : ContentPage, IQueryAttributable
 {
-    readonly ExternalParticipantEditViewModel _vm;
-    Guid? _participantId;
-    bool _initialised;
+    private readonly ExternalParticipantEditViewModel _vm;
+    private Guid? _participantId;
+    private bool _initialised;
 
     public ExternalParticipantEditPage(ExternalParticipantEditViewModel vm)
     {
@@ -23,7 +23,9 @@ public partial class ExternalParticipantEditPage : ContentPage, IQueryAttributab
         base.OnAppearing();
 
         if (_initialised)
+        {
             return;
+        }
 
         _initialised = true;
         await _vm.InitialiseAsync(_participantId);
