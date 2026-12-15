@@ -106,26 +106,14 @@ public sealed partial class TrainingHistoryViewModel(
     {
         var detail = await api.GetTrainingAttendanceByDateAsync(DateOnly.FromDateTime(date), ct);
 
-        MemberAttendees.Clear();
-        ExternalAttendees.Clear();
+        var attendees = detail?.Attendees ?? [];
         Notes = detail?.Notes;
-
-        if (detail is not null)
-        {
-            foreach (var attendee in detail.Attendees.Where(a => a.ToParticipant() is MemberParticipant))
-            {
-                MemberAttendees.Add(new HistoryAttendee(
-                    $"{attendee.MemberFirstName} {attendee.MemberLastName}".Trim(),
-                    attendee.MemberPersonnummer));
-            }
-
-            foreach (var attendee in detail.Attendees.Where(a => a.ToParticipant() is GuestParticipant))
-            {
-                ExternalAttendees.Add(new HistoryAttendee(
-                    $"{attendee.ExternalParticipantFirstName} {attendee.ExternalParticipantLastName}".Trim(),
-                    null));
-            }
-        }
+        Show(MemberAttendees, attendees
+            .Where(a => a.ToParticipant() is MemberParticipant)
+            .Select(a => new HistoryAttendee($"{a.MemberFirstName} {a.MemberLastName}".Trim(), a.MemberPersonnummer)));
+        Show(ExternalAttendees, attendees
+            .Where(a => a.ToParticipant() is GuestParticipant)
+            .Select(a => new HistoryAttendee($"{a.ExternalParticipantFirstName} {a.ExternalParticipantLastName}".Trim(), null)));
 
         HasExternals = ExternalAttendees.Count > 0;
         var total = MemberAttendees.Count + ExternalAttendees.Count;

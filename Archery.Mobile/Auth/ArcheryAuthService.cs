@@ -98,8 +98,8 @@ public sealed partial class ArcheryAuthService : IAuthService, IArcheryTokenProv
             throw new InvalidOperationException(result.ErrorDescription ?? result.Error);
         }
 
-        await ApplyAsync(result.AccessToken, result.RefreshToken, result.IdentityToken,
-            result.AccessTokenExpiration, ct);
+        await ApplyAsync(new StoredTokens(result.AccessToken, result.RefreshToken, result.IdentityToken,
+            result.AccessTokenExpiration), ct);
 
         DisplayName = result.User?.FindFirst("name")?.Value
             ?? result.User?.FindFirst("preferred_username")?.Value;
@@ -180,8 +180,8 @@ public sealed partial class ArcheryAuthService : IAuthService, IArcheryTokenProv
             return null;
         }
 
-        await ApplyAsync(refreshed.AccessToken, refreshed.RefreshToken, refreshed.IdentityToken,
-            refreshed.AccessTokenExpiration, ct);
+        await ApplyAsync(new StoredTokens(refreshed.AccessToken, refreshed.RefreshToken, refreshed.IdentityToken,
+            refreshed.AccessTokenExpiration), ct);
 
         return _accessToken;
     }
@@ -208,17 +208,16 @@ public sealed partial class ArcheryAuthService : IAuthService, IArcheryTokenProv
         }
     }
 
-    private async Task ApplyAsync(string accessToken, string? refreshToken, string? idToken,
-        DateTimeOffset expiresAt, CancellationToken ct)
+    private async Task ApplyAsync(StoredTokens received, CancellationToken ct)
     {
-        _accessToken = accessToken;
-        _idToken = idToken ?? _idToken;
+        _accessToken = received.AccessToken;
+        _idToken = received.IdToken ?? _idToken;
 
         // Keycloak rotates refresh tokens; keep the previous one if none came back.
-        _refreshToken = refreshToken ?? _refreshToken;
-        _expiresAt = expiresAt;
+        _refreshToken = received.RefreshToken ?? _refreshToken;
+        _expiresAt = received.ExpiresAt;
 
-        await _store.SaveAsync(new StoredTokens(accessToken, _refreshToken, _idToken, expiresAt), ct);
+        await _store.SaveAsync(received with { RefreshToken = _refreshToken, IdToken = _idToken }, ct);
     }
 
     private async Task EndSessionAsync(CancellationToken ct)

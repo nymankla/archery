@@ -250,8 +250,8 @@ public class SpreadsheetWriterTests
     [Fact]
     public void Write_NamesTheFileAfterTheFormat()
     {
-        var csv = SpreadsheetWriter.Write(ExportFormat.Csv, "members", "Members", ["Name"], [["Anna"]]);
-        var xlsx = SpreadsheetWriter.Write(ExportFormat.Xlsx, "members", "Members", ["Name"], [["Anna"]]);
+        var csv = SpreadsheetWriter.Write(ExportFormat.Csv, "members", new ExportTable("Members", ["Name"], [["Anna"]]));
+        var xlsx = SpreadsheetWriter.Write(ExportFormat.Xlsx, "members", new ExportTable("Members", ["Name"], [["Anna"]]));
 
         Assert.Equal(("members.csv", "text/csv"), (csv.FileName, csv.ContentType));
         Assert.Equal("members.xlsx", xlsx.FileName);

@@ -56,30 +56,33 @@ public sealed partial class ExternalParticipantsViewModel(
             var participants = await api.GetExternalParticipantsAsync(token);
             _all.Clear();
             _all.AddRange(participants);
-
-            // The filter list is derived from the data rather than fixed: clubs come and go,
-            // and there is no club entity to enumerate.
-            var previous = ClubFilter;
-            Clubs.Clear();
-            Clubs.Add(AllClubs);
-            // OfType<string>() rather than a null check, because a Where on IsNullOrWhiteSpace
-            // does not narrow the element type for the compiler.
-            foreach (var club in _all
-                         .Select(p => p.ClubAffiliation)
-                         .OfType<string>()
-                         .Where(c => !string.IsNullOrWhiteSpace(c))
-                         .Distinct(StringComparer.OrdinalIgnoreCase)
-                         .OrderBy(c => c, StringComparer.CurrentCultureIgnoreCase))
-            {
-                Clubs.Add(club);
-            }
-
-            // Keep the chosen club if it still exists, otherwise fall back to "all" rather
-            // than leaving the picker pointing at something that is no longer there.
-            ClubFilter = Clubs.Contains(previous) ? previous : AllClubs;
-
+            ShowClubs();
             ApplyFilter();
         }, ct);
+    }
+
+    // The filter list is derived from the data rather than fixed: clubs come and go,
+    // and there is no club entity to enumerate.
+    private void ShowClubs()
+    {
+        var previous = ClubFilter;
+        Clubs.Clear();
+        Clubs.Add(AllClubs);
+        // OfType<string>() rather than a null check, because a Where on IsNullOrWhiteSpace
+        // does not narrow the element type for the compiler.
+        foreach (var club in _all
+                     .Select(p => p.ClubAffiliation)
+                     .OfType<string>()
+                     .Where(c => !string.IsNullOrWhiteSpace(c))
+                     .Distinct(StringComparer.OrdinalIgnoreCase)
+                     .OrderBy(c => c, StringComparer.CurrentCultureIgnoreCase))
+        {
+            Clubs.Add(club);
+        }
+
+        // Keep the chosen club if it still exists, otherwise fall back to "all" rather
+        // than leaving the picker pointing at something that is no longer there.
+        ClubFilter = Clubs.Contains(previous) ? previous : AllClubs;
     }
 
     [RelayCommand]
