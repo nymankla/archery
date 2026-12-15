@@ -23,13 +23,13 @@ sealed record MemberImportRow
         var firstName = row.Col("FirstName");
         var lastName = row.Col("LastName");
         if (string.IsNullOrWhiteSpace(firstName))
-            return Result<MemberImportRow>.Failure("FirstName is required.");
+            return new Invalid("FirstName is required.");
         if (string.IsNullOrWhiteSpace(lastName))
-            return Result<MemberImportRow>.Failure("LastName is required.");
+            return new Invalid("LastName is required.");
         if (!DateOnly.TryParse(row.Col("DateOfBirth"), out var dateOfBirth))
-            return Result<MemberImportRow>.Failure($"Invalid DateOfBirth '{row.Col("DateOfBirth")}'.");
+            return new Invalid($"Invalid DateOfBirth '{row.Col("DateOfBirth")}'.");
 
-        return Result<MemberImportRow>.Success(new MemberImportRow
+        return new Success<MemberImportRow>(new MemberImportRow
         {
             FirstName = firstName,
             LastName = lastName,

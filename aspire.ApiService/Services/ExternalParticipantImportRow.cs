@@ -18,11 +18,11 @@ sealed record ExternalParticipantImportRow
         var firstName = row.Col("FirstName");
         var lastName = row.Col("LastName");
         if (string.IsNullOrWhiteSpace(firstName))
-            return Result<ExternalParticipantImportRow>.Failure("FirstName is required.");
+            return new Invalid("FirstName is required.");
         if (string.IsNullOrWhiteSpace(lastName))
-            return Result<ExternalParticipantImportRow>.Failure("LastName is required.");
+            return new Invalid("LastName is required.");
 
-        return Result<ExternalParticipantImportRow>.Success(new ExternalParticipantImportRow
+        return new Success<ExternalParticipantImportRow>(new ExternalParticipantImportRow
         {
             FirstName = firstName,
             LastName = lastName,

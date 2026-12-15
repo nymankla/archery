@@ -136,7 +136,7 @@ public class MembershipFeeServiceTests
         var created = await svc.BulkCreateAsync(year, 500, new DateOnly(year, 3, 31), ct: ct);
 
         Assert.True(created.IsSuccess);
-        Assert.Equal(1, created.Value);
+        Assert.Equal(1, created.Ok());
         Assert.Equal(2, await db.MembershipFees.CountAsync(ct));
     }
 
@@ -162,7 +162,7 @@ public class MembershipFeeServiceTests
         var created = await svc.BulkCreateAsync(year, 500, new DateOnly(year, 3, 31), ct: ct);
 
         Assert.True(created.IsSuccess);
-        Assert.Equal(1, created.Value);
+        Assert.Equal(1, created.Ok());
     }
 
     [Fact]

@@ -22,10 +22,10 @@ public class MemberService(ArcheryDbContext db) : IMemberService
     public async Task<Result<Member>> CreateAsync(Member member, CancellationToken ct = default)
     {
         var personnummerResult = await NormalizeAndValidatePersonnummerAsync(member.Personnummer, null, ct);
-        if (!personnummerResult.IsSuccess)
-            return Result<Member>.Failure(personnummerResult.Errors);
+        if (personnummerResult is not Success<string?>(var personnummer))
+            return new Invalid(personnummerResult.Errors);
 
-        member.Personnummer = personnummerResult.Value;
+        member.Personnummer = personnummer;
         member.Id = Guid.NewGuid();
         db.Members.Add(member);
         try
@@ -34,25 +34,25 @@ public class MemberService(ArcheryDbContext db) : IMemberService
         }
         catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
         {
-            return Result<Member>.Failure(DuplicatePersonnummerError);
+            return new Invalid(DuplicatePersonnummerError);
         }
-        return Result<Member>.Success(member);
+        return new Success<Member>(member);
     }
 
     public async Task<Result<Member>> UpdateAsync(Guid id, Member input, CancellationToken ct = default)
     {
         var member = await db.Members.FindAsync([id], ct);
-        if (member is null) return Result<Member>.NotFound("Member not found.");
+        if (member is null) return new NotFound("Member not found.");
         member.FirstName = input.FirstName;
         member.LastName = input.LastName;
         member.Address = input.Address;
         member.Phone = input.Phone;
         member.Email = input.Email;
         var personnummerResult = await NormalizeAndValidatePersonnummerAsync(input.Personnummer, id, ct);
-        if (!personnummerResult.IsSuccess)
-            return Result<Member>.Failure(personnummerResult.Errors);
+        if (personnummerResult is not Success<string?>(var personnummer))
+            return new Invalid(personnummerResult.Errors);
 
-        member.Personnummer = personnummerResult.Value;
+        member.Personnummer = personnummer;
         member.DateOfBirth = input.DateOfBirth;
         member.JoinDate = input.JoinDate;
         member.IsActive = input.IsActive;
@@ -63,9 +63,9 @@ public class MemberService(ArcheryDbContext db) : IMemberService
         }
         catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
         {
-            return Result<Member>.Failure(DuplicatePersonnummerError);
+            return new Invalid(DuplicatePersonnummerError);
         }
-        return Result<Member>.Success(member);
+        return new Success<Member>(member);
     }
 
     /// <summary>
@@ -114,16 +114,12 @@ public class MemberService(ArcheryDbContext db) : IMemberService
     async Task<Result<string?>> NormalizeAndValidatePersonnummerAsync(string? personnummer, Guid? memberId, CancellationToken ct)
     {
         var normalizedResult = PersonnummerParser.Normalize(personnummer);
-        if (!normalizedResult.IsSuccess)
-            return Result<string?>.Failure(normalizedResult.Errors);
-
-        var normalized = normalizedResult.Value;
-        if (normalized is null)
+        if (normalizedResult is not Success<string?>(string normalized))
             return normalizedResult;
 
         var exists = await db.Members.AnyAsync(m => m.Personnummer == normalized && m.Id != memberId, ct);
         if (exists)
-            return Result<string?>.Failure(DuplicatePersonnummerError);
+            return new Invalid(DuplicatePersonnummerError);
 
         return normalizedResult;
     }

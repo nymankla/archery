@@ -34,7 +34,7 @@ public class CompetitionResultServiceTests
         var result = await new CompetitionResultService(db).CreateAsync(input, ct);
 
         Assert.True(result.IsSuccess);
-        Assert.NotEqual(postedId, result.Value!.Id);
+        Assert.NotEqual(postedId, result.Ok().Id);
         Assert.Equal(1, await db.CompetitionResults.CountAsync(ct));
     }
 
@@ -67,7 +67,7 @@ public class CompetitionResultServiceTests
         var result = await new CompetitionResultService(db).CreateAsync(ForMember(), ct);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.IsType<Invalid>(result.Value);
         Assert.Contains(expected, result.Errors);
     }
 
@@ -112,7 +112,7 @@ public class CompetitionResultServiceTests
         var svc = new CompetitionResultService(db);
         var created = await svc.CreateAsync(ForMember(), ct);
 
-        Assert.Equal(600, (await svc.GetByIdAsync(created.Value!.Id, ct))?.TotalScore);
+        Assert.Equal(600, (await svc.GetByIdAsync(created.Ok().Id, ct))?.TotalScore);
         Assert.Null(await svc.GetByIdAsync(Guid.NewGuid(), ct));
     }
 
@@ -122,7 +122,7 @@ public class CompetitionResultServiceTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = TestDb.Create();
         var svc = new CompetitionResultService(db);
-        var created = (await svc.CreateAsync(ForMember(), ct)).Value!;
+        var created = (await svc.CreateAsync(ForMember(), ct)).Ok();
         var competitionId = created.CompetitionId;
         var guestId = Guid.NewGuid();
 
@@ -141,7 +141,7 @@ public class CompetitionResultServiceTests
         }, ct);
 
         Assert.True(result.IsSuccess);
-        var updated = result.Value!;
+        var updated = result.Ok();
         Assert.Equal(competitionId, updated.CompetitionId);
         Assert.Null(updated.MemberId);
         Assert.Equal(guestId, updated.ExternalParticipantId);
@@ -164,7 +164,7 @@ public class CompetitionResultServiceTests
         var result = await new CompetitionResultService(db).UpdateAsync(Guid.NewGuid(), ForMember(), ct);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(ErrorKind.NotFound, result.Kind);
+        Assert.IsType<NotFound>(result.Value);
     }
 
     [Fact]
@@ -173,12 +173,12 @@ public class CompetitionResultServiceTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = TestDb.Create();
         var svc = new CompetitionResultService(db);
-        var created = (await svc.CreateAsync(ForMember(), ct)).Value!;
+        var created = (await svc.CreateAsync(ForMember(), ct)).Ok();
 
         var result = await svc.UpdateAsync(created.Id, Result(), ct);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.IsType<Invalid>(result.Value);
         Assert.Contains(Participants.InvalidSelectionError, result.Errors);
     }
 
@@ -190,7 +190,7 @@ public class CompetitionResultServiceTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = TestDb.CreateFailing();
         var svc = new CompetitionResultService(db);
-        var created = (await svc.CreateAsync(ForMember(), ct)).Value!;
+        var created = (await svc.CreateAsync(ForMember(), ct)).Ok();
         db.FailWith = sqlState;
         db.ConstraintName = constraint;
 
@@ -206,7 +206,7 @@ public class CompetitionResultServiceTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = TestDb.Create();
         var svc = new CompetitionResultService(db);
-        var created = (await svc.CreateAsync(ForMember(), ct)).Value!;
+        var created = (await svc.CreateAsync(ForMember(), ct)).Ok();
 
         Assert.True(await svc.DeleteAsync(created.Id, ct));
         Assert.False(await svc.DeleteAsync(created.Id, ct));
@@ -236,7 +236,7 @@ public class CompetitionParticipantServiceTests
         var result = await new CompetitionParticipantService(db).RegisterAsync(input, ct);
 
         Assert.True(result.IsSuccess);
-        Assert.NotEqual(postedId, result.Value!.Id);
+        Assert.NotEqual(postedId, result.Ok().Id);
     }
 
     [Theory]
@@ -297,7 +297,7 @@ public class CompetitionParticipantServiceTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = TestDb.Create();
         var svc = new CompetitionParticipantService(db);
-        var created = (await svc.RegisterAsync(ForMember(), ct)).Value!;
+        var created = (await svc.RegisterAsync(ForMember(), ct)).Ok();
 
         Assert.True(await svc.RemoveAsync(created.Id, ct));
         Assert.False(await svc.RemoveAsync(created.Id, ct));

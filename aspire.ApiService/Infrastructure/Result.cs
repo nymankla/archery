@@ -1,40 +1,37 @@
 namespace aspire.ApiService.Infrastructure;
 
-/// <summary>Why an operation failed; endpoints map it to a status code in one place.</summary>
-public enum ErrorKind
+/// <summary>
+/// What a service operation returns: its value, or why it failed. Endpoints turn the case into a status in one
+/// place (<c>EndpointResults.ToHttpResult</c>). Each case converts to the union, so a service writes
+/// <c>return new Invalid("...")</c>.
+/// </summary>
+public union Result<T>(Success<T>, Invalid, NotFound)
 {
-    /// <summary>The request was understood but breaks a rule (400).</summary>
-    Validation,
+    public bool IsSuccess => this is Success<T>;
 
-    /// <summary>The addressed resource does not exist (404).</summary>
-    NotFound
+    /// <summary>Why the operation failed; empty when it succeeded.</summary>
+    public IReadOnlyList<string> Errors => this switch
+    {
+        Invalid invalid => invalid.Errors,
+        NotFound notFound => [notFound.Error],
+        _ => []
+    };
 }
 
-public sealed class Result<T>
+/// <summary>The operation succeeded.</summary>
+public sealed record Success<T>(T Value);
+
+/// <summary>The request was understood but breaks a rule (400).</summary>
+public sealed record Invalid
 {
-    public bool IsSuccess { get; }
-    public T? Value { get; }
+    public Invalid(params IEnumerable<string> errors)
+    {
+        var list = errors.ToArray();
+        Errors = list.Length == 0 ? ["Unknown error."] : list;
+    }
+
     public IReadOnlyList<string> Errors { get; }
-    public ErrorKind? Kind { get; }
-
-    Result(bool isSuccess, T? value, IReadOnlyList<string> errors, ErrorKind? kind)
-    {
-        IsSuccess = isSuccess;
-        Value = value;
-        Errors = errors;
-        Kind = kind;
-    }
-
-    public static Result<T> Success(T? value) => new(true, value, [], null);
-
-    public static Result<T> Failure(params string[] errors)
-        => new(false, default, errors.Length == 0 ? ["Unknown error."] : errors, ErrorKind.Validation);
-
-    public static Result<T> Failure(IEnumerable<string> errors)
-    {
-        var errorList = errors as IReadOnlyList<string> ?? errors.ToArray();
-        return new(false, default, errorList.Count == 0 ? ["Unknown error."] : errorList, ErrorKind.Validation);
-    }
-
-    public static Result<T> NotFound(string error) => new(false, default, [error], ErrorKind.NotFound);
 }
+
+/// <summary>The addressed resource does not exist (404).</summary>
+public sealed record NotFound(string Error);

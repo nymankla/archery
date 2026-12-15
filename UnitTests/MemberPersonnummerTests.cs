@@ -35,7 +35,7 @@ public class MemberPersonnummerTests
         var result = PersonnummerParser.Normalize(input);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(expected, result.Value);
+        Assert.Equal(expected, result.Ok());
     }
 
     [Theory]
@@ -60,7 +60,7 @@ public class MemberPersonnummerTests
         var member = await svc.CreateAsync(NewMember("Anna", "Optional"), ct);
 
         Assert.True(member.IsSuccess);
-        Assert.Null(member.Value!.Personnummer);
+        Assert.Null(member.Ok().Personnummer);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class MemberPersonnummerTests
         var member = await svc.CreateAsync(NewMember("Anna", "Normalized", "900101-0017"), ct);
 
         Assert.True(member.IsSuccess);
-        Assert.Equal("199001010017", member.Value!.Personnummer);
+        Assert.Equal("199001010017", member.Ok().Personnummer);
     }
 
     [Fact]
@@ -98,15 +98,15 @@ public class MemberPersonnummerTests
         var svc = new MemberService(db);
         var created = await svc.CreateAsync(NewMember("Anna", "Keep", "900101-0017"), ct);
 
-        Assert.True(created.IsSuccess);
-        created.Value!.Phone = "123";
-        created.Value.Personnummer = "19900101-0017";
+        var member = created.Ok();
+        member.Phone = "123";
+        member.Personnummer = "19900101-0017";
 
-        var updated = await svc.UpdateAsync(created.Value.Id, created.Value, ct);
+        var updated = await svc.UpdateAsync(member.Id, member, ct);
 
         Assert.True(updated.IsSuccess);
-        Assert.Equal("199001010017", updated.Value!.Personnummer);
-        Assert.Equal("123", updated.Value.Phone);
+        Assert.Equal("199001010017", updated.Ok().Personnummer);
+        Assert.Equal("123", updated.Ok().Phone);
     }
 
     static FormFile Csv(string content)

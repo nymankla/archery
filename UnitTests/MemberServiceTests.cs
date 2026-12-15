@@ -48,7 +48,7 @@ public class MemberServiceTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = TestDb.Create();
         var svc = new MemberService(db);
-        var created = (await svc.CreateAsync(NewMember(), ct)).Value!;
+        var created = (await svc.CreateAsync(NewMember(), ct)).Ok();
 
         Assert.Equal("Anna", (await svc.GetByIdAsync(created.Id, ct))?.FirstName);
         Assert.Null(await svc.GetByIdAsync(Guid.NewGuid(), ct));
@@ -65,7 +65,7 @@ public class MemberServiceTests
 
         var result = await new MemberService(db).CreateAsync(input, ct);
 
-        Assert.NotEqual(postedId, result.Value!.Id);
+        Assert.NotEqual(postedId, result.Ok().Id);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class MemberServiceTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = TestDb.Create();
         var svc = new MemberService(db);
-        var created = (await svc.CreateAsync(NewMember(), ct)).Value!;
+        var created = (await svc.CreateAsync(NewMember(), ct)).Ok();
 
         var result = await svc.UpdateAsync(created.Id, new Member
         {
@@ -117,7 +117,7 @@ public class MemberServiceTests
         }, ct);
 
         Assert.True(result.IsSuccess);
-        var updated = result.Value!;
+        var updated = result.Ok();
         Assert.Equal(created.Id, updated.Id);
         Assert.Equal("Ny", updated.FirstName);
         Assert.Equal("Namn", updated.LastName);
@@ -139,7 +139,7 @@ public class MemberServiceTests
 
         var result = await new MemberService(db).UpdateAsync(Guid.NewGuid(), NewMember(), ct);
 
-        Assert.Equal(ErrorKind.NotFound, result.Kind);
+        Assert.IsType<NotFound>(result.Value);
     }
 
     [Fact]
@@ -148,11 +148,11 @@ public class MemberServiceTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = TestDb.Create();
         var svc = new MemberService(db);
-        var created = (await svc.CreateAsync(NewMember(), ct)).Value!;
+        var created = (await svc.CreateAsync(NewMember(), ct)).Ok();
 
         var result = await svc.UpdateAsync(created.Id, NewMember(personnummer: "not-a-number"), ct);
 
-        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.IsType<Invalid>(result.Value);
         Assert.Contains("Personnummer is invalid.", result.Errors);
     }
 
@@ -163,7 +163,7 @@ public class MemberServiceTests
         await using var db = TestDb.Create();
         var svc = new MemberService(db);
         await svc.CreateAsync(NewMember(personnummer: Personnummer), ct);
-        var other = (await svc.CreateAsync(NewMember("Bo"), ct)).Value!;
+        var other = (await svc.CreateAsync(NewMember("Bo"), ct)).Ok();
 
         var result = await svc.UpdateAsync(other.Id, NewMember("Bo", personnummer: Personnummer), ct);
 
@@ -176,7 +176,7 @@ public class MemberServiceTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = TestDb.CreateFailing();
         var svc = new MemberService(db);
-        var created = (await svc.CreateAsync(NewMember(), ct)).Value!;
+        var created = (await svc.CreateAsync(NewMember(), ct)).Ok();
         db.FailWith = PostgresErrorCodes.UniqueViolation;
 
         var result = await svc.UpdateAsync(created.Id, NewMember(personnummer: Personnummer), ct);
@@ -190,7 +190,7 @@ public class MemberServiceTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = TestDb.Create();
         var svc = new MemberService(db);
-        var created = (await svc.CreateAsync(NewMember(), ct)).Value!;
+        var created = (await svc.CreateAsync(NewMember(), ct)).Ok();
 
         Assert.True(await svc.DeleteAsync(created.Id, ct));
         Assert.False(await svc.DeleteAsync(created.Id, ct));
@@ -244,7 +244,7 @@ public class MemberServiceTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = TestDb.Create();
         var svc = new MemberService(db);
-        var existing = (await svc.CreateAsync(NewMember(), ct)).Value!;
+        var existing = (await svc.CreateAsync(NewMember(), ct)).Ok();
 
         var result = await svc.ImportAsync(TestDb.Csv(
             Header + "Ny,Namn,1990-01-01,anna@example.se,19900101-0017,070,Storgatan 1,2021-04-05,false,barebow\n"), ct);

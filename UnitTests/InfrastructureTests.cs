@@ -57,47 +57,57 @@ public class ResultTests
     [Fact]
     public void Success_CarriesTheValueAndNoErrors()
     {
-        var result = Result<int>.Success(5);
+        Result<int> result = new Success<int>(5);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(5, result.Value);
+        Assert.Equal(5, result.Ok());
         Assert.Empty(result.Errors);
-        Assert.Null(result.Kind);
     }
 
     [Fact]
-    public void Failure_IsAValidationError()
+    public void Invalid_CarriesItsErrors()
     {
-        var result = Result<int>.Failure("One", "Two");
+        Result<int> result = new Invalid("One", "Two");
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.IsType<Invalid>(result.Value);
         Assert.Equal(["One", "Two"], result.Errors);
     }
 
     [Fact]
-    public void Failure_AcceptsAnyEnumerable()
+    public void Invalid_AcceptsAnyEnumerable()
     {
-        var result = Result<int>.Failure(Enumerable.Repeat("One", 2));
+        var invalid = new Invalid(Enumerable.Repeat("One", 2));
 
-        Assert.Equal(["One", "One"], result.Errors);
+        Assert.Equal(["One", "One"], invalid.Errors);
     }
 
     [Fact]
-    public void Failure_NeverHasAnEmptyErrorList()
+    public void Invalid_NeverHasAnEmptyErrorList()
     {
-        Assert.Equal(["Unknown error."], Result<int>.Failure().Errors);
-        Assert.Equal(["Unknown error."], Result<int>.Failure(Enumerable.Empty<string>()).Errors);
+        Assert.Equal(["Unknown error."], new Invalid().Errors);
+        Assert.Equal(["Unknown error."], new Invalid(Enumerable.Empty<string>()).Errors);
     }
 
     [Fact]
-    public void NotFound_HasItsOwnKind()
+    public void NotFound_ReportsItsMessageAsTheOnlyError()
     {
-        var result = Result<int>.NotFound("Missing.");
+        Result<int> result = new NotFound("Missing.");
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(ErrorKind.NotFound, result.Kind);
+        Assert.IsType<NotFound>(result.Value);
         Assert.Equal(["Missing."], result.Errors);
+    }
+
+    [Fact]
+    public void Ok_FailsTheTestWithTheErrorsWhenTheResultIsNoSuccess()
+    {
+        Result<int> result = new Invalid("Name is required.");
+
+        var ex = Assert.Throws<Xunit.Sdk.XunitException>(() => result.Ok());
+
+        Assert.Contains("Invalid", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("Name is required.", ex.Message, StringComparison.Ordinal);
     }
 }
 
@@ -131,7 +141,7 @@ public class PersonnummerParserTests
         var result = PersonnummerParser.Normalize(input);
 
         Assert.True(result.IsSuccess);
-        Assert.Null(result.Value);
+        Assert.Null(result.Ok());
     }
 
     [Theory]
@@ -141,7 +151,7 @@ public class PersonnummerParserTests
     [InlineData(" 19900101-0017 ", "199001010017")]
     public void Normalize_WorksOutTheCentury(string input, string expected)
     {
-        Assert.Equal(expected, PersonnummerParser.Normalize(input).Value);
+        Assert.Equal(expected, PersonnummerParser.Normalize(input).Ok());
     }
 
     [Theory]
@@ -159,7 +169,7 @@ public class PersonnummerParserTests
     [InlineData("19121212+1212", "191212121212")] // with a four-digit year the "+" adds nothing
     public void Normalize_AcceptsEveryWrittenForm(string input, string expected)
     {
-        Assert.Equal(expected, PersonnummerParser.Normalize(input).Value);
+        Assert.Equal(expected, PersonnummerParser.Normalize(input).Ok());
     }
 
     [Theory]
@@ -186,7 +196,7 @@ public class PersonnummerParserTests
     [InlineData("270101+0015", "182701010015")] // "+" goes back a century from the latest possible year, 1927
     public void Normalize_PicksTheCenturyFromToday(string input, string expected)
     {
-        Assert.Equal(expected, PersonnummerParser.Normalize(input, new DateOnly(2026, 12, 15)).Value);
+        Assert.Equal(expected, PersonnummerParser.Normalize(input, new DateOnly(2026, 12, 15)).Ok());
     }
 
     [Theory]
@@ -194,7 +204,7 @@ public class PersonnummerParserTests
     [InlineData("991231-0019", "199912310019")]
     public void Normalize_HandlesTheTurnOfTheCentury(string input, string expected)
     {
-        Assert.Equal(expected, PersonnummerParser.Normalize(input, new DateOnly(2000, 1, 1)).Value);
+        Assert.Equal(expected, PersonnummerParser.Normalize(input, new DateOnly(2000, 1, 1)).Ok());
     }
 
     // \d matched these, and int.Parse then threw instead of the value being rejected.
