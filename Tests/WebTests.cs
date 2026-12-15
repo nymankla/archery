@@ -1,23 +1,15 @@
-using Microsoft.Extensions.Logging;
-
 namespace Tests;
 
-public class WebTests
+public class WebTests(TestAppHost host)
 {
     [Fact]
     public async Task GetWebResourceRootReturnsOkStatusCode()
     {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
+        var ct = TestContext.Current.CancellationToken;
+        await host.App.ResourceNotifications.WaitForResourceHealthyAsync("webfrontend", ct).WaitAsync(TestAppHost.DefaultTimeout, ct);
 
-        await using var app = await TestAppHost.StartAsync(LogLevel.Debug, cancellationToken);
+        var response = await host.App.CreateHttpClient("webfrontend").GetAsync(new Uri("/", UriKind.Relative), ct);
 
-        // Act
-        var httpClient = app.CreateHttpClient("webfrontend");
-        await app.ResourceNotifications.WaitForResourceHealthyAsync("webfrontend", cancellationToken).WaitAsync(TestAppHost.DefaultTimeout, cancellationToken);
-        var response = await httpClient.GetAsync("/", cancellationToken);
-
-        // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 }

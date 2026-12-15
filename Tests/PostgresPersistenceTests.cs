@@ -3,23 +3,17 @@ using aspire.ApiService.Infrastructure;
 using Archery.Data.Models;
 using aspire.ApiService.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 
 namespace Tests;
 
-public class PostgresPersistenceTests
+public class PostgresPersistenceTests(TestAppHost host)
 {
     [Fact]
     public async Task MembershipFeeService_CreateAsync_ReturnsValidationError_ForDuplicateMemberYear()
     {
         var ct = TestContext.Current.CancellationToken;
 
-        await using var app = await TestAppHost.StartAsync(LogLevel.Warning, ct);
-        await app.WaitForMigrationsAsync(ct);
-
-        var connectionString = await app.GetConnectionStringAsync("db", ct)
-            ?? throw new InvalidOperationException("Connection string for 'db' was not resolved.");
+        var connectionString = await host.GetMigratedDatabaseAsync(ct);
         var memberId = Guid.NewGuid();
         var year = DateTime.Today.Year;
 
@@ -69,11 +63,7 @@ public class PostgresPersistenceTests
     {
         var ct = TestContext.Current.CancellationToken;
 
-        await using var app = await TestAppHost.StartAsync(LogLevel.Warning, ct);
-        await app.WaitForMigrationsAsync(ct);
-
-        var connectionString = await app.GetConnectionStringAsync("db", ct)
-            ?? throw new InvalidOperationException("Connection string for 'db' was not resolved.");
+        var connectionString = await host.GetMigratedDatabaseAsync(ct);
         var competitionId = Guid.NewGuid();
         var memberId = Guid.NewGuid();
 
@@ -132,19 +122,9 @@ public class PostgresPersistenceTests
     {
         var ct = TestContext.Current.CancellationToken;
 
-        await using var app = await TestAppHost.StartAsync(LogLevel.Warning, ct);
-        await app.WaitForMigrationsAsync(ct);
+        var connectionString = await host.GetMigratedDatabaseAsync(ct);
 
-        var connectionString = await app.GetConnectionStringAsync("db", ct)
-            ?? throw new InvalidOperationException("Connection string for 'db' was not resolved.");
-
-        // The postgres volume is persistent, so remove any member left behind by an earlier run.
         const string personnummer = "199001010017";
-        await using (var db = CreateDb(connectionString))
-        {
-            await db.Members.Where(m => m.Personnummer == personnummer).ExecuteDeleteAsync(ct);
-        }
-
         await using (var db = CreateDb(connectionString))
         {
             db.Members.Add(new Member
