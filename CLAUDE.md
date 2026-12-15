@@ -50,6 +50,9 @@ URLs. Culture defaults to `sv-SE` (`Locale` config key).
 
 - Package versions live only in `Directory.Packages.props` (central package management); csprojs list
   names. MAUI is the exception (`VersionOverride="$(MauiVersion)"`).
+- C# 15 (the .NET 11 default): use union types (`public union Pet(Cat, Dog);`, matched with an exhaustive
+  `switch`) where they make code simpler, such as a value that is one of a few known cases. Don't rewrite working
+  code only to use them, and check JSON serialization before a union reaches the `Archery.Client` wire types.
 - `Directory.Build.props` turns on `AnalysisLevel=latest-recommended` + `EnforceCodeStyleInBuild`;
   rule tuning is in `.editorconfig`. Keep new code warning-free; log via `[LoggerMessage]` (CA1848).
 
