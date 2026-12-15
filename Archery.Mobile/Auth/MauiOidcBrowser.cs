@@ -38,13 +38,9 @@ public sealed class MauiOidcBrowser : IOidcBrowser
                 ResultType = BrowserResultType.Success
             };
         }
-        catch (TaskCanceledException)
-        {
-            // The user dismissed the Custom Tab.
-            return new BrowserResult { ResultType = BrowserResultType.UserCancel };
-        }
         catch (OperationCanceledException)
         {
+            // The user dismissed the Custom Tab (TaskCanceledException derives from this).
             return new BrowserResult { ResultType = BrowserResultType.UserCancel };
         }
         catch (Exception ex)

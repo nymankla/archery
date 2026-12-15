@@ -6,7 +6,7 @@ namespace Archery.Mobile.Views;
 public partial class ResultEditPage : ContentPage, IQueryAttributable
 {
     readonly ResultEditViewModel _vm;
-    Guid _competitionId;
+    Guid? _competitionId;
     Guid? _resultId;
     Guid? _fromParticipantId;
     bool _initialised;
@@ -19,7 +19,7 @@ public partial class ResultEditPage : ContentPage, IQueryAttributable
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
-        _competitionId = query.GetGuid(Routes.CompetitionIdKey) ?? Guid.Empty;
+        _competitionId = query.GetGuid(Routes.CompetitionIdKey);
         _resultId = query.GetGuid(Routes.ResultIdKey);
         // Set when opened from a registration, to pre-fill that archer and their classes.
         _fromParticipantId = query.GetGuid(Routes.FromParticipantIdKey);
@@ -29,11 +29,11 @@ public partial class ResultEditPage : ContentPage, IQueryAttributable
     {
         base.OnAppearing();
 
-        if (_initialised || _competitionId == Guid.Empty)
+        if (_initialised || _competitionId is not { } id)
             return;
 
         _initialised = true;
-        await _vm.InitialiseAsync(_competitionId, _resultId, _fromParticipantId);
+        await _vm.InitialiseAsync(id, _resultId, _fromParticipantId);
     }
 
     void OnMemberClicked(object? sender, EventArgs e) => _vm.Kind = ParticipantKind.Member;

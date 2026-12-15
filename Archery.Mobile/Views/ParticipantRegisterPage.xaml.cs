@@ -6,7 +6,7 @@ namespace Archery.Mobile.Views;
 public partial class ParticipantRegisterPage : ContentPage, IQueryAttributable
 {
     readonly ParticipantRegisterViewModel _vm;
-    Guid _competitionId;
+    Guid? _competitionId;
     bool _initialised;
 
     public ParticipantRegisterPage(ParticipantRegisterViewModel vm)
@@ -16,17 +16,17 @@ public partial class ParticipantRegisterPage : ContentPage, IQueryAttributable
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query) =>
-        _competitionId = query.GetGuid(Routes.CompetitionIdKey) ?? Guid.Empty;
+        _competitionId = query.GetGuid(Routes.CompetitionIdKey);
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
 
-        if (_initialised || _competitionId == Guid.Empty)
+        if (_initialised || _competitionId is not { } id)
             return;
 
         _initialised = true;
-        await _vm.InitialiseAsync(_competitionId);
+        await _vm.InitialiseAsync(id);
     }
 
     void OnMemberClicked(object? sender, EventArgs e) => _vm.Kind = ParticipantKind.Member;
