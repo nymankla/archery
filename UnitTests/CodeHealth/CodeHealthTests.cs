@@ -49,7 +49,6 @@ public sealed class CodeHealthTests
     internal static readonly Dictionary<string, Allowance> Baseline = new(StringComparer.Ordinal)
     {
         ["ArcheryApiClient.SendAsJsonAsync"] = new(Parameters: 5),
-        ["ArcheryDbContext.OnModelCreating"] = new(Lines: 144),
         ["DashboardViewModel.LoadAsync"] = new(Lines: 39),
         ["ExternalParticipantsViewModel.LoadAsync"] = new(Lines: 33),
         ["ResultEditViewModel.SaveAsync"] = new(Lines: 34),
