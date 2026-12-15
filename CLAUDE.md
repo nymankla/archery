@@ -40,6 +40,8 @@ URLs. Culture defaults to `sv-SE` (`Locale` config key).
   `Archery.Mobile` report nothing, and integration tests don't count toward the API they start.
 - `aspire.Web.Tests` (bUnit): components derive from `WebTest`, which runs the real `ArcheryApiClient` on a `FakeApi`;
   an unplanned GET throws. `WebFactory` hosts the whole web app, with only Keycloak and the API swapped out.
+- `Tests/TestAppHost.cs` starts the real AppHost once for all integration tests, on empty containers that are removed
+  afterwards. Keep it that way: the tests write rows and must never reach the development database.
 - `UnitTests/ApiFactory.cs` hosts the real API in-process (test auth, in-memory EF) for endpoint tests;
   `TestDb` simulates PostgreSQL rejecting a save. In-memory EF proves neither SQL translation nor constraints:
   those need `Tests/PostgresPersistenceTests.cs`. `ApiAuthorizationTests` fails on any route left unprotected.
