@@ -255,9 +255,7 @@ else
 
     async Task Reload()
     {
-        (var loaded, loadError) = await Api.GetMembersAsync().TryAsync();
-        if (loadError is null)
-            members = loaded ?? [];
+        loadError = (await Api.GetMembersAsync().TryAsync()).OnSuccess(loaded => members = loaded ?? []);
     }
 
     void ShowAddForm()
@@ -326,10 +324,18 @@ else
         exporting = true;
         try
         {
-            (var file, pageError) = await Api.ExportMembersAsync(format).TryAsync();
-            if (file != null)
+            switch (await Api.ExportMembersAsync(format).TryAsync())
             {
-                await FileDownloader.SaveAsync(file);
+                case Fetched<ExportedFile?>({ } file):
+                    pageError = null;
+                    await FileDownloader.SaveAsync(file);
+                    break;
+                case Fetched<ExportedFile?>:
+                    pageError = null;
+                    break;
+                case ApiError error:
+                    pageError = error;
+                    break;
             }
         }
         finally

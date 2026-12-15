@@ -8,14 +8,14 @@ public class ApiCallsTests
     public async Task Success_GivesNoError()
     {
         Assert.Null(await Task.CompletedTask.TryAsync());
-        Assert.Equal((5, null), await Task.FromResult(5).TryAsync());
+        Assert.Equal(new Fetched<int>(5), (await Task.FromResult(5).TryAsync()).Value);
     }
 
     [Fact]
     public async Task ApiFailure_BecomesTheError()
     {
         Assert.Same(Error, await Task.FromException(new ArcheryApiException(Error)).TryAsync());
-        Assert.Equal((null, Error), await Task.FromException<string>(new ArcheryApiException(Error)).TryAsync());
+        Assert.Same(Error, (await Task.FromException<string>(new ArcheryApiException(Error)).TryAsync()).Value);
     }
 
     public static TheoryData<string, Exception> NoAnswer => new()
@@ -33,9 +33,8 @@ public class ApiCallsTests
         Assert.NotEmpty(cause);
         Assert.Equal("The server did not answer.", (await Task.FromException(exception).TryAsync())?.Summary);
 
-        var (value, error) = await Task.FromException<string>(exception).TryAsync();
-        Assert.Null(value);
-        Assert.Equal(503, error?.StatusCode);
+        var result = await Task.FromException<string>(exception).TryAsync();
+        Assert.Equal(503, Assert.IsType<ApiError>(result.Value).StatusCode);
     }
 
     [Fact]
@@ -49,4 +48,38 @@ public class ApiCallsTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => Task.FromException(new InvalidOperationException()).TryAsync());
         await Assert.ThrowsAsync<InvalidOperationException>(() => Task.FromException<int>(new InvalidOperationException()).TryAsync());
     }
+
+    [Fact]
+    public void OnSuccess_UsesTheValueAndReturnsNoError()
+    {
+        ApiResult<int> result = new Fetched<int>(5);
+        var used = 0;
+
+        Assert.Null(result.OnSuccess(v => used = v));
+        Assert.Equal(5, used);
+    }
+
+    [Fact]
+    public void OnSuccess_PassesAnEmptyAnswerOnAsNull()
+    {
+        ApiResult<string?> result = new Fetched<string?>(null);
+        var used = "not called";
+
+        Assert.Null(result.OnSuccess(v => used = v));
+        Assert.Null(used);
+    }
+
+    [Fact]
+    public void OnSuccess_ReturnsTheErrorWithoutUsingAValue()
+    {
+        ApiResult<int> result = Error;
+        var called = false;
+
+        Assert.Same(Error, result.OnSuccess(_ => called = true));
+        Assert.False(called);
+    }
+
+    [Fact]
+    public void OnSuccess_RejectsAnEmptyResult() =>
+        Assert.Throws<InvalidOperationException>(() => default(ApiResult<int>).OnSuccess(_ => { }));
 }

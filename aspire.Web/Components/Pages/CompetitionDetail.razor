@@ -508,9 +508,10 @@ else
         var participantsTask = LoadParticipants();
         var resultsTask = LoadResults();
 
-        (var loaded, var competitionError) = await competitionTask;
-        (members, var membersError) = await membersTask;
-        (externalParticipants, var externalsError) = await externalsTask;
+        Competition? loaded = null;
+        var competitionError = (await competitionTask).OnSuccess(c => loaded = c);
+        var membersError = (await membersTask).OnSuccess(m => members = m);
+        var externalsError = (await externalsTask).OnSuccess(e => externalParticipants = e);
         var participantsError = await participantsTask;
         var resultsError = await resultsTask;
 
@@ -521,18 +522,12 @@ else
 
     async Task<ApiError?> LoadParticipants()
     {
-        (var loaded, var error) = await Api.GetParticipantsByCompetitionAsync(Id).TryAsync();
-        if (error is null)
-            competitionParticipants = loaded ?? [];
-        return error;
+        return (await Api.GetParticipantsByCompetitionAsync(Id).TryAsync()).OnSuccess(loaded => competitionParticipants = loaded ?? []);
     }
 
     async Task<ApiError?> LoadResults()
     {
-        (var loaded, var error) = await Api.GetResultsByCompetitionAsync(Id).TryAsync();
-        if (error is null)
-            results = loaded ?? [];
-        return error;
+        return (await Api.GetResultsByCompetitionAsync(Id).TryAsync()).OnSuccess(loaded => results = loaded ?? []);
     }
 
     async Task ReloadParticipants() => loadError = await LoadParticipants();

@@ -182,16 +182,14 @@ else
 
     async Task LoadAsync()
     {
-        (member, loadError) = await Api.GetMemberAsync(Id).TryAsync();
+        loadError = (await Api.GetMemberAsync(Id).TryAsync()).OnSuccess(loaded => member = loaded);
         if (loadError is null)
             await ReloadFees();
     }
 
     async Task ReloadFees()
     {
-        (var loaded, loadError) = await Api.GetFeesByMemberAsync(Id).TryAsync();
-        if (loadError is null)
-            fees = loaded ?? [];
+        loadError = (await Api.GetFeesByMemberAsync(Id).TryAsync()).OnSuccess(loaded => fees = loaded ?? []);
     }
 
     void ShowAddFeeForm()

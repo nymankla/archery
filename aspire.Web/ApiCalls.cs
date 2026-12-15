@@ -21,22 +21,22 @@ public static class ApiCalls
             await call;
             return null;
         }
-        catch (Exception ex) when (ErrorFor(ex) is not null)
+        catch (Exception ex) when (ErrorFor(ex) is { } error)
         {
-            return ErrorFor(ex);
+            return error;
         }
     }
 
     /// <summary>As <see cref="TryAsync(Task)"/>, keeping the call's result on success.</summary>
-    public static async Task<(T? Value, ApiError? Error)> TryAsync<T>(this Task<T> call)
+    public static async Task<ApiResult<T>> TryAsync<T>(this Task<T> call)
     {
         try
         {
-            return (await call, null);
+            return new Fetched<T>(await call);
         }
-        catch (Exception ex) when (ErrorFor(ex) is not null)
+        catch (Exception ex) when (ErrorFor(ex) is { } error)
         {
-            return (default, ErrorFor(ex));
+            return error;
         }
     }
 

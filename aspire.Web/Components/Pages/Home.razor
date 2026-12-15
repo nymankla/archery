@@ -213,5 +213,5 @@ else if (data != null)
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
-    async Task LoadAsync() => (data, loadError) = await Api.GetDashboardAsync().TryAsync();
+    async Task LoadAsync() => loadError = (await Api.GetDashboardAsync().TryAsync()).OnSuccess(loaded => data = loaded);
 }
