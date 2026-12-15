@@ -1,3 +1,5 @@
+using Archery.Client;
+
 namespace Archery.Data.Models;
 
 /// <summary>
@@ -8,16 +10,12 @@ namespace Archery.Data.Models;
 /// enforces the rule with a check constraint (see <c>ConfigureSingleParticipant</c> in
 /// <c>ArcheryDbContext</c>); services validate it first so the client gets a readable error.
 /// </remarks>
-public interface IHasParticipant
-{
-    Guid? MemberId { get; }
-    Guid? ExternalParticipantId { get; }
-}
+public interface IHasParticipant : IHasParticipantIds;
 
 public static class Participants
 {
     public const string InvalidSelectionError = "Exactly one of MemberId or ExternalParticipantId must be provided.";
 
     public static bool HasExactlyOneParticipant(this IHasParticipant row)
-        => (row.MemberId is null) != (row.ExternalParticipantId is null);
+        => Participant.FromIds(row.MemberId, row.ExternalParticipantId) is not null;
 }

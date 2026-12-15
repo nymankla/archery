@@ -210,15 +210,11 @@ public sealed partial class CompetitionDetailViewModel(
         foreach (var result in results.OrderByDescending(r => r.TotalScore).ThenByDescending(r => r.XCount))
             Results.Add(result);
 
-        var scored = _allResults
-            .Select(r => r.MemberId ?? r.ExternalParticipantId)
-            .Where(id => id.HasValue)
-            .Select(id => id!.Value)
-            .ToHashSet();
+        var scored = _allResults.Select(r => r.ToParticipant()).ToHashSet();
 
         AwaitingResult.Clear();
         foreach (var participant in _allParticipants
-                     .Where(p => !scored.Contains(p.MemberId ?? p.ExternalParticipantId ?? Guid.Empty))
+                     .Where(p => !scored.Contains(p.ToParticipant()))
                      .OrderBy(p => p.ParticipantName))
         {
             AwaitingResult.Add(participant);

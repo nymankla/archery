@@ -110,8 +110,7 @@ public sealed partial class ResultEditViewModel(
         var result = results.FirstOrDefault(r => r.Id == resultId)
             ?? throw new InvalidOperationException("Result not found.");
 
-        Apply(result.MemberId, result.ExternalParticipantId,
-            result.BowClass, result.AgeClass, result.Gender);
+        Apply(result.ToParticipant(), result.BowClass, result.AgeClass, result.Gender);
 
         TotalScore = result.TotalScore.ToString(CultureInfo.CurrentCulture);
         XCount = result.XCount.ToString(CultureInfo.CurrentCulture);
@@ -132,13 +131,12 @@ public sealed partial class ResultEditViewModel(
         if (participant is null)
             return;
 
-        Apply(participant.MemberId, participant.ExternalParticipantId,
-            participant.BowClass, participant.AgeClass, participant.Gender);
+        Apply(participant.ToParticipant(), participant.BowClass, participant.AgeClass, participant.Gender);
     }
 
-    void Apply(Guid? memberId, Guid? externalId, BowClass bow, AgeClass age, Gender gender)
+    void Apply(Participant who, BowClass bow, AgeClass age, Gender gender)
     {
-        SelectParticipant(memberId, externalId);
+        SelectParticipant(who);
         BowClass = bow;
         AgeClass = age;
         Gender = gender;
@@ -147,7 +145,7 @@ public sealed partial class ResultEditViewModel(
     [RelayCommand]
     async Task SaveAsync(CancellationToken ct)
     {
-        if (!CanSave || Selected is null)
+        if (!CanSave || SelectedParticipant is not { } who)
             return;
 
         // CanSave already required both to parse (ScoreError is null).
@@ -159,8 +157,8 @@ public sealed partial class ResultEditViewModel(
         {
             Id = _resultId ?? Guid.Empty,
             CompetitionId = _competitionId,
-            MemberId = SelectedMemberId,
-            ExternalParticipantId = SelectedExternalParticipantId,
+            MemberId = who.MemberId,
+            ExternalParticipantId = who.ExternalParticipantId,
             BowClass = BowClass,
             AgeClass = AgeClass,
             Gender = Gender,

@@ -60,6 +60,9 @@ URLs. Culture defaults to `sv-SE` (`Locale` config key).
 
 - `Archery.Client` is the wire contract: the API binds and returns its types (mapped in
   `aspire.ApiService/Contracts/ContractMapping.cs`) and uses its enums via `WireEnums.props`.
+- Registrations, results and attendance belong to a member **or** a guest (two nullable ids on the wire and in
+  the database). Read the pair with `row.ToParticipant()` (union `Participant`, `Archery.Client/Participant.cs`) and
+  write it back from `who.MemberId` / `who.ExternalParticipantId`; never branch on `MemberId.HasValue`.
 - Enums cross the wire as **integers** (no `JsonStringEnumConverter`) and are stored as strings: never
   reorder or rename them (`Archery.Client/Models/ArcheryModels.cs`).
 - Services return the union `Result<T>` (`Infrastructure/Result.cs`): `new Success<T>(value)`, `new Invalid(...)`

@@ -15,8 +15,7 @@ public sealed record ParticipantOption(Guid Id, string Name, string? Detail);
 /// The row being edited belongs to exactly one of a member or an external participant (the
 /// SingleParticipant check constraints). Rather than letting both ids be set and nulling one
 /// before posting, the form offers a single choice through <see cref="Kind"/>, so an invalid
-/// combination cannot be expressed. Use <see cref="SelectedMemberId"/> and
-/// <see cref="SelectedExternalParticipantId"/> when building the request.
+/// combination cannot be expressed. Use <see cref="SelectedParticipant"/> when building the request.
 /// </remarks>
 public abstract partial class ParticipantFormViewModel(ILogger logger) : BaseViewModel(logger)
 {
@@ -54,10 +53,8 @@ public abstract partial class ParticipantFormViewModel(ILogger logger) : BaseVie
 
     public abstract bool CanSave { get; }
 
-    /// <summary>Set only when a member is picked: exactly one of the two ids is ever non-null.</summary>
-    protected Guid? SelectedMemberId => IsMember ? Selected?.Id : null;
-
-    protected Guid? SelectedExternalParticipantId => IsMember ? null : Selected?.Id;
+    /// <summary>The picked member or guest; null until something is picked.</summary>
+    protected Participant? SelectedParticipant => Selected is null ? null : (Participant?)Participant.Of(Kind, Selected.Id);
 
     /// <summary>False once the participant is fixed, e.g. when editing an existing result.</summary>
     protected virtual bool AllowsParticipantChange => true;
@@ -78,14 +75,12 @@ public abstract partial class ParticipantFormViewModel(ILogger logger) : BaseVie
         ApplyFilter();
     }
 
-    /// <summary>Shows <paramref name="memberId"/> or <paramref name="externalId"/> as the current pick.</summary>
-    protected void SelectParticipant(Guid? memberId, Guid? externalId)
+    /// <summary>Shows <paramref name="participant"/> as the current pick.</summary>
+    protected void SelectParticipant(Participant participant)
     {
-        Kind = memberId.HasValue ? ParticipantKind.Member : ParticipantKind.External;
-
-        var id = memberId ?? externalId;
-        var source = memberId.HasValue ? _allMembers : _allExternals;
-        Selected = source.FirstOrDefault(o => o.Id == id);
+        Kind = participant.Kind;
+        var source = participant is MemberParticipant ? _allMembers : _allExternals;
+        Selected = source.FirstOrDefault(o => o.Id == participant.Id);
     }
 
     partial void OnKindChanged(ParticipantKind value)

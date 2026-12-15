@@ -1,3 +1,4 @@
+using Archery.Client;
 using aspire.ApiService.Infrastructure;
 using Archery.Data.Models;
 
@@ -25,7 +26,7 @@ public record AttendeeInfo(
     string? MemberPersonnummer,
     Guid? ExternalParticipantId,
     string? ExternalParticipantFirstName,
-    string? ExternalParticipantLastName);
+    string? ExternalParticipantLastName) : IHasParticipantIds;
 
 public record SaveAttendanceRequest(
     string? Notes,

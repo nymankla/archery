@@ -91,7 +91,7 @@ public class ExternalParticipant
     public string FullName => $"{FirstName} {LastName}";
 }
 
-public class CompetitionParticipant
+public class CompetitionParticipant : IHasParticipantIds
 {
     public Guid Id { get; set; }
     public Guid CompetitionId { get; set; }
@@ -106,7 +106,7 @@ public class CompetitionParticipant
     public string ParticipantName => Member?.FullName ?? ExternalParticipant?.FullName ?? "Unknown";
 }
 
-public class CompetitionResult
+public class CompetitionResult : IHasParticipantIds
 {
     public Guid Id { get; set; }
     public Guid CompetitionId { get; set; }
@@ -192,7 +192,7 @@ public class TrainingSessionDetail
     public List<TrainingAttendeeInfo> Attendees { get; set; } = [];
 }
 
-public class TrainingAttendeeInfo
+public class TrainingAttendeeInfo : IHasParticipantIds
 {
     public Guid AttendanceId { get; set; }
     public Guid? MemberId { get; set; }

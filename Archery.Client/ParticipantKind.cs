@@ -1,7 +1,8 @@
-namespace Archery.Mobile.Core;
+namespace Archery.Client;
 
 /// <summary>
-/// Whether a competition entry belongs to a club member or a visiting archer.
+/// Whether a competition entry belongs to a club member or a visiting archer: the choice a form offers before an
+/// archer is picked (see <see cref="Participant"/> for the picked one).
 /// </summary>
 /// <remarks>
 /// The database enforces this as exactly-one-of via the CK_*_SingleParticipant check
