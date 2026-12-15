@@ -136,6 +136,6 @@ public class TrainingAttendanceService(ArcheryDbContext db) : ITrainingAttendanc
                 ? (IReadOnlyList<string?>)[a.MemberFirstName, a.MemberLastName, a.MemberPersonnummer, "Member"]
                 : [a.ExternalParticipantFirstName, a.ExternalParticipantLastName, null, "Guest"]);
 
-        return SpreadsheetWriter.Write(format, $"training-attendance-{date:yyyy-MM-dd}", "Attendance", headers, rows);
+        return SpreadsheetWriter.Write(format, $"training-attendance-{date:yyyy-MM-dd}", new ExportTable("Attendance", headers, rows));
     }
 }

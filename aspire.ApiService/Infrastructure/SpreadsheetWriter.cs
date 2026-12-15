@@ -14,6 +14,9 @@ public static class ExportFormats
 
 public record ExportFile(string FileName, string ContentType, byte[] Content);
 
+/// <summary>One sheet of an export: its name (used for .xlsx), the header row and the data rows.</summary>
+public sealed record ExportTable(string SheetName, IReadOnlyList<string> Headers, IEnumerable<IReadOnlyList<string?>> Rows);
+
 /// <summary>Writes tabular data to CSV or .xlsx bytes. Counterpart to <see cref="SpreadsheetParser"/>.</summary>
 public static class SpreadsheetWriter
 {
@@ -35,17 +38,12 @@ public static class SpreadsheetWriter
         => value.Length > 0 && FormulaTriggerChars.Contains(value[0]) ? "'" + value : value;
 
     /// <summary>Writes headers/rows as CSV or .xlsx depending on <paramref name="format"/>, naming the file from <paramref name="fileNameWithoutExtension"/>.</summary>
-    public static ExportFile Write(
-        ExportFormat format,
-        string fileNameWithoutExtension,
-        string sheetName,
-        IReadOnlyList<string> headers,
-        IEnumerable<IReadOnlyList<string?>> rows)
+    public static ExportFile Write(ExportFormat format, string fileNameWithoutExtension, ExportTable table)
     {
-        var rowList = rows as IReadOnlyList<IReadOnlyList<string?>> ?? rows.ToList();
+        var rowList = table.Rows as IReadOnlyList<IReadOnlyList<string?>> ?? table.Rows.ToList();
         return format == ExportFormat.Xlsx
-            ? new ExportFile($"{fileNameWithoutExtension}.xlsx", XlsxContentType, WriteXlsx(sheetName, headers, rowList))
-            : new ExportFile($"{fileNameWithoutExtension}.csv", CsvContentType, WriteCsv(headers, rowList));
+            ? new ExportFile($"{fileNameWithoutExtension}.xlsx", XlsxContentType, WriteXlsx(table.SheetName, table.Headers, rowList))
+            : new ExportFile($"{fileNameWithoutExtension}.csv", CsvContentType, WriteCsv(table.Headers, rowList));
     }
 
     public static byte[] WriteCsv(IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string?>> rows)

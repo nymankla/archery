@@ -48,13 +48,6 @@ public sealed class CodeHealthTests
     /// </summary>
     internal static readonly Dictionary<string, Allowance> Baseline = new(StringComparer.Ordinal)
     {
-        ["ArcheryApiClient.SendAsJsonAsync"] = new(Parameters: 5),
-        ["ExternalParticipantsViewModel.LoadAsync"] = new(Lines: 33),
-        ["TrainingHistoryViewModel.LoadDetailAsync"] = new(Lines: 31),
-        ["ArcheryAuthService.ApplyAsync"] = new(Parameters: 5),
-        ["MauiOidcBrowser.InvokeAsync"] = new(Lines: 40),
-        ["SpreadsheetWriter.Write"] = new(Parameters: 5),
-        ["Extensions.ConfigureOpenTelemetry"] = new(Lines: 33),
     };
 
     /// <summary>Set to a file path to write the full JSON report (the code-health skill's summarize.js reads it).</summary>

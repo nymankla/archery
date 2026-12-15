@@ -125,7 +125,7 @@ public class MemberService(ArcheryDbContext db) : IMemberService
             m.IsActive ? "Active" : "Inactive"
         ]);
 
-        return SpreadsheetWriter.Write(format, "members", "Members", headers, rows);
+        return SpreadsheetWriter.Write(format, "members", new ExportTable("Members", headers, rows));
     }
 
     private async Task<Result<string?>> NormalizeAndValidatePersonnummerAsync(string? personnummer, Guid? memberId, CancellationToken ct)

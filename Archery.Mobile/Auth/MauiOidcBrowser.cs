@@ -17,24 +17,10 @@ public sealed class MauiOidcBrowser : IOidcBrowser
     {
         try
         {
-            var result = await WebAuthenticator.Default.AuthenticateAsync(
-                new WebAuthenticatorOptions
-                {
-                    Url = new Uri(options.StartUrl),
-                    CallbackUrl = new Uri(options.EndUrl),
-                    // Avoids silently reusing a stale Keycloak SSO cookie, which otherwise makes
-                    // "sign in as someone else" impossible without clearing browser data.
-                    PrefersEphemeralWebBrowserSession = true
-                }, cancellationToken);
-
-            // WebAuthenticator hands back the parsed callback parameters; OidcClient wants the
-            // original redirect URL, so reassemble it.
-            var query = string.Join("&", result.Properties.Select(p =>
-                $"{WebUtility.UrlEncode(p.Key)}={WebUtility.UrlEncode(p.Value)}"));
-
+            var result = await WebAuthenticator.Default.AuthenticateAsync(RequestFor(options), cancellationToken);
             return new BrowserResult
             {
-                Response = $"{options.EndUrl}?{query}",
+                Response = RedirectUrl(options.EndUrl, result.Properties),
                 ResultType = BrowserResultType.Success
             };
         }
@@ -51,5 +37,23 @@ public sealed class MauiOidcBrowser : IOidcBrowser
                 Error = ex.Message
             };
         }
+    }
+
+    private static WebAuthenticatorOptions RequestFor(BrowserOptions options) => new()
+    {
+        Url = new Uri(options.StartUrl),
+        CallbackUrl = new Uri(options.EndUrl),
+        // Avoids silently reusing a stale Keycloak SSO cookie, which otherwise makes
+        // "sign in as someone else" impossible without clearing browser data.
+        PrefersEphemeralWebBrowserSession = true
+    };
+
+    // WebAuthenticator hands back the parsed callback parameters; OidcClient wants the
+    // original redirect URL, so reassemble it.
+    private static string RedirectUrl(string endUrl, IDictionary<string, string> parameters)
+    {
+        var query = string.Join("&", parameters.Select(p =>
+            $"{WebUtility.UrlEncode(p.Key)}={WebUtility.UrlEncode(p.Value)}"));
+        return $"{endUrl}?{query}";
     }
 }

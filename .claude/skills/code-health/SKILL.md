@@ -50,6 +50,7 @@ Name anything that fails the gate first, then the baseline methods, which are th
 | Union refactors: `Result`, page load state, participants (Dec 2026) | 550 | 144 (`OnModelCreating`) | 29 (`GetDashboardAsync`) | 19 (`ArcheryApiErrors.Parse`) | 3 | 23 | 1.2 % |
 | Code-health findings: API errors, dashboard, token refresh, mobile filters, EF model, MAUI setup (Dec 2026) | 587 | 44 (`ArcheryAuthService.GetAccessTokenAsync`) | 10 (`SortKey.CompareValues`) | 8 (`ResultEditViewModel.ScoreError`) | 2 | 12 | 0.9 % |
 | Braces, `=>` and access-modifier rules enforced; methods they pushed over split (Dec 2026) | 602 | 40 (`MauiOidcBrowser.InvokeAsync`) | 10 (`SortKey.CompareValues`) | 8 (`ResultEditViewModel.ScoreError`) | 2 | 7 | 0.9 % |
+| Last exemptions refactored: guests, training history, sign-in, API client, export, telemetry (Dec 2026) | 608 | 30 (`BaseViewModel.RunAsync`) | 10 (`SortKey.CompareValues`) | 8 (`ResultEditViewModel.ScoreError`) | 2 | 0 | 0.9 % |
 
 ## 3. Read before recommending
 
