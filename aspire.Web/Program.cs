@@ -56,10 +56,17 @@ builder.Services.AddScoped<CookieOidcEvents>();
 builder.Services.AddScoped<OpenIdConnectEventsHandler>();
 builder.Services.AddSingleton<ITicketStore, MemoryCacheTicketStore>();
 
-builder.Services.AddHttpClient<ArcheryApiClient>(client =>
+var apiClientResilience = builder.Configuration.GetSection(ApiClientResilience.SectionName).Get<ApiClientResilience>() ?? new();
+var apiClient = builder.Services.AddHttpClient<ArcheryApiClient>(client =>
     {
         client.BaseAddress = new("https://apiservice");
     });
+// In place of the handler from AddServiceDefaults, one with limits for page loads. Removing a handler is still
+// marked experimental (EXTEXP0001), but it's the documented way to give one client its own.
+#pragma warning disable EXTEXP0001
+apiClient.RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
+apiClient.AddStandardResilienceHandler(apiClientResilience.ApplyTo);
 
 builder.Services.AddHttpClient("external");
 

@@ -78,6 +78,40 @@ public sealed class WebAppTests : IDisposable
         Assert.Equal("access-1", _web.Api.LastToken);
     }
 
+    // The standard limits kept a page on "Loading..." for half a minute per load; reads now give up within their own.
+    [Fact]
+    public async Task ApiThatStalls_PageSaysSoWithinTheReadLimit()
+    {
+        using var web = new WebFactory();
+        web.Settings["ApiClient:ReadAttemptTimeout"] = "00:00:00.5";
+        web.Settings["ApiClient:ReadTotalTimeout"] = "00:00:01.2";
+        web.Settings["ApiClient:ReadRetryDelay"] = "00:00:00.01";
+        web.Api.Hangs("/members");
+        var browser = await web.CreateSignedInBrowserAsync();
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var html = await browser.GetStringAsync("/members", Ct);
+
+        Assert.Contains("Could not load the members. The server did not answer.", html, StringComparison.Ordinal);
+        Assert.InRange(clock.Elapsed, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5));
+        // Retried after each stalled attempt until the total limit cut it short.
+        Assert.InRange(web.Api.Count("GET /members"), 2, 3);
+    }
+
+    [Fact]
+    public async Task ApiThatRefuses_IsRetriedQuicklyBeforeThePageSaysSo()
+    {
+        _web.Api.IsUnreachable("/members");
+        var browser = await _web.CreateSignedInBrowserAsync();
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var html = await browser.GetStringAsync("/members", Ct);
+
+        Assert.Contains("Could not load the members. The server did not answer.", html, StringComparison.Ordinal);
+        Assert.Equal(4, _web.Api.Count("GET /members"));
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), $"Took {clock.Elapsed}.");
+    }
+
     [Fact]
     public async Task LinkToADeletedMember_GetsAPageThatSaysSo()
     {
