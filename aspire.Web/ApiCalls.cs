@@ -41,12 +41,15 @@ public static class ApiCalls
     }
 
     /// <summary>The error to show, or null when the exception is a bug and must not be hidden.</summary>
-    static ApiError? ErrorFor(Exception exception) => exception switch
+    private static ApiError? ErrorFor(Exception exception)
     {
-        ArcheryApiException api => api.Error,
-        // No connection, HttpClient's timeout, and the resilience handler's timeout or open circuit.
-        HttpRequestException or TaskCanceledException { InnerException: TimeoutException } or ExecutionRejectedException
-            => new ApiError(StatusCodes.Status503ServiceUnavailable, ["The server did not answer."]),
-        _ => null
-    };
+        return exception switch
+        {
+            ArcheryApiException api => api.Error,
+            // No connection, HttpClient's timeout, and the resilience handler's timeout or open circuit.
+            HttpRequestException or TaskCanceledException { InnerException: TimeoutException } or ExecutionRejectedException
+                => new ApiError(StatusCodes.Status503ServiceUnavailable, ["The server did not answer."]),
+            _ => null
+        };
+    }
 }

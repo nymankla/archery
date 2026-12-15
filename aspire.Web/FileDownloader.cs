@@ -23,6 +23,15 @@ public class FileDownloader(IJSRuntime js)
         }
     }
 
-    public Task SaveAsync(ExportedFile file)
-        => js.InvokeVoidAsync("fileDownload.saveFromBase64", file.FileName, file.ContentType, Convert.ToBase64String(file.Content)).AsTask();
+    public async Task SaveAsync(ExportedFile file)
+    {
+        try
+        {
+            await js.InvokeVoidAsync("fileDownload.saveFromBase64", file.FileName, file.ContentType, Convert.ToBase64String(file.Content));
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser circuit disconnected before the download could be started.
+        }
+    }
 }

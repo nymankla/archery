@@ -37,4 +37,16 @@ public class FileDownloaderTests : WebTest
         Assert.Same(failure, error);
         Assert.Empty(JSInterop.Invocations);
     }
+
+    [Fact]
+    public async Task ClosedBrowser_IsNoError()
+    {
+        JSInterop.SetupVoid("fileDownload.saveFromBase64", _ => true)
+            .SetException(new Microsoft.JSInterop.JSDisconnectedException("The circuit is gone."));
+
+        var error = await Downloader.DownloadAsync(Task.FromResult<ExportedFile?>(
+            new ExportedFile("members.csv", "text/csv", [1, 2, 3])));
+
+        Assert.Null(error);
+    }
 }
