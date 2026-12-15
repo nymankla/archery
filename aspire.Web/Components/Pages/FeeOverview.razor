@@ -132,11 +132,11 @@ else if (rows.Data is { } all)
     </div>
 
     <div class="mb-3">
-        @foreach (var (label, key) in FilterOptions)
+        @foreach (var filter in FilterOptions)
         {
-            <button class="btn btn-sm @(activeFilter == key ? "btn-primary" : "btn-outline-secondary") me-1"
-                    @onclick="() => activeFilter = key">
-                @label
+            <button class="btn btn-sm @(activeFilter == filter ? "btn-primary" : "btn-outline-secondary") me-1"
+                    @onclick="() => activeFilter = filter">
+                @filter.Label
             </button>
         }
         @if (!string.IsNullOrEmpty(searchText))
@@ -217,16 +217,22 @@ else if (rows.Data is { } all)
 <ConfirmDialog @ref="confirm" Owner="this" />
 
 @code {
-    static readonly (string Label, string Key)[] FilterOptions =
+    /// <summary>A status button: its label and the rows it keeps.</summary>
+    sealed record FeeFilter(string Label, Func<MemberFeeOverview, bool> Keeps);
+
+    static readonly FeeFilter[] FilterOptions =
     [
-        ("All", "all"), ("Paid", "paid"), ("Unpaid / Partial", "unpaid"), ("No fee", "nofee")
+        new("All", _ => true),
+        new("Paid", r => r.Status == FeeStatus.Paid),
+        new("Unpaid / Partial", r => r.Status is FeeStatus.Unpaid or FeeStatus.Partial),
+        new("No fee", r => r.FeeId == null),
     ];
 
     ConfirmDialog confirm = default!;
 
     int currentYear = DateTime.Today.Year;
     int selectedYear = DateTime.Today.Year;
-    string activeFilter = "all";
+    FeeFilter activeFilter = FilterOptions[0];
     bool showBulkCreate;
     bool busy;
     string? formError;
@@ -270,20 +276,14 @@ else if (rows.Data is { } all)
     {
         get
         {
-            IEnumerable<MemberFeeOverview> q = activeFilter switch
-            {
-                "paid"   => rows.Data?.Where(r => r.Status == FeeStatus.Paid) ?? [],
-                "unpaid" => rows.Data?.Where(r => r.Status is FeeStatus.Unpaid or FeeStatus.Partial) ?? [],
-                "nofee"  => rows.Data?.Where(r => r.FeeId == null) ?? [],
-                _        => rows.Data ?? []
-            };
-            if (!string.IsNullOrWhiteSpace(searchText))
-                q = q.Where(r =>
-                    r.FullName.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-                    (r.Email?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false));
-            return q;
+            var shown = (rows.Data ?? []).Where(activeFilter.Keeps);
+            return string.IsNullOrWhiteSpace(searchText) ? shown : shown.Where(MatchesSearch);
         }
     }
+
+    bool MatchesSearch(MemberFeeOverview row)
+        => row.FullName.Contains(searchText, StringComparison.OrdinalIgnoreCase)
+            || (row.Email?.Contains(searchText, StringComparison.OrdinalIgnoreCase) ?? false);
 
     protected override async Task OnInitializedAsync()
     {

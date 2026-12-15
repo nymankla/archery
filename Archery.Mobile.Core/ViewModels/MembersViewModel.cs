@@ -119,36 +119,23 @@ public sealed partial class MembersViewModel(
     /// <summary>Mirrors the filter composition on the web app's Members page.</summary>
     void ApplyFilter()
     {
-        IEnumerable<Member> query = _all;
-
-        if (ActiveOnly)
-            query = query.Where(m => m.IsActive);
-
-        if (BowClassFilter is { } bowClass)
-            query = query.Where(m => m.PreferredBowClass == bowClass);
-
-        if (!string.IsNullOrWhiteSpace(SearchText))
-        {
-            var term = SearchText.Trim();
-            query = query.Where(m =>
-                m.FullName.Contains(term, StringComparison.OrdinalIgnoreCase)
-                || (m.Email?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false));
-        }
-
-        query = Sort switch
-        {
-            MemberSort.JoinDateNewest => query.OrderByDescending(m => m.JoinDate),
-            MemberSort.JoinDateOldest => query.OrderBy(m => m.JoinDate),
-            MemberSort.BowClass => query.OrderBy(m => m.PreferredBowClass).ThenBy(m => m.FirstName),
-            _ => query.OrderBy(m => m.FirstName).ThenBy(m => m.LastName)
-        };
-
-        Members.Clear();
-        foreach (var member in query)
-            Members.Add(member);
+        Show(Members, Sorted(_all.Where(Matches)));
 
         CountSummary = Members.Count == _all.Count
             ? $"{_all.Count} members"
             : $"{Members.Count} of {_all.Count} members";
     }
+
+    bool Matches(Member member)
+        => (!ActiveOnly || member.IsActive)
+           && (BowClassFilter is not { } bowClass || member.PreferredBowClass == bowClass)
+           && MatchesSearch(SearchText, member.FullName, member.Email);
+
+    IEnumerable<Member> Sorted(IEnumerable<Member> members) => Sort switch
+    {
+        MemberSort.JoinDateNewest => members.OrderByDescending(m => m.JoinDate),
+        MemberSort.JoinDateOldest => members.OrderBy(m => m.JoinDate),
+        MemberSort.BowClass => members.OrderBy(m => m.PreferredBowClass).ThenBy(m => m.FirstName),
+        _ => members.OrderBy(m => m.FirstName).ThenBy(m => m.LastName)
+    };
 }

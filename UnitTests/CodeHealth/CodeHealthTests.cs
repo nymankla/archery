@@ -49,28 +49,17 @@ public sealed class CodeHealthTests
     internal static readonly Dictionary<string, Allowance> Baseline = new(StringComparer.Ordinal)
     {
         ["ArcheryApiClient.SendAsJsonAsync"] = new(Parameters: 5),
-        ["ArcheryApiErrors.Parse"] = new(Lines: 67, Cyclomatic: 17, Cognitive: 19, Nesting: 3),
-        ["ArcheryDbContext.OnModelCreating"] = new(Lines: 144),
-        ["BaseViewModel.RunAsync"] = new(Lines: 56),
-        ["CompetitionDetailViewModel.ApplyFilters"] = new(Lines: 52, Cyclomatic: 11),
         ["DashboardViewModel.LoadAsync"] = new(Lines: 39),
-        ["ExternalParticipantsViewModel.ApplyFilter"] = new(Cyclomatic: 11),
         ["ExternalParticipantsViewModel.LoadAsync"] = new(Lines: 33),
-        ["MembersViewModel.ApplyFilter"] = new(Lines: 34, Cyclomatic: 13),
         ["ResultEditViewModel.SaveAsync"] = new(Lines: 34),
         ["TrainingHistoryViewModel.LoadDetailAsync"] = new(Lines: 31),
         ["ArcheryAuthService..ctor"] = new(Lines: 38),
         ["ArcheryAuthService.ApplyAsync"] = new(Parameters: 5),
         ["ArcheryAuthService.GetAccessTokenAsync"] = new(Lines: 44),
         ["MauiOidcBrowser.InvokeAsync"] = new(Lines: 44),
-        ["MauiProgram.CreateMauiApp"] = new(Lines: 97),
         ["SpreadsheetWriter.Write"] = new(Parameters: 5),
         ["CompetitionResultService.UpdateAsync"] = new(Lines: 32),
-        ["DashboardService.GetDashboardAsync"] = new(Lines: 110, Cyclomatic: 29),
-        ["MembershipFeeService.BulkCreateAsync"] = new(Lines: 40, Parameters: 6),
         ["Extensions.ConfigureOpenTelemetry"] = new(Lines: 33),
-        ["TokenRefreshService.TryRefreshAsync"] = new(Lines: 63, Cyclomatic: 13),
-        ["FeeOverview.FilteredRows.get"] = new(Cyclomatic: 16),
     };
 
     /// <summary>Set to a file path to write the full JSON report (the code-health skill's summarize.js reads it).</summary>

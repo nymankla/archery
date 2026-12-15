@@ -2,6 +2,7 @@ using Archery.Data;
 using Archery.Data.Models;
 using aspire.ApiService.Infrastructure;
 using aspire.ApiService.Services;
+using BulkFeeRequest = Archery.Client.BulkFeeRequest;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -206,7 +207,8 @@ public class MembershipFeeCrudTests
         await using var db = TestDb.Create();
         await AddMemberAsync(db, birthYear, ct);
 
-        var result = await new MembershipFeeService(db).BulkCreateAsync(Year, 500, DueDate, minAge: 18, ageOp: ageOp, ct: ct);
+        var result = await new MembershipFeeService(db).BulkCreateAsync(
+            new BulkFeeRequest { Year = Year, Amount = 500, DueDate = DueDate, MinAge = 18, AgeOp = ageOp }, ct);
 
         Assert.Equal(expected, result.Ok());
         Assert.Equal(expected, await db.MembershipFees.CountAsync(ct));
@@ -220,7 +222,7 @@ public class MembershipFeeCrudTests
         await AddMemberAsync(db, 1990, ct);
         db.FailWith = PostgresErrorCodes.UniqueViolation;
 
-        var result = await new MembershipFeeService(db).BulkCreateAsync(Year, 500, DueDate, ct: ct);
+        var result = await new MembershipFeeService(db).BulkCreateAsync(new BulkFeeRequest { Year = Year, Amount = 500, DueDate = DueDate }, ct);
 
         Assert.NotEmpty(result.Errors);
         Assert.Contains("One or more selected members already have a membership fee for this year.", result.Errors);

@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 
@@ -55,39 +56,13 @@ public abstract partial class BaseViewModel(ILogger logger) : ObservableObject
             await operation(ct);
             return true;
         }
-        // ArcheryApiException derives from HttpRequestException, so these two clauses MUST stay
-        // above the HttpRequestException one below. Reordering them silently loses the server's
-        // own error message.
-        catch (ArcheryApiException ex) when (ex.IsUnauthorized)
-        {
-            ErrorMessage = "Your session has expired. Please sign in again.";
-            return false;
-        }
-        catch (ArcheryApiException ex)
-        {
-            ErrorMessage = ex.Error.Summary;
-            return false;
-        }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             return false;
         }
-        catch (TaskCanceledException)
-        {
-            // Not the caller's cancellation: HttpClient surfaces its own timeout this way.
-            ErrorMessage = "The server took too long to respond.";
-            return false;
-        }
-        catch (HttpRequestException ex)
-        {
-            LogNetworkFailure(Logger, ex);
-            ErrorMessage = "Cannot reach the server. Check your connection and try again.";
-            return false;
-        }
         catch (Exception ex)
         {
-            LogUnexpectedFailure(Logger, ex);
-            ErrorMessage = "Something went wrong.";
+            ErrorMessage = MessageFor(ex);
             return false;
         }
         finally
@@ -95,6 +70,47 @@ public abstract partial class BaseViewModel(ILogger logger) : ObservableObject
             IsBusy = false;
             IsRefreshing = false;
         }
+    }
+
+    /// <summary>What to tell the user about a failed call; network and unexpected failures are logged.</summary>
+    string MessageFor(Exception exception)
+    {
+        // ArcheryApiException derives from HttpRequestException, so it has to come first; the compiler
+        // rejects the switch if the general case is moved above it.
+        switch (exception)
+        {
+            case ArcheryApiException { IsUnauthorized: true }:
+                return "Your session has expired. Please sign in again.";
+            case ArcheryApiException api:
+                return api.Error.Summary;
+            case TaskCanceledException:
+                // Not the caller's cancellation: HttpClient surfaces its own timeout this way.
+                return "The server took too long to respond.";
+            case HttpRequestException network:
+                LogNetworkFailure(Logger, network);
+                return "Cannot reach the server. Check your connection and try again.";
+            default:
+                LogUnexpectedFailure(Logger, exception);
+                return "Something went wrong.";
+        }
+    }
+
+    /// <summary>Replaces what a list on screen shows.</summary>
+    protected static void Show<T>(ObservableCollection<T> list, IEnumerable<T> items)
+    {
+        list.Clear();
+        foreach (var item in items)
+            list.Add(item);
+    }
+
+    /// <summary>True when the search box is empty, or when one of the texts contains its trimmed text, in any case.</summary>
+    protected static bool MatchesSearch(string? search, params string?[] texts)
+    {
+        if (string.IsNullOrWhiteSpace(search))
+            return true;
+
+        var term = search.Trim();
+        return texts.Any(text => text?.Contains(term, StringComparison.OrdinalIgnoreCase) == true);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Network failure calling the API")]

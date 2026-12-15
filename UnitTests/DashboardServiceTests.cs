@@ -231,4 +231,80 @@ public class DashboardServiceTests
         Assert.Equal(820, stats.TopScorers[1].Score);
         Assert.Equal(750, stats.TopScorers[2].Score);
     }
+
+    // ── Empty club, next and recent competitions ──────────────────────────────
+
+    [Fact]
+    public async Task EmptyClub_IsAllZeros()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = CreateDb();
+
+        var stats = await new DashboardService(db).GetDashboardAsync(ct);
+
+        Assert.Equal(new DashboardMemberStats(0, 0, 0), stats.Members);
+        Assert.Equal(new DashboardFeeStats(0, 0, 0, 0, 0, 0, 0), stats.Fees);
+        Assert.Equal(new DashboardCompetitionStats(0, 0, null), stats.Competitions);
+        Assert.Empty(stats.TopScorers);
+        Assert.Empty(stats.RecentCompetitions);
+    }
+
+    [Fact]
+    public async Task ActiveMembersWithoutFees_AllCountAsNoFee()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = CreateDb();
+        db.Members.AddRange(ActiveMember("Anna", "A"), ActiveMember("Bo", "B"));
+        await db.SaveChangesAsync(ct);
+
+        var stats = await new DashboardService(db).GetDashboardAsync(ct);
+
+        Assert.Equal(new DashboardFeeStats(0, 0, 0, 2, 0, 0, 0), stats.Fees);
+    }
+
+    [Fact]
+    public async Task NextCompetition_IsTheSoonestUpcomingOne()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = CreateDb();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        db.Competitions.AddRange(
+            MakeCompetition("Later", today.AddDays(20)),
+            MakeCompetition("Soon", today.AddDays(5)),
+            MakeCompetition("Today", today));
+        await db.SaveChangesAsync(ct);
+
+        var stats = await new DashboardService(db).GetDashboardAsync(ct);
+
+        Assert.Equal(new DashboardNextCompetition("Soon", today.AddDays(5), "Range"), stats.Competitions.NextCompetition);
+    }
+
+    [Fact]
+    public async Task RecentCompetitions_AreTheNewestThreeWithTheirParticipantCounts()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = CreateDb();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var member = ActiveMember("Anna", "A");
+        db.Members.Add(member);
+        var comps = Enumerable.Range(1, 4).Select(weeks => MakeCompetition($"{weeks} weeks ago", today.AddDays(-7 * weeks))).ToList();
+        db.Competitions.AddRange(comps);
+        db.Competitions.Add(MakeCompetition("Upcoming", today.AddDays(3)));
+        db.CompetitionParticipants.Add(new CompetitionParticipant
+        {
+            Id = Guid.NewGuid(),
+            CompetitionId = comps[1].Id,
+            MemberId = member.Id,
+            BowClass = BowClass.Recurve,
+            AgeClass = AgeClass.Senior,
+            Gender = Gender.Female
+        });
+        await db.SaveChangesAsync(ct);
+
+        var stats = await new DashboardService(db).GetDashboardAsync(ct);
+
+        Assert.Equal(
+            [("1 weeks ago", 0), ("2 weeks ago", 1), ("3 weeks ago", 0)],
+            stats.RecentCompetitions.Select(c => (c.Name, c.ParticipantCount)));
+    }
 }

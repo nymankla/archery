@@ -9,9 +9,17 @@ public class DashboardService(ArcheryDbContext db) : IDashboardService
     public async Task<DashboardStats> GetDashboardAsync(CancellationToken ct = default)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var year = today.Year;
+        var members = await MemberStatsAsync(today.Year, ct);
+        var fees = await FeeStatsAsync(today.Year, members.TotalActive, ct);
+        var competitions = await CompetitionStatsAsync(today, ct);
+        var recent = await RecentCompetitionsAsync(today, ct);
+        var topScorers = await TopScorersAsync(today.Year, ct);
+        return new DashboardStats(members, fees, competitions, topScorers, recent);
+    }
 
-        var memberStats = await db.Members
+    async Task<DashboardMemberStats> MemberStatsAsync(int year, CancellationToken ct)
+    {
+        var stats = await db.Members
             .AsNoTracking()
             .GroupBy(_ => 1)
             .Select(g => new
@@ -22,11 +30,13 @@ public class DashboardService(ArcheryDbContext db) : IDashboardService
             })
             .SingleOrDefaultAsync(ct);
 
-        var totalActive = memberStats?.Active ?? 0;
-        var totalInactive = memberStats?.Inactive ?? 0;
-        var newThisYear = memberStats?.NewThisYear ?? 0;
+        return stats is null ? new(0, 0, 0) : new(stats.Active, stats.Inactive, stats.NewThisYear);
+    }
 
-        var feeStats = await db.MembershipFees
+    /// <summary>This year's fees; an active member without one counts as "no fee", and the rate is paid over active.</summary>
+    async Task<DashboardFeeStats> FeeStatsAsync(int year, int totalActive, CancellationToken ct)
+    {
+        var stats = await db.MembershipFees
             .AsNoTracking()
             .Where(f => f.Year == year)
             .GroupBy(_ => 1)
@@ -41,17 +51,18 @@ public class DashboardService(ArcheryDbContext db) : IDashboardService
             })
             .SingleOrDefaultAsync(ct);
 
-        var paid = feeStats?.Paid ?? 0;
-        var unpaid = feeStats?.Unpaid ?? 0;
-        var partial = feeStats?.Partial ?? 0;
-        var noFee = Math.Max(totalActive - (feeStats?.Total ?? 0), 0);
-        var totalCollected = feeStats?.TotalCollected ?? 0;
-        var totalOutstanding = feeStats?.TotalOutstanding ?? 0;
-        var collectionRatePct = totalActive > 0
-            ? (int)Math.Round(paid * 100.0 / totalActive)
-            : 0;
+        if (stats is null)
+            return new(0, 0, 0, totalActive, 0, 0, 0);
 
-        var competitionStats = await db.Competitions
+        var collectionRatePct = totalActive > 0 ? (int)Math.Round(stats.Paid * 100.0 / totalActive) : 0;
+        return new(stats.Paid, stats.Unpaid, stats.Partial, Math.Max(totalActive - stats.Total, 0),
+            stats.TotalCollected, stats.TotalOutstanding, collectionRatePct);
+    }
+
+    async Task<DashboardCompetitionStats> CompetitionStatsAsync(DateOnly today, CancellationToken ct)
+    {
+        var year = today.Year;
+        var stats = await db.Competitions
             .AsNoTracking()
             .GroupBy(_ => 1)
             .Select(g => new
@@ -62,34 +73,44 @@ public class DashboardService(ArcheryDbContext db) : IDashboardService
             .SingleOrDefaultAsync(ct);
 
         // Only the next one is shown, so fetch one row rather than every future competition.
-        var nextComp = await db.Competitions
+        var next = await db.Competitions
             .AsNoTracking()
             .Where(c => c.Date > today)
             .OrderBy(c => c.Date)
             .Select(c => new { c.Name, c.Date, c.Location })
             .FirstOrDefaultAsync(ct);
 
-        var recentComps = await db.Competitions
+        return new(stats?.ThisYear ?? 0, stats?.Upcoming ?? 0,
+            next is null ? null : new DashboardNextCompetition(next.Name, next.Date, next.Location));
+    }
+
+    async Task<List<DashboardRecentCompetition>> RecentCompetitionsAsync(DateOnly today, CancellationToken ct)
+    {
+        var recent = await db.Competitions
             .AsNoTracking()
             .Where(c => c.Date <= today)
             .OrderByDescending(c => c.Date)
             .Take(3)
             .Select(c => new { c.Id, c.Name, c.Date, c.Location, c.Type })
             .ToListAsync(ct);
+        if (recent.Count == 0)
+            return [];
 
-        Dictionary<Guid, int> participantCounts = [];
-        if (recentComps.Count > 0)
-        {
-            var ids = recentComps.Select(c => c.Id).ToList();
-            participantCounts = await db.CompetitionParticipants
-                .AsNoTracking()
-                .Where(p => ids.Contains(p.CompetitionId))
-                .GroupBy(p => p.CompetitionId)
-                .Select(g => new { CompId = g.Key, Count = g.Count() })
-                .ToDictionaryAsync(x => x.CompId, x => x.Count, ct);
-        }
+        var counts = await ParticipantCountsAsync(recent.Select(c => c.Id).ToList(), ct);
+        return recent.Select(c => new DashboardRecentCompetition(
+            c.Name, c.Date, c.Location, c.Type, counts.GetValueOrDefault(c.Id, 0))).ToList();
+    }
 
-        var topScorers = await db.CompetitionResults
+    Task<Dictionary<Guid, int>> ParticipantCountsAsync(List<Guid> competitionIds, CancellationToken ct)
+        => db.CompetitionParticipants
+            .AsNoTracking()
+            .Where(p => competitionIds.Contains(p.CompetitionId))
+            .GroupBy(p => p.CompetitionId)
+            .Select(g => new { CompId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.CompId, x => x.Count, ct);
+
+    Task<List<DashboardTopScorer>> TopScorersAsync(int year, CancellationToken ct)
+        => db.CompetitionResults
             .AsNoTracking()
             .Where(r => r.MemberId != null
                      && !r.IsDisqualified
@@ -102,18 +123,4 @@ public class DashboardService(ArcheryDbContext db) : IDashboardService
                 r.TotalScore,
                 r.Competition.Name))
             .ToListAsync(ct);
-
-        return new DashboardStats(
-            new DashboardMemberStats(totalActive, totalInactive, newThisYear),
-            new DashboardFeeStats(paid, unpaid, partial, noFee,
-                totalCollected, totalOutstanding, collectionRatePct),
-            new DashboardCompetitionStats(
-                competitionStats?.ThisYear ?? 0,
-                competitionStats?.Upcoming ?? 0,
-                nextComp is null ? null : new DashboardNextCompetition(nextComp.Name, nextComp.Date, nextComp.Location)),
-            topScorers,
-            recentComps.Select(c => new DashboardRecentCompetition(
-                c.Name, c.Date, c.Location, c.Type,
-                participantCounts.GetValueOrDefault(c.Id, 0))).ToList());
-    }
 }

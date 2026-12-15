@@ -2,6 +2,7 @@ using Archery.Data;
 using aspire.ApiService.Infrastructure;
 using Archery.Data.Models;
 using aspire.ApiService.Services;
+using BulkFeeRequest = Archery.Client.BulkFeeRequest;
 using Microsoft.EntityFrameworkCore;
 
 namespace UnitTests;
@@ -133,7 +134,7 @@ public class MembershipFeeServiceTests
         await db.SaveChangesAsync(ct);
 
         var svc = new MembershipFeeService(db);
-        var created = await svc.BulkCreateAsync(year, 500, new DateOnly(year, 3, 31), ct: ct);
+        var created = await svc.BulkCreateAsync(new BulkFeeRequest { Year = year, Amount = 500, DueDate = new DateOnly(year, 3, 31) }, ct);
 
         Assert.Empty(created.Errors);
         Assert.Equal(1, created.Ok());
@@ -159,7 +160,7 @@ public class MembershipFeeServiceTests
         await db.SaveChangesAsync(ct);
 
         var svc = new MembershipFeeService(db);
-        var created = await svc.BulkCreateAsync(year, 500, new DateOnly(year, 3, 31), ct: ct);
+        var created = await svc.BulkCreateAsync(new BulkFeeRequest { Year = year, Amount = 500, DueDate = new DateOnly(year, 3, 31) }, ct);
 
         Assert.Empty(created.Errors);
         Assert.Equal(1, created.Ok());
@@ -176,7 +177,7 @@ public class MembershipFeeServiceTests
         await db.SaveChangesAsync(ct);
 
         var svc = new MembershipFeeService(db);
-        var created = await svc.BulkCreateAsync(year, 600, dueDate, ct: ct);
+        var created = await svc.BulkCreateAsync(new BulkFeeRequest { Year = year, Amount = 600, DueDate = dueDate }, ct);
         Assert.Empty(created.Errors);
 
         var fee = await db.MembershipFees.SingleAsync(ct);

@@ -39,7 +39,7 @@ public static class MembershipFeeEndpoints
             .ToHttpResult(created => Results.Created($"/membership-fees/{created.Id}", created.ToContract()));
 
     static async Task<IResult> BulkCreate(Wire.BulkFeeRequest req, IMembershipFeeService svc, CancellationToken ct)
-        => (await svc.BulkCreateAsync(req.Year, req.Amount, req.DueDate, req.MinAge, req.AgeOp, ct))
+        => (await svc.BulkCreateAsync(req, ct))
             .ToHttpResult(count => Results.Ok(new { Created = count }));
 
     static async Task<IResult> Update(Guid id, Wire.MembershipFee input, IMembershipFeeService svc, CancellationToken ct)
