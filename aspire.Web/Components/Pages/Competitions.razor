@@ -28,12 +28,12 @@
     </ImportPanel>
 }
 
-@if (showForm)
+@if (editing is not null)
 {
     <div class="card mb-4">
         <div class="card-body">
-            <h5 class="card-title">@(editing!.Id == Guid.Empty ? "New Competition" : "Edit Competition")</h5>
-            <EditForm Model="editing" OnValidSubmit="Save">
+            <h5 class="card-title">@(editing.Id == Guid.Empty ? "New Competition" : "Edit Competition")</h5>
+            <EditForm Model="editing" OnValidSubmit="() => Save(editing)">
                 <div class="row g-3">
                     <div class="col-md-8">
                         <label class="form-label">Name</label>
@@ -123,7 +123,6 @@ else if (competitions.Data is { } all)
 
     LoadState<Competition[]> competitions = new Loading();
     Competition? editing;
-    bool showForm;
     bool showImport;
 
     readonly SortState<Competition> sort = new SortState<Competition>()
@@ -146,7 +145,6 @@ else if (competitions.Data is { } all)
     void ShowAddForm()
     {
         editing = new Competition { Date = DateOnly.FromDateTime(DateTime.Today) };
-        showForm = true;
     }
 
     void ShowEditForm(Competition c)
@@ -157,24 +155,22 @@ else if (competitions.Data is { } all)
             Location = c.Location, RoundType = c.RoundType,
             Type = c.Type, Description = c.Description
         };
-        showForm = true;
     }
 
     void CancelForm()
     {
-        showForm = false;
         editing = null;
     }
 
-    async Task Save()
+    async Task Save(Competition competition)
     {
-        pageError = await (editing!.Id == Guid.Empty
-            ? Api.CreateCompetitionAsync(editing)
-            : Api.UpdateCompetitionAsync(editing.Id, editing)).TryAsync();
+        pageError = await (competition.Id == Guid.Empty
+            ? Api.CreateCompetitionAsync(competition)
+            : Api.UpdateCompetitionAsync(competition.Id, competition)).TryAsync();
         if (pageError is not null)
             return;
 
-        showForm = false;
+        editing = null;
         await Reload();
     }
 

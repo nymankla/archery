@@ -34,12 +34,12 @@
     </ImportPanel>
 }
 
-@if (showForm)
+@if (editing is not null)
 {
     <div class="card mb-4">
         <div class="card-body">
-            <h5 class="card-title">@(editing!.Id == Guid.Empty ? "New Member" : "Edit Member")</h5>
-            <EditForm Model="editing" OnValidSubmit="Save">
+            <h5 class="card-title">@(editing.Id == Guid.Empty ? "New Member" : "Edit Member")</h5>
+            <EditForm Model="editing" OnValidSubmit="() => Save(editing)">
                 <DataAnnotationsValidator />
                 <ValidationSummary />
                 <div class="row g-3">
@@ -210,7 +210,6 @@ else if (members.Data is { } all)
 
     LoadState<Member[]> members = new Loading();
     Member? editing;
-    bool showForm;
     bool showImport;
     List<string> validationErrors = [];
     ApiError? pageError;
@@ -259,7 +258,6 @@ else if (members.Data is { } all)
         validationErrors = [];
         var today = DateOnly.FromDateTime(DateTime.Today);
         editing = new Member { DateOfBirth = today, JoinDate = today };
-        showForm = true;
     }
 
     void ShowEditForm(Member m)
@@ -272,23 +270,21 @@ else if (members.Data is { } all)
             DateOfBirth = m.DateOfBirth, JoinDate = m.JoinDate,
             IsActive = m.IsActive, PreferredBowClass = m.PreferredBowClass
         };
-        showForm = true;
     }
 
     void CancelForm()
     {
-        showForm = false;
         editing = null;
         validationErrors = [];
     }
 
-    async Task Save()
+    async Task Save(Member member)
     {
         validationErrors = [];
 
-        var error = await (editing!.Id == Guid.Empty
-            ? Api.CreateMemberAsync(editing)
-            : Api.UpdateMemberAsync(editing.Id, editing)).TryAsync();
+        var error = await (member.Id == Guid.Empty
+            ? Api.CreateMemberAsync(member)
+            : Api.UpdateMemberAsync(member.Id, member)).TryAsync();
 
         if (error is not null)
         {
@@ -296,7 +292,6 @@ else if (members.Data is { } all)
             return;
         }
 
-        showForm = false;
         editing = null;
         await Reload();
     }

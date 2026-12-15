@@ -60,12 +60,12 @@ else
         <button class="btn btn-primary btn-sm" @onclick="ShowAddFeeForm">Add Fee</button>
     </div>
 
-    @if (showFeeForm)
+    @if (editingFee is not null)
     {
         <div class="card mb-4">
             <div class="card-body">
-                <h6 class="card-title">@(editingFee!.Id == Guid.Empty ? "New Fee" : "Edit Fee")</h6>
-                <EditForm Model="editingFee" OnValidSubmit="SaveFee">
+                <h6 class="card-title">@(editingFee.Id == Guid.Empty ? "New Fee" : "Edit Fee")</h6>
+                <EditForm Model="editingFee" OnValidSubmit="() => SaveFee(editingFee)">
                     <div class="row g-3">
                         <div class="col-md-3">
                             <label class="form-label">Year</label>
@@ -159,7 +159,6 @@ else
     LoadState<Member?> memberState = new Loading();
     LoadState<MembershipFee[]> feesState = new Loading();
     MembershipFee? editingFee;
-    bool showFeeForm;
 
     readonly SortState<MembershipFee> sort = new SortState<MembershipFee>()
         .Add("year", f => f.Year)
@@ -194,7 +193,6 @@ else
             DueDate = new DateOnly(DateTime.Today.Year, 12, 31),
             PaidDate = DateOnly.FromDateTime(DateTime.Today)
         };
-        showFeeForm = true;
     }
 
     void ShowEditFeeForm(MembershipFee f)
@@ -205,24 +203,22 @@ else
             Amount = f.Amount, DueDate = f.DueDate,
             PaidDate = f.PaidDate, Status = f.Status
         };
-        showFeeForm = true;
     }
 
     void CancelFeeForm()
     {
-        showFeeForm = false;
         editingFee = null;
     }
 
-    async Task SaveFee()
+    async Task SaveFee(MembershipFee fee)
     {
-        pageError = await (editingFee!.Id == Guid.Empty
-            ? Api.CreateFeeAsync(editingFee)
-            : Api.UpdateFeeAsync(editingFee.Id, editingFee)).TryAsync();
+        pageError = await (fee.Id == Guid.Empty
+            ? Api.CreateFeeAsync(fee)
+            : Api.UpdateFeeAsync(fee.Id, fee)).TryAsync();
         if (pageError is not null)
             return;
 
-        showFeeForm = false;
+        editingFee = null;
         await ReloadFees();
     }
 
