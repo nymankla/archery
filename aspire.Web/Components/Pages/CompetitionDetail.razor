@@ -155,7 +155,7 @@ else
                     <option value="@ParticipantKind.External">External</option>
                 </select>
             </div>
-            @if (!string.IsNullOrEmpty(participantBowClassFilter) || participantKindFilter is not null)
+            @if (participantBowClassFilter is not null || participantKindFilter is not null)
             {
                 <div class="col-auto d-flex align-items-center">
                     <button class="btn btn-outline-secondary btn-sm" @onclick="ClearParticipantFilters">✕ Clear</button>
@@ -366,7 +366,7 @@ else
                     }
                 </select>
             </div>
-            @if (!string.IsNullOrEmpty(resultSearchText) || !string.IsNullOrEmpty(resultBowClassFilter) || !string.IsNullOrEmpty(resultGenderFilter))
+            @if (!string.IsNullOrEmpty(resultSearchText) || resultBowClassFilter is not null || resultGenderFilter is not null)
             {
                 <div class="col-auto d-flex align-items-center">
                     <button class="btn btn-outline-secondary btn-sm" @onclick="ClearResultFilters">✕ Clear</button>
@@ -441,7 +441,7 @@ else
     string? formError;
     ParticipantKind participantType = ParticipantKind.Member;
 
-    string participantBowClassFilter = string.Empty;
+    BowClass? participantBowClassFilter;
     ParticipantKind? participantKindFilter;
 
     readonly SortState<CompetitionParticipant> participantSort = new SortState<CompetitionParticipant>()
@@ -467,25 +467,22 @@ else
     void OnSortResults(string column) => resultSort.Toggle(column);
 
     IEnumerable<CompetitionParticipant> FilteredParticipants => (participantsState.Data ?? []).Where(p =>
-        (string.IsNullOrEmpty(participantBowClassFilter) ||
-            (Enum.TryParse<BowClass>(participantBowClassFilter, out var pbc) && p.BowClass == pbc)) &&
+        (participantBowClassFilter is null || p.BowClass == participantBowClassFilter) &&
         (participantKindFilter is null || p.ToParticipant().Kind == participantKindFilter));
 
-    void ClearParticipantFilters() { participantBowClassFilter = string.Empty; participantKindFilter = null; }
+    void ClearParticipantFilters() { participantBowClassFilter = null; participantKindFilter = null; }
 
     string resultSearchText = string.Empty;
-    string resultBowClassFilter = string.Empty;
-    string resultGenderFilter = string.Empty;
+    BowClass? resultBowClassFilter;
+    Gender? resultGenderFilter;
 
     IEnumerable<CompetitionResult> FilteredResults => (resultsState.Data ?? []).Where(r =>
         (string.IsNullOrWhiteSpace(resultSearchText) ||
             r.ParticipantName.Contains(resultSearchText, StringComparison.OrdinalIgnoreCase)) &&
-        (string.IsNullOrEmpty(resultBowClassFilter) ||
-            (Enum.TryParse<BowClass>(resultBowClassFilter, out var rbc) && r.BowClass == rbc)) &&
-        (string.IsNullOrEmpty(resultGenderFilter) ||
-            (Enum.TryParse<Gender>(resultGenderFilter, out var rg) && r.Gender == rg)));
+        (resultBowClassFilter is null || r.BowClass == resultBowClassFilter) &&
+        (resultGenderFilter is null || r.Gender == resultGenderFilter));
 
-    void ClearResultFilters() { resultSearchText = string.Empty; resultBowClassFilter = string.Empty; resultGenderFilter = string.Empty; }
+    void ClearResultFilters() { resultSearchText = string.Empty; resultBowClassFilter = null; resultGenderFilter = null; }
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
