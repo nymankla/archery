@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 
@@ -92,6 +93,24 @@ public abstract partial class BaseViewModel(ILogger logger) : ObservableObject
                 LogUnexpectedFailure(Logger, exception);
                 return "Something went wrong.";
         }
+    }
+
+    /// <summary>Replaces what a list on screen shows.</summary>
+    protected static void Show<T>(ObservableCollection<T> list, IEnumerable<T> items)
+    {
+        list.Clear();
+        foreach (var item in items)
+            list.Add(item);
+    }
+
+    /// <summary>True when the search box is empty, or when one of the texts contains its trimmed text, in any case.</summary>
+    protected static bool MatchesSearch(string? search, params string?[] texts)
+    {
+        if (string.IsNullOrWhiteSpace(search))
+            return true;
+
+        var term = search.Trim();
+        return texts.Any(text => text?.Contains(term, StringComparison.OrdinalIgnoreCase) == true);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Network failure calling the API")]

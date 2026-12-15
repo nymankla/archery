@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Microsoft.Extensions.Logging;
 
 namespace Archery.Mobile.Core.Tests;
@@ -8,6 +9,10 @@ public class BaseViewModelTests
     sealed class TestViewModel(ILogger logger) : BaseViewModel(logger)
     {
         public Task<bool> Run(Func<CancellationToken, Task> operation, CancellationToken ct = default) => RunAsync(operation, ct);
+
+        public static bool Matches(string? search, params string?[] texts) => MatchesSearch(search, texts);
+
+        public static void Replace(ObservableCollection<string> list, IEnumerable<string> items) => Show(list, items);
     }
 
     static TestViewModel Build() => new(TestLogger.For<TestViewModel>());
@@ -97,5 +102,29 @@ public class BaseViewModelTests
 
         Assert.True(vm.IsNotBusy);
         Assert.Equal(string.Empty, vm.Title);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void EmptySearch_MatchesEverything(string? search) => Assert.True(TestViewModel.Matches(search, "Anna", null));
+
+    [Theory]
+    [InlineData("ann", true)]
+    [InlineData("  ANNA  ", true)]
+    [InlineData("example.se", true)]
+    [InlineData("bo", false)]
+    public void Search_LooksInEveryTextTrimmedAndInAnyCase(string search, bool expected)
+        => Assert.Equal(expected, TestViewModel.Matches(search, "Anna", null, "anna@example.se"));
+
+    [Fact]
+    public void Show_ReplacesWhatTheListHolds()
+    {
+        ObservableCollection<string> list = ["old"];
+
+        TestViewModel.Replace(list, ["a", "b"]);
+
+        Assert.Equal(["a", "b"], list);
     }
 }

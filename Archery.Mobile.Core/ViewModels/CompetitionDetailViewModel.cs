@@ -184,41 +184,15 @@ public sealed partial class CompetitionDetailViewModel(
 
     void ApplyFilters()
     {
-        IEnumerable<CompetitionParticipant> participants = _allParticipants;
-        IEnumerable<CompetitionResult> results = _allResults;
-
-        if (BowClassFilter is { } bowClass)
-        {
-            participants = participants.Where(p => p.BowClass == bowClass);
-            results = results.Where(r => r.BowClass == bowClass);
-        }
-
-        if (!string.IsNullOrWhiteSpace(ResultSearch))
-        {
-            var term = ResultSearch.Trim();
-            results = results.Where(r => r.ParticipantName.Contains(term, StringComparison.OrdinalIgnoreCase));
-            participants = participants.Where(p => p.ParticipantName.Contains(term, StringComparison.OrdinalIgnoreCase));
-        }
-
-        Participants.Clear();
-        foreach (var participant in participants.OrderBy(p => p.ParticipantName))
-            Participants.Add(participant);
+        Show(Participants, _allParticipants.Where(p => Shows(p.BowClass, p.ParticipantName)).OrderBy(p => p.ParticipantName));
 
         // Highest score first, which is the order a scoreboard is read in. Placement is only
         // set once someone assigns it, so it cannot be the primary sort.
-        Results.Clear();
-        foreach (var result in results.OrderByDescending(r => r.TotalScore).ThenByDescending(r => r.XCount))
-            Results.Add(result);
+        Show(Results, _allResults.Where(r => Shows(r.BowClass, r.ParticipantName))
+            .OrderByDescending(r => r.TotalScore).ThenByDescending(r => r.XCount));
 
         var scored = _allResults.Select(r => r.ToParticipant()).ToHashSet();
-
-        AwaitingResult.Clear();
-        foreach (var participant in _allParticipants
-                     .Where(p => !scored.Contains(p.ToParticipant()))
-                     .OrderBy(p => p.ParticipantName))
-        {
-            AwaitingResult.Add(participant);
-        }
+        Show(AwaitingResult, _allParticipants.Where(p => !scored.Contains(p.ToParticipant())).OrderBy(p => p.ParticipantName));
 
         HasAwaitingResult = AwaitingResult.Count > 0;
 
@@ -230,4 +204,8 @@ public sealed partial class CompetitionDetailViewModel(
             ? "No results recorded yet."
             : $"{Results.Count} of {_allResults.Count} results";
     }
+
+    /// <summary>Whether a participant or result passes the bow class filter and the name search.</summary>
+    bool Shows(BowClass bowClass, string name)
+        => (BowClassFilter is not { } wanted || bowClass == wanted) && MatchesSearch(ResultSearch, name);
 }

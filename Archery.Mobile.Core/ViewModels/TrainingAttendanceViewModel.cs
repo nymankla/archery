@@ -196,17 +196,5 @@ public sealed partial class TrainingAttendanceViewModel(
     }
 
     static void Fill(ObservableCollection<AttendeeRow> target, IEnumerable<AttendeeRow> source, string search)
-    {
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var term = search.Trim();
-            source = source.Where(r =>
-                r.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
-                || (r.Subtitle?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false));
-        }
-
-        target.Clear();
-        foreach (var row in source)
-            target.Add(row);
-    }
+        => Show(target, source.Where(r => MatchesSearch(search, r.Name, r.Subtitle)));
 }

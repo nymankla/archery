@@ -126,26 +126,14 @@ public sealed partial class ExternalParticipantsViewModel(
 
     void ApplyFilter()
     {
-        IEnumerable<ExternalParticipant> query = _all;
-
-        if (ClubFilter != AllClubs)
-            query = query.Where(p => string.Equals(p.ClubAffiliation, ClubFilter, StringComparison.OrdinalIgnoreCase));
-
-        if (!string.IsNullOrWhiteSpace(SearchText))
-        {
-            var term = SearchText.Trim();
-            query = query.Where(p =>
-                p.FullName.Contains(term, StringComparison.OrdinalIgnoreCase)
-                || (p.Email?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
-                || (p.ClubAffiliation?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false));
-        }
-
-        Participants.Clear();
-        foreach (var participant in query.OrderBy(p => p.FirstName).ThenBy(p => p.LastName))
-            Participants.Add(participant);
+        Show(Participants, _all.Where(Matches).OrderBy(p => p.FirstName).ThenBy(p => p.LastName));
 
         CountSummary = Participants.Count == _all.Count
             ? $"{_all.Count} guests"
             : $"{Participants.Count} of {_all.Count} guests";
     }
+
+    bool Matches(ExternalParticipant participant)
+        => (ClubFilter == AllClubs || string.Equals(participant.ClubAffiliation, ClubFilter, StringComparison.OrdinalIgnoreCase))
+           && MatchesSearch(SearchText, participant.FullName, participant.Email, participant.ClubAffiliation);
 }
