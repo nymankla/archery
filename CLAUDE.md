@@ -62,8 +62,8 @@ URLs. Culture defaults to `sv-SE` (`Locale` config key).
   `aspire.ApiService/Contracts/ContractMapping.cs`) and uses its enums via `WireEnums.props`.
 - Enums cross the wire as **integers** (no `JsonStringEnumConverter`) and are stored as strings: never
   reorder or rename them (`Archery.Client/Models/ArcheryModels.cs`).
-- Expected domain failures return `400 {"errors":[...]}` via `Result<T>`; `Result<T>.NotFound` gives 404.
-  Nothing returns 409.
+- Services return the union `Result<T>` (`Infrastructure/Result.cs`): `new Success<T>(value)`, `new Invalid(...)`
+  (expected domain failure, `400 {"errors":[...]}`) or `new NotFound(...)` (404). Nothing returns 409.
 
 ## Package pins to revisit on the next Aspire update
 

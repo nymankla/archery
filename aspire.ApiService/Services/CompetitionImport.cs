@@ -1,5 +1,6 @@
 using Archery.Data;
 using Archery.Data.Models;
+using aspire.ApiService.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 namespace aspire.ApiService.Services;
@@ -25,10 +26,9 @@ sealed class CompetitionImport : SpreadsheetImport
     protected override IReadOnlyList<string> TryAdd(Dictionary<string, string> row)
     {
         var parsed = CompetitionImportRow.Parse(row);
-        if (!parsed.IsSuccess)
+        if (parsed is not Success<CompetitionImportRow>(var input))
             return parsed.Errors;
 
-        var input = parsed.Value!;
         var matches = _byKey.GetValueOrDefault((input.Name, input.Date)) ?? [];
         if (matches.Count > 1)
             return [$"matches {matches.Count} existing competitions."];

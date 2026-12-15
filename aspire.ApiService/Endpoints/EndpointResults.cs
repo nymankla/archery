@@ -10,9 +10,9 @@ static class EndpointResults
 
     public static IResult ToHttpResult<T>(this Result<T> result, Func<T, IResult> onSuccess) => result switch
     {
-        { IsSuccess: true } => onSuccess(result.Value!),
-        { Kind: ErrorKind.NotFound } => Results.NotFound(),
-        _ => Errors(result.Errors)
+        Success<T>(var value) => onSuccess(value),
+        Invalid invalid => Errors(invalid.Errors),
+        NotFound => Results.NotFound()
     };
 
     public static IResult OkOrNotFound<T>(T? value) where T : class

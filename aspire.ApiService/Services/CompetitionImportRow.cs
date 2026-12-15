@@ -20,15 +20,15 @@ sealed record CompetitionImportRow
         var location = row.Col("Location");
         var roundType = row.Col("RoundType");
         if (string.IsNullOrWhiteSpace(name))
-            return Result<CompetitionImportRow>.Failure("Name is required.");
+            return new Invalid("Name is required.");
         if (string.IsNullOrWhiteSpace(location))
-            return Result<CompetitionImportRow>.Failure("Location is required.");
+            return new Invalid("Location is required.");
         if (string.IsNullOrWhiteSpace(roundType))
-            return Result<CompetitionImportRow>.Failure("RoundType is required.");
+            return new Invalid("RoundType is required.");
         if (!DateOnly.TryParse(row.Col("Date"), out var date))
-            return Result<CompetitionImportRow>.Failure("Date is required.");
+            return new Invalid("Date is required.");
 
-        return Result<CompetitionImportRow>.Success(new CompetitionImportRow
+        return new Success<CompetitionImportRow>(new CompetitionImportRow
         {
             Name = name,
             Date = date,

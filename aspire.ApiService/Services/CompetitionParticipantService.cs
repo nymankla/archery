@@ -22,7 +22,7 @@ public class CompetitionParticipantService(ArcheryDbContext db) : ICompetitionPa
         CompetitionParticipant input, CancellationToken ct = default)
     {
         if (!input.HasExactlyOneParticipant())
-            return Result<CompetitionParticipant>.Failure(Participants.InvalidSelectionError);
+            return new Invalid(Participants.InvalidSelectionError);
 
         input.Id = Guid.NewGuid();
         db.CompetitionParticipants.Add(input);
@@ -32,14 +32,14 @@ public class CompetitionParticipantService(ArcheryDbContext db) : ICompetitionPa
         }
         catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
         {
-            return Result<CompetitionParticipant>.Failure(DuplicateRegistrationError);
+            return new Invalid(DuplicateRegistrationError);
         }
         catch (DbUpdateException ex) when (ex.IsCheckConstraintViolation("CK_CompetitionParticipant_SingleParticipant"))
         {
-            return Result<CompetitionParticipant>.Failure(Participants.InvalidSelectionError);
+            return new Invalid(Participants.InvalidSelectionError);
         }
 
-        return Result<CompetitionParticipant>.Success(input);
+        return new Success<CompetitionParticipant>(input);
     }
 
     public async Task<bool> RemoveAsync(Guid id, CancellationToken ct = default)

@@ -6,7 +6,8 @@
   Bind `Archery.Client` types and map with `Contracts/ContractMapping.cs` (`ToEntity` copies scalars only).
   A new entity field needs adding there too.
 - `Endpoints/`: grouped minimal APIs, all `RequireAuthorization()`, registered via `Map*Endpoints()`. Keep
-  them thin; logic goes in `Services/` (scoped, behind `I*Service` interfaces, returning `Result<T>`).
+  them thin; logic goes in `Services/` (scoped, behind `I*Service` interfaces, returning `Result<T>`; read it with a
+  pattern such as `is Success<T>(var value)`: the union's own `Value` is the case object, not the payload).
   Turn outcomes into statuses only through `EndpointResults` (`ToHttpResult`, `OkOrNotFound`, ...).
 - Imports: a service implements `ISpreadsheetImporter` and gets a route in `ImportEndpoints`. Unreadable
   files surface as `SpreadsheetFormatException` → 400; other exceptions go to the global handler. Match

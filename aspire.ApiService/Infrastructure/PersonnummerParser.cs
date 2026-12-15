@@ -15,7 +15,7 @@ public static partial class PersonnummerParser
     public static Result<string?> Normalize(string? input, DateOnly today)
     {
         if (string.IsNullOrWhiteSpace(input))
-            return Result<string?>.Success(null);
+            return new Success<string?>(null);
 
         var match = Pattern().Match(input.Trim());
         if (!match.Success)
@@ -24,11 +24,11 @@ public static partial class PersonnummerParser
         var year = FullYear(match.Groups["year"].Value, match.Groups["separator"].Value == "+", today.Year);
         var digits = $"{year:D4}{match.Groups["monthDay"].Value}{match.Groups["serial"].Value}";
         return IsDate(digits[..8]) && HasValidCheckDigit(digits[2..])
-            ? Result<string?>.Success(digits)
+            ? new Success<string?>(digits)
             : Invalid();
     }
 
-    static Result<string?> Invalid() => Result<string?>.Failure("Personnummer is invalid.");
+    static Result<string?> Invalid() => new Invalid("Personnummer is invalid.");
 
     /// <summary>A two-digit year is the latest one not after this year; "+" marks someone who is 100 or older.</summary>
     static int FullYear(string year, bool hundredOrOlder, int thisYear)

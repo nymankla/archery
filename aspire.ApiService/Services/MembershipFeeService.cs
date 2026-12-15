@@ -52,7 +52,7 @@ public class MembershipFeeService(ArcheryDbContext db) : IMembershipFeeService
     public async Task<Result<MembershipFee>> CreateAsync(MembershipFee fee, CancellationToken ct = default)
     {
         if (await db.MembershipFees.AnyAsync(f => f.MemberId == fee.MemberId && f.Year == fee.Year, ct))
-            return Result<MembershipFee>.Failure(DuplicateFeeError);
+            return new Invalid(DuplicateFeeError);
 
         fee.Id = Guid.NewGuid();
         db.MembershipFees.Add(fee);
@@ -62,10 +62,10 @@ public class MembershipFeeService(ArcheryDbContext db) : IMembershipFeeService
         }
         catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
         {
-            return Result<MembershipFee>.Failure(DuplicateFeeError);
+            return new Invalid(DuplicateFeeError);
         }
 
-        return Result<MembershipFee>.Success(fee);
+        return new Success<MembershipFee>(fee);
     }
 
     public async Task<Result<int>> BulkCreateAsync(int year, decimal amount, DateOnly dueDate, int? minAge = null, string? ageOp = null, CancellationToken ct = default)
@@ -103,18 +103,18 @@ public class MembershipFeeService(ArcheryDbContext db) : IMembershipFeeService
         }
         catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
         {
-            return Result<int>.Failure(BulkDuplicateFeeError);
+            return new Invalid(BulkDuplicateFeeError);
         }
 
-        return Result<int>.Success(memberIds.Count);
+        return new Success<int>(memberIds.Count);
     }
 
     public async Task<Result<MembershipFee>> UpdateAsync(Guid id, MembershipFee input, CancellationToken ct = default)
     {
         var fee = await db.MembershipFees.FindAsync([id], ct);
-        if (fee is null) return Result<MembershipFee>.NotFound(NotFoundError);
+        if (fee is null) return new NotFound(NotFoundError);
         if (await db.MembershipFees.AnyAsync(f => f.MemberId == fee.MemberId && f.Year == input.Year && f.Id != id, ct))
-            return Result<MembershipFee>.Failure(DuplicateFeeError);
+            return new Invalid(DuplicateFeeError);
 
         fee.Year = input.Year;
         fee.Amount = input.Amount;
@@ -127,10 +127,10 @@ public class MembershipFeeService(ArcheryDbContext db) : IMembershipFeeService
         }
         catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
         {
-            return Result<MembershipFee>.Failure(DuplicateFeeError);
+            return new Invalid(DuplicateFeeError);
         }
 
-        return Result<MembershipFee>.Success(fee);
+        return new Success<MembershipFee>(fee);
     }
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken ct = default)

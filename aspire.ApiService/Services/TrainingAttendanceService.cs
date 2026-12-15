@@ -102,12 +102,12 @@ public class TrainingAttendanceService(ArcheryDbContext db) : ITrainingAttendanc
         }
         catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
         {
-            return Result<TrainingSessionDetail>.Failure(ConcurrentSaveError);
+            return new Invalid(ConcurrentSaveError);
         }
 
         var detail = await GetByDateAsync(date, ct)
             ?? new TrainingSessionDetail(session.Id, session.Date, session.Notes, []);
-        return Result<TrainingSessionDetail>.Success(detail);
+        return new Success<TrainingSessionDetail>(detail);
     }
 
     public async Task<ExportFile?> ExportAsync(DateOnly date, ExportFormat format, CancellationToken ct = default)

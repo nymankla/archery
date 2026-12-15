@@ -50,9 +50,9 @@ public class TrainingAttendanceServiceTests
             [external.Id]), ct);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(date, result.Value!.Date);
-        Assert.Equal("Evening practice", result.Value.Notes);
-        Assert.Equal(2, result.Value.Attendees.Count);
+        Assert.Equal(date, result.Ok().Date);
+        Assert.Equal("Evening practice", result.Ok().Notes);
+        Assert.Equal(2, result.Ok().Attendees.Count);
         Assert.Single(await db.TrainingSessions.ToListAsync(ct));
         Assert.Equal(2, await db.TrainingAttendances.CountAsync(ct));
     }
@@ -79,7 +79,7 @@ public class TrainingAttendanceServiceTests
             [external.Id]), ct);
 
         Assert.True(updatedResult.IsSuccess);
-        var updated = updatedResult.Value!;
+        var updated = updatedResult.Ok();
         Assert.Single(await db.TrainingSessions.ToListAsync(ct));
         Assert.Equal(2, await db.TrainingAttendances.CountAsync(ct));
         Assert.DoesNotContain(updated.Attendees, a => a.MemberId == first.Id);
@@ -102,12 +102,12 @@ public class TrainingAttendanceServiceTests
         var date = new DateOnly(2026, 7, 21);
 
         var first = await svc.SaveAttendanceAsync(date, new SaveAttendanceRequest(null, [stays.Id, leaves.Id], []), ct);
-        var originalRowId = first.Value!.Attendees.Single(a => a.MemberId == stays.Id).AttendanceId;
+        var originalRowId = first.Ok().Attendees.Single(a => a.MemberId == stays.Id).AttendanceId;
 
         var second = await svc.SaveAttendanceAsync(date, new SaveAttendanceRequest(null, [stays.Id], []), ct);
 
         Assert.True(second.IsSuccess);
-        var attendee = Assert.Single(second.Value!.Attendees);
+        var attendee = Assert.Single(second.Ok().Attendees);
         Assert.Equal(originalRowId, attendee.AttendanceId);
     }
 

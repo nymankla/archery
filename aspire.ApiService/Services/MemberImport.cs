@@ -42,21 +42,20 @@ sealed class MemberImport : SpreadsheetImport
     protected override IReadOnlyList<string> TryAdd(Dictionary<string, string> row)
     {
         var parsed = MemberImportRow.Parse(row);
-        if (!parsed.IsSuccess)
+        if (parsed is not Success<MemberImportRow>(var input))
             return parsed.Errors;
 
-        var input = parsed.Value!;
         var matches = FindMatches(input);
         if (matches.Count > 1)
             return [$"matches {matches.Count} existing members."];
 
         var existing = matches.SingleOrDefault();
         var member = existing ?? new Member { Id = Guid.NewGuid() };
-        var personnummer = ClaimPersonnummer(input.Personnummer, member);
-        if (!personnummer.IsSuccess)
-            return personnummer.Errors;
+        var claimed = ClaimPersonnummer(input.Personnummer, member);
+        if (claimed is not Success<string?>(var personnummer))
+            return claimed.Errors;
 
-        input.ApplyTo(member, personnummer.Value);
+        input.ApplyTo(member, personnummer);
         if (existing is null)
             AddNew(member);
         else
@@ -79,11 +78,12 @@ sealed class MemberImport : SpreadsheetImport
     Result<string?> ClaimPersonnummer(string? raw, Member member)
     {
         var result = PersonnummerParser.Normalize(raw);
-        if (!result.IsSuccess || result.Value is not { } normalized)
+        // Nothing to reserve when the number is invalid or left blank.
+        if (result is not Success<string?>(string normalized))
             return result;
 
         if (_personnummerOwners.TryGetValue(normalized, out var owner) && owner != member.Id)
-            return Result<string?>.Failure(MemberService.DuplicatePersonnummerError);
+            return new Invalid(MemberService.DuplicatePersonnummerError);
 
         if (member.Personnummer is { } previous && previous != normalized)
             _personnummerOwners.Remove(previous);

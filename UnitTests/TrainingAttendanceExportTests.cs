@@ -51,7 +51,7 @@ public class TrainingAttendanceExportTests
 
         var result = await new TrainingAttendanceService(db).SaveAttendanceAsync(Date, new SaveAttendanceRequest("Rain", [], []), ct);
 
-        Assert.Equal("Rain", result.Value?.Notes);
+        Assert.Equal("Rain", result.Ok().Notes);
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public class TrainingAttendanceExportTests
         var result = await new TrainingAttendanceService(db).SaveAttendanceAsync(Date, new SaveAttendanceRequest(null, [Guid.NewGuid()], []), ct);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.IsType<Invalid>(result.Value);
         Assert.Contains("Attendance for this date was changed by someone else. Reload and try again.", result.Errors);
     }
 }

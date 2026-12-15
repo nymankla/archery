@@ -65,7 +65,7 @@ public class MembershipFeeCrudTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = TestDb.Create();
         var svc = new MembershipFeeService(db);
-        var created = (await svc.CreateAsync(Fee(Guid.NewGuid()), ct)).Value!;
+        var created = (await svc.CreateAsync(Fee(Guid.NewGuid()), ct)).Ok();
 
         Assert.Equal(500, (await svc.GetByIdAsync(created.Id, ct))?.Amount);
         Assert.Null(await svc.GetByIdAsync(Guid.NewGuid(), ct));
@@ -83,7 +83,7 @@ public class MembershipFeeCrudTests
         var result = await new MembershipFeeService(db).CreateAsync(input, ct);
 
         Assert.True(result.IsSuccess);
-        Assert.NotEqual(postedId, result.Value!.Id);
+        Assert.NotEqual(postedId, result.Ok().Id);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class MembershipFeeCrudTests
         await using var db = TestDb.Create();
         var svc = new MembershipFeeService(db);
         var memberId = Guid.NewGuid();
-        var created = (await svc.CreateAsync(Fee(memberId), ct)).Value!;
+        var created = (await svc.CreateAsync(Fee(memberId), ct)).Ok();
 
         var result = await svc.UpdateAsync(created.Id, new MembershipFee
         {
@@ -118,7 +118,7 @@ public class MembershipFeeCrudTests
         }, ct);
 
         Assert.True(result.IsSuccess);
-        var updated = result.Value!;
+        var updated = result.Ok();
         Assert.Equal(memberId, updated.MemberId);
         Assert.Equal(2026, updated.Year);
         Assert.Equal(600, updated.Amount);
@@ -135,7 +135,7 @@ public class MembershipFeeCrudTests
 
         var result = await new MembershipFeeService(db).UpdateAsync(Guid.NewGuid(), Fee(Guid.NewGuid()), ct);
 
-        Assert.Equal(ErrorKind.NotFound, result.Kind);
+        Assert.IsType<NotFound>(result.Value);
     }
 
     [Fact]
@@ -146,11 +146,11 @@ public class MembershipFeeCrudTests
         var svc = new MembershipFeeService(db);
         var memberId = Guid.NewGuid();
         await svc.CreateAsync(Fee(memberId, 2024), ct);
-        var fee = (await svc.CreateAsync(Fee(memberId, 2025), ct)).Value!;
+        var fee = (await svc.CreateAsync(Fee(memberId, 2025), ct)).Ok();
 
         var result = await svc.UpdateAsync(fee.Id, Fee(memberId, 2024), ct);
 
-        Assert.Equal(ErrorKind.Validation, result.Kind);
+        Assert.IsType<Invalid>(result.Value);
         Assert.Contains(DuplicateError, result.Errors);
     }
 
@@ -161,7 +161,7 @@ public class MembershipFeeCrudTests
         await using var db = TestDb.Create();
         var svc = new MembershipFeeService(db);
         var memberId = Guid.NewGuid();
-        var fee = (await svc.CreateAsync(Fee(memberId), ct)).Value!;
+        var fee = (await svc.CreateAsync(Fee(memberId), ct)).Ok();
 
         Assert.True((await svc.UpdateAsync(fee.Id, Fee(memberId), ct)).IsSuccess);
     }
@@ -173,7 +173,7 @@ public class MembershipFeeCrudTests
         await using var db = TestDb.CreateFailing();
         var svc = new MembershipFeeService(db);
         var memberId = Guid.NewGuid();
-        var fee = (await svc.CreateAsync(Fee(memberId), ct)).Value!;
+        var fee = (await svc.CreateAsync(Fee(memberId), ct)).Ok();
         db.FailWith = PostgresErrorCodes.UniqueViolation;
 
         var result = await svc.UpdateAsync(fee.Id, Fee(memberId, 2026), ct);
@@ -187,7 +187,7 @@ public class MembershipFeeCrudTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = TestDb.Create();
         var svc = new MembershipFeeService(db);
-        var fee = (await svc.CreateAsync(Fee(Guid.NewGuid()), ct)).Value!;
+        var fee = (await svc.CreateAsync(Fee(Guid.NewGuid()), ct)).Ok();
 
         Assert.True(await svc.DeleteAsync(fee.Id, ct));
         Assert.False(await svc.DeleteAsync(fee.Id, ct));
@@ -208,7 +208,7 @@ public class MembershipFeeCrudTests
 
         var result = await new MembershipFeeService(db).BulkCreateAsync(Year, 500, DueDate, minAge: 18, ageOp: ageOp, ct: ct);
 
-        Assert.Equal(expected, result.Value);
+        Assert.Equal(expected, result.Ok());
         Assert.Equal(expected, await db.MembershipFees.CountAsync(ct));
     }
 

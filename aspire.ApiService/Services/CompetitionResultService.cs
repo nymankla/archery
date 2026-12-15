@@ -30,7 +30,7 @@ public class CompetitionResultService(ArcheryDbContext db) : ICompetitionResultS
     public async Task<Result<CompetitionResult>> CreateAsync(CompetitionResult input, CancellationToken ct = default)
     {
         if (!input.HasExactlyOneParticipant())
-            return Result<CompetitionResult>.Failure(Participants.InvalidSelectionError);
+            return new Invalid(Participants.InvalidSelectionError);
 
         input.Id = Guid.NewGuid();
         db.CompetitionResults.Add(input);
@@ -40,23 +40,23 @@ public class CompetitionResultService(ArcheryDbContext db) : ICompetitionResultS
         }
         catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
         {
-            return Result<CompetitionResult>.Failure(DuplicateResultError);
+            return new Invalid(DuplicateResultError);
         }
         catch (DbUpdateException ex) when (ex.IsCheckConstraintViolation("CK_CompetitionResult_SingleParticipant"))
         {
-            return Result<CompetitionResult>.Failure(Participants.InvalidSelectionError);
+            return new Invalid(Participants.InvalidSelectionError);
         }
 
-        return Result<CompetitionResult>.Success(input);
+        return new Success<CompetitionResult>(input);
     }
 
     public async Task<Result<CompetitionResult>> UpdateAsync(Guid id, CompetitionResult input, CancellationToken ct = default)
     {
         if (!input.HasExactlyOneParticipant())
-            return Result<CompetitionResult>.Failure(Participants.InvalidSelectionError);
+            return new Invalid(Participants.InvalidSelectionError);
 
         var result = await db.CompetitionResults.FindAsync([id], ct);
-        if (result is null) return Result<CompetitionResult>.NotFound(NotFoundError);
+        if (result is null) return new NotFound(NotFoundError);
         result.BowClass = input.BowClass;
         result.AgeClass = input.AgeClass;
         result.Gender = input.Gender;
@@ -73,14 +73,14 @@ public class CompetitionResultService(ArcheryDbContext db) : ICompetitionResultS
         }
         catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
         {
-            return Result<CompetitionResult>.Failure(DuplicateResultError);
+            return new Invalid(DuplicateResultError);
         }
         catch (DbUpdateException ex) when (ex.IsCheckConstraintViolation("CK_CompetitionResult_SingleParticipant"))
         {
-            return Result<CompetitionResult>.Failure(Participants.InvalidSelectionError);
+            return new Invalid(Participants.InvalidSelectionError);
         }
 
-        return Result<CompetitionResult>.Success(result);
+        return new Success<CompetitionResult>(result);
     }
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken ct = default)
