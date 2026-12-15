@@ -50,7 +50,6 @@ public sealed class CodeHealthTests
     {
         ["ArcheryApiClient.SendAsJsonAsync"] = new(Parameters: 5),
         ["ArcheryDbContext.OnModelCreating"] = new(Lines: 144),
-        ["BaseViewModel.RunAsync"] = new(Lines: 56),
         ["CompetitionDetailViewModel.ApplyFilters"] = new(Lines: 52, Cyclomatic: 11),
         ["DashboardViewModel.LoadAsync"] = new(Lines: 39),
         ["ExternalParticipantsViewModel.ApplyFilter"] = new(Cyclomatic: 11),
