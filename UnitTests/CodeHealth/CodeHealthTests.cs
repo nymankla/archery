@@ -64,7 +64,6 @@ public sealed class CodeHealthTests
         ["MauiProgram.CreateMauiApp"] = new(Lines: 97),
         ["SpreadsheetWriter.Write"] = new(Parameters: 5),
         ["CompetitionResultService.UpdateAsync"] = new(Lines: 32),
-        ["DashboardService.GetDashboardAsync"] = new(Lines: 110, Cyclomatic: 29),
         ["Extensions.ConfigureOpenTelemetry"] = new(Lines: 33),
     };
 
