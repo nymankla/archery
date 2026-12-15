@@ -26,6 +26,49 @@ public class SortStateTests
     public void TwoMissingValues_CountAsEqual()
         => Assert.Equal([1, 2], Build().Default("name").Apply([new(null, 1), new(null, 2)]).Select(i => i.Score));
 
+    sealed record Row(int Id, bool Active, decimal? Amount, DateOnly? Paid, FeeStatus? Status, int? Place);
+
+    static readonly Row[] Rows =
+    [
+        new(1, true, 200m, new DateOnly(2026, 3, 1), FeeStatus.Paid, 2),
+        new(2, false, null, null, null, null),
+        new(3, true, 100m, new DateOnly(2026, 1, 1), FeeStatus.Unpaid, 1)
+    ];
+
+    static IEnumerable<int> Ids(string column)
+    {
+        var sort = new SortState<Row>()
+            .Add("active", r => r.Active)
+            .Add("amount", r => r.Amount)
+            .Add("paid", r => r.Paid)
+            .Add("status", r => r.Status)
+            .Add("place", r => r.Place)
+            .Default(column);
+        return sort.Apply(Rows).Select(r => r.Id);
+    }
+
+    [Theory]
+    [InlineData("active", new[] { 2, 1, 3 })]
+    [InlineData("amount", new[] { 2, 3, 1 })]
+    [InlineData("paid", new[] { 2, 3, 1 })]
+    [InlineData("status", new[] { 2, 3, 1 })]
+    [InlineData("place", new[] { 2, 3, 1 })]
+    public void EachKeyType_SortsWithMissingValuesFirst(string column, int[] expected) => Assert.Equal(expected, Ids(column));
+
+    [Fact]
+    public void NullableValues_BecomeTheMissingKey()
+    {
+        Assert.Null(((SortKey)(int?)null).Value);
+        Assert.Null(((SortKey)(decimal?)null).Value);
+        Assert.Null(((SortKey)(DateOnly?)null).Value);
+        Assert.Null(SortKey.Text(null).Value);
+        Assert.Equal(5, ((SortKey)(int?)5).Value);
+    }
+
+    [Fact]
+    public void KeysOfDifferentTypes_AreAMistakeThatIsReported() =>
+        Assert.Throws<InvalidOperationException>(() => SortKey.Compare(1, "one"));
+
     [Fact]
     public void Toggle_FlipsTheSameColumnAndResetsForAnother()
     {
