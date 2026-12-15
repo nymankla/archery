@@ -48,9 +48,8 @@ public static class ArcheryApiErrors
 
     static List<string> Parse(string body)
     {
-        var result = new List<string>();
         if (string.IsNullOrWhiteSpace(body))
-            return result;
+            return [];
 
         JsonDocument doc;
         try
@@ -60,58 +59,51 @@ public static class ArcheryApiErrors
         catch (JsonException)
         {
             // Not JSON at all — surface the raw text, which is better than nothing.
-            result.Add(body.Trim());
-            return result;
+            return [body.Trim()];
         }
 
         using (doc)
+            return FromJson(doc.RootElement);
+    }
+
+    static List<string> FromJson(JsonElement root) => root.ValueKind switch
+    {
+        // The import endpoints return a bare JSON string on parse failure.
+        JsonValueKind.String => Text(root) is { } single ? [single] : [],
+        JsonValueKind.Object => FromObject(root),
+        _ => [],
+    };
+
+    static List<string> FromObject(JsonElement root)
+    {
+        var result = new List<string>();
+        if (TryGetProperty(root, "errors", out var errors))
+            AddErrors(errors, result);
+        if (result.Count > 0)
+            return result;
+
+        // {"message":...}, then ProblemDetails' detail/title.
+        foreach (var key in (string[])["message", "detail", "title"])
         {
-            var root = doc.RootElement;
-
-            // The import endpoints return a bare JSON string on parse failure.
-            if (root.ValueKind == JsonValueKind.String)
-            {
-                if (root.GetString() is { } single && !string.IsNullOrWhiteSpace(single))
-                    result.Add(single);
-                return result;
-            }
-
-            if (root.ValueKind != JsonValueKind.Object)
-                return result;
-
-            if (TryGetProperty(root, "errors", out var errors))
-            {
-                if (errors.ValueKind == JsonValueKind.Array)
-                {
-                    // Our own validation shape: {"errors":["...","..."]}
-                    AddStrings(errors, result);
-                }
-                else if (errors.ValueKind == JsonValueKind.Object)
-                {
-                    // ProblemDetails shape: {"errors":{"Field":["..."]}}
-                    foreach (var field in errors.EnumerateObject())
-                        AddStrings(field.Value, result);
-                }
-            }
-
-            if (result.Count > 0)
-                return result;
-
-            // {"message":...}, then ProblemDetails' detail/title.
-            foreach (var key in new[] { "message", "detail", "title" })
-            {
-                if (TryGetProperty(root, key, out var value)
-                    && value.ValueKind == JsonValueKind.String
-                    && value.GetString() is { } text
-                    && !string.IsNullOrWhiteSpace(text))
-                {
-                    result.Add(text);
-                    return result;
-                }
-            }
+            if (TryGetProperty(root, key, out var value) && Text(value) is { } text)
+                return [text];
         }
 
         return result;
+    }
+
+    static void AddErrors(JsonElement errors, List<string> into)
+    {
+        if (errors.ValueKind != JsonValueKind.Object)
+        {
+            // Our own validation shape: {"errors":["...","..."]}
+            AddStrings(errors, into);
+            return;
+        }
+
+        // ProblemDetails shape: {"errors":{"Field":["..."]}}
+        foreach (var field in errors.EnumerateObject())
+            AddStrings(field.Value, into);
     }
 
     static void AddStrings(JsonElement element, List<string> into)
@@ -121,14 +113,16 @@ public static class ArcheryApiErrors
 
         foreach (var item in element.EnumerateArray())
         {
-            if (item.ValueKind == JsonValueKind.String
-                && item.GetString() is { } text
-                && !string.IsNullOrWhiteSpace(text))
-            {
+            if (Text(item) is { } text)
                 into.Add(text);
-            }
         }
     }
+
+    /// <summary>The element's text, or null when it isn't a string with something in it.</summary>
+    static string? Text(JsonElement element)
+        => element.ValueKind == JsonValueKind.String && element.GetString() is { } text && !string.IsNullOrWhiteSpace(text)
+            ? text
+            : null;
 
     /// <summary>Property lookup that tolerates camelCase or PascalCase from either serializer.</summary>
     static bool TryGetProperty(JsonElement root, string name, out JsonElement value)
