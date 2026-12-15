@@ -10,6 +10,7 @@
   `rows = rows.After(await call.TryAsync(), v => v ?? [])`, render with `rows is Loading` / `rows.Data is { } all`, and
   `<LoadFailure What="the members" Error="rows.Error" OnRetry="Reload" />`. `<ErrorAlert @bind-Error=...>` is the page banner,
   `<ConfirmDialog @ref="confirm" Owner="this" />` + `confirm.Show(msg, action)` the delete prompt.
+  An export button calls `pageError = await FileDownloader.DownloadAsync(Api.Export...Async(...))`, which saves the file.
 - `ArcheryApiClient` has its own resilience handler (`ApiClientResilience.cs`, replacing the one from
   `AddServiceDefaults`): reads give up after 3 s an attempt and 7 s in all, because every page loads twice
   (prerender, then the live session); writes keep the standard 10 s / 30 s and aren't retried.

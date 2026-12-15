@@ -162,19 +162,7 @@ else if (selectedDate.HasValue && session is Loading)
 		exporting = true;
 		try
 		{
-			switch (await Api.ExportTrainingAttendanceAsync(selectedDate.Value, format).TryAsync())
-			{
-				case Fetched<ExportedFile?>({ } file):
-					pageError = null;
-					await FileDownloader.SaveAsync(file);
-					break;
-				case Fetched<ExportedFile?>:
-					pageError = null;
-					break;
-				case ApiError error:
-					pageError = error;
-					break;
-			}
+			pageError = await FileDownloader.DownloadAsync(Api.ExportTrainingAttendanceAsync(selectedDate.Value, format));
 		}
 		finally
 		{
