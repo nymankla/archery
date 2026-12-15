@@ -14,30 +14,40 @@ public class TokenRefreshService(IOptions<AuthSessionOptions> options)
     public async Task<bool> TryRefreshAsync(HttpContext httpContext)
     {
         var authResult = await httpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        if (!authResult.Succeeded || authResult.Properties is null)
+        if (!authResult.Succeeded || authResult.Properties is not { } properties || !IsDueForRefresh(properties))
             return false;
 
-        // Use the token's own expiry (stored by OIDC middleware as expires_at) rather than
-        // the cookie's IssuedUtc, which gets reset on every sliding-expiration renewal.
-        var expiresAtRaw = authResult.Properties.GetTokenValue("expires_at");
-        if (DateTimeOffset.TryParse(expiresAtRaw, null,
-                System.Globalization.DateTimeStyles.RoundtripKind, out var tokenExpiry))
-        {
-            if (tokenExpiry - DateTimeOffset.UtcNow > TimeSpan.FromMinutes(_options.RefreshMinutes))
-                return false;
-        }
-
-        var refreshToken = authResult.Properties.GetTokenValue(OpenIdConnectParameterNames.RefreshToken);
+        var refreshToken = properties.GetTokenValue(OpenIdConnectParameterNames.RefreshToken);
         if (string.IsNullOrWhiteSpace(refreshToken))
             return false;
 
+        var payload = await RequestTokensAsync(httpContext, refreshToken);
+        if (payload?.AccessToken is not { } accessToken || string.IsNullOrWhiteSpace(accessToken))
+            return false;
+
+        StoreTokens(properties, payload, accessToken, refreshToken);
+        await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, authResult.Principal!, properties);
+        return true;
+    }
+
+    /// <summary>
+    /// Goes by the token's own expiry (stored by the OIDC middleware as expires_at), not the cookie's IssuedUtc,
+    /// which every sliding-expiration renewal resets. An expiry that can't be read counts as due.
+    /// </summary>
+    private bool IsDueForRefresh(AuthenticationProperties properties)
+        => !DateTimeOffset.TryParse(properties.GetTokenValue("expires_at"), null,
+               System.Globalization.DateTimeStyles.RoundtripKind, out var tokenExpiry)
+           || tokenExpiry - DateTimeOffset.UtcNow <= TimeSpan.FromMinutes(_options.RefreshMinutes);
+
+    /// <summary>Asks Keycloak's token endpoint for new tokens; null when OIDC isn't set up or the refresh was refused.</summary>
+    private static async Task<TokenResponse?> RequestTokensAsync(HttpContext httpContext, string refreshToken)
+    {
         var schemeProvider = httpContext.RequestServices.GetRequiredService<IAuthenticationSchemeProvider>();
         var oidcScheme = await schemeProvider.GetSchemeAsync(OpenIdConnectDefaults.AuthenticationScheme);
         if (oidcScheme is null)
-            return false;
+            return null;
 
-        var oidcOptionsMonitor = httpContext.RequestServices.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>();
-        var oidcOptions = oidcOptionsMonitor.Get(oidcScheme.Name);
+        var oidcOptions = httpContext.RequestServices.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(oidcScheme.Name);
         var configuration = await oidcOptions.ConfigurationManager!.GetConfigurationAsync(httpContext.RequestAborted);
 
         using var requestMessage = new HttpRequestMessage(HttpMethod.Post, configuration.TokenEndpoint)
@@ -52,27 +62,26 @@ public class TokenRefreshService(IOptions<AuthSessionOptions> options)
         };
 
         using var response = await oidcOptions.Backchannel.SendAsync(requestMessage, httpContext.RequestAborted);
-        if (!response.IsSuccessStatusCode)
-            return false;
+        return response.IsSuccessStatusCode
+            ? await response.Content.ReadFromJsonAsync<TokenResponse>(httpContext.RequestAborted)
+            : null;
+    }
 
-        var payload = await response.Content.ReadFromJsonAsync<TokenResponse>(httpContext.RequestAborted);
-        if (payload is null || string.IsNullOrWhiteSpace(payload.AccessToken))
-            return false;
+    /// <summary>Puts the new tokens in the session; Keycloak may leave out the ID token, a new refresh token and the lifetime.</summary>
+    private static void StoreTokens(AuthenticationProperties properties, TokenResponse payload, string accessToken, string refreshToken)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var expiresAt = now.AddSeconds(payload.ExpiresIn > 0 ? payload.ExpiresIn : 300);
 
-        var expiresAt = DateTimeOffset.UtcNow.AddSeconds(payload.ExpiresIn > 0 ? payload.ExpiresIn : 300);
-        var newRefreshToken = string.IsNullOrWhiteSpace(payload.RefreshToken) ? refreshToken : payload.RefreshToken;
-
-        authResult.Properties.UpdateTokenValue(OpenIdConnectParameterNames.AccessToken, payload.AccessToken);
+        properties.UpdateTokenValue(OpenIdConnectParameterNames.AccessToken, accessToken);
         if (!string.IsNullOrWhiteSpace(payload.IdToken))
-            authResult.Properties.UpdateTokenValue(OpenIdConnectParameterNames.IdToken, payload.IdToken);
-        authResult.Properties.UpdateTokenValue(OpenIdConnectParameterNames.RefreshToken, newRefreshToken);
-        authResult.Properties.UpdateTokenValue("expires_at", expiresAt.ToString("O"));
-        authResult.Properties.UpdateTokenValue("last_activity_utc", DateTimeOffset.UtcNow.ToString("O"));
-        authResult.Properties.IssuedUtc = DateTimeOffset.UtcNow;
-        authResult.Properties.ExpiresUtc = expiresAt;
-
-        await httpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, authResult.Principal!, authResult.Properties);
-        return true;
+            properties.UpdateTokenValue(OpenIdConnectParameterNames.IdToken, payload.IdToken);
+        properties.UpdateTokenValue(OpenIdConnectParameterNames.RefreshToken,
+            string.IsNullOrWhiteSpace(payload.RefreshToken) ? refreshToken : payload.RefreshToken);
+        properties.UpdateTokenValue("expires_at", expiresAt.ToString("O"));
+        properties.UpdateTokenValue("last_activity_utc", now.ToString("O"));
+        properties.IssuedUtc = now;
+        properties.ExpiresUtc = expiresAt;
     }
 
     private sealed class TokenResponse

@@ -105,6 +105,16 @@ public sealed class TokenRefreshServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task UnknownExpiry_IsRefreshed()
+    {
+        _auth.SignInWith(("access_token", "old-access"), ("refresh_token", "old-refresh"), ("expires_at", "not a date"));
+
+        Assert.True(await RefreshAsync());
+
+        Assert.Equal("new-access", _auth.SignedIn!.GetTokenValue("access_token"));
+    }
+
+    [Fact]
     public async Task FreshToken_IsLeftAlone()
     {
         SignIn(expiresInMinutes: 10);

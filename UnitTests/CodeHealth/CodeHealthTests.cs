@@ -68,7 +68,6 @@ public sealed class CodeHealthTests
         ["DashboardService.GetDashboardAsync"] = new(Lines: 110, Cyclomatic: 29),
         ["MembershipFeeService.BulkCreateAsync"] = new(Lines: 40, Parameters: 6),
         ["Extensions.ConfigureOpenTelemetry"] = new(Lines: 33),
-        ["TokenRefreshService.TryRefreshAsync"] = new(Lines: 63, Cyclomatic: 13),
     };
 
     /// <summary>Set to a file path to write the full JSON report (the code-health skill's summarize.js reads it).</summary>
