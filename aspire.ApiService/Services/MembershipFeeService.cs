@@ -90,20 +90,9 @@ public class MembershipFeeService(ArcheryDbContext db) : IMembershipFeeService
         return new Success<int>(memberIds.Count);
     }
 
-    /// <summary>
-    /// Keeps the members of age: the club uses calendar-year age (fee year minus birth year). <c>AgeOp</c> ">" means
-    /// older than <c>MinAge</c>, anything else at least <c>MinAge</c>; no <c>MinAge</c> keeps everyone.
-    /// </summary>
-    static IQueryable<Member> OfAge(IQueryable<Member> members, BulkFeeRequest request)
-    {
-        if (request.MinAge is not { } minAge)
-            return members;
-
-        var cutoff = request.Year - minAge;
-        return request.AgeOp == ">"
-            ? members.Where(m => m.DateOfBirth.Year < cutoff)
-            : members.Where(m => m.DateOfBirth.Year <= cutoff);
-    }
+    /// <summary>Keeps the members old enough for the request's age limit, if it has one.</summary>
+    static IQueryable<Member> OfAge(IQueryable<Member> members, BulkFeeRequest request) =>
+        request.LatestBirthYear is { } latest ? members.Where(m => m.DateOfBirth.Year <= latest) : members;
 
     static MembershipFee NewFee(Guid memberId, BulkFeeRequest request) => new()
     {

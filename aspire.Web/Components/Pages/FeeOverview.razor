@@ -58,12 +58,12 @@
                     <div class="col-auto">
                         <label class="form-label">Operator</label>
                         <select class="form-select" style="width:auto" @bind="ageFilterOp">
-                            <option value=">=">&ge; (at least this age)</option>
-                            <option value=">">&gt; (older than this age)</option>
+                            <option value="@BulkFeeRequest.AtLeast">&ge; (at least this age)</option>
+                            <option value="@BulkFeeRequest.OlderThan">&gt; (older than this age)</option>
                         </select>
                     </div>
                     <div class="col-auto d-flex align-items-end">
-                        <span class="text-muted small pb-2">born @(ageFilterOp == ">" ? "before" : "in or before") @(selectedYear - ageFilterAge)</span>
+                        <span class="text-muted small pb-2">born @(ageFilterOp == BulkFeeRequest.OlderThan ? "before" : "in or before") @(selectedYear - ageFilterAge)</span>
                     </div>
                 }
             </div>
@@ -242,18 +242,24 @@ else if (rows.Data is { } all)
 
     bool ageFilterEnabled;
     int ageFilterAge = 18;
-    string ageFilterOp = ">=";
+    string ageFilterOp = BulkFeeRequest.AtLeast;
+
+    /// <summary>What "Create fees" sends; the count shown before it uses the same request's age limit.</summary>
+    BulkFeeRequest BulkRequest => new()
+    {
+        Year = selectedYear,
+        Amount = defaultAmount,
+        DueDate = defaultDueDate,
+        MinAge = ageFilterEnabled ? ageFilterAge : null,
+        AgeOp = ageFilterEnabled ? ageFilterOp : null
+    };
 
     IEnumerable<MemberFeeOverview> BulkEligible
     {
         get
         {
-            var q = (rows.Data ?? []).Where(r => r.FeeId == null);
-            if (!ageFilterEnabled) return q;
-            var cutoff = selectedYear - ageFilterAge;
-            return ageFilterOp == ">"
-                ? q.Where(r => r.DateOfBirth.Year < cutoff)
-                : q.Where(r => r.DateOfBirth.Year <= cutoff);
+            var latest = BulkRequest.LatestBirthYear;
+            return (rows.Data ?? []).Where(r => r.FeeId == null && (latest is null || r.DateOfBirth.Year <= latest));
         }
     }
 
@@ -304,14 +310,7 @@ else if (rows.Data is { } all)
     {
         formError = null;
         busy = true;
-        var error = await Api.BulkCreateFeesAsync(new BulkFeeRequest
-        {
-            Year = selectedYear,
-            Amount = defaultAmount,
-            DueDate = defaultDueDate,
-            MinAge = ageFilterEnabled ? ageFilterAge : null,
-            AgeOp = ageFilterEnabled ? ageFilterOp : null
-        }).TryAsync();
+        var error = await Api.BulkCreateFeesAsync(BulkRequest).TryAsync();
 
         if (error is not null)
         {
