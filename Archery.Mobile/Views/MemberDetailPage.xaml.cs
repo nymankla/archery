@@ -6,7 +6,7 @@ namespace Archery.Mobile.Views;
 public partial class MemberDetailPage : ContentPage, IQueryAttributable
 {
     readonly MemberDetailViewModel _vm;
-    Guid _memberId;
+    Guid? _memberId;
 
     public MemberDetailPage(MemberDetailViewModel vm)
     {
@@ -15,14 +15,14 @@ public partial class MemberDetailPage : ContentPage, IQueryAttributable
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query) =>
-        _memberId = query.GetGuid(Routes.MemberIdKey) ?? Guid.Empty;
+        _memberId = query.GetGuid(Routes.MemberIdKey);
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
 
         // Unguarded on purpose: coming back from the edit page should show the new values.
-        if (_memberId != Guid.Empty)
-            await _vm.InitialiseAsync(_memberId);
+        if (_memberId is { } id)
+            await _vm.InitialiseAsync(id);
     }
 }
