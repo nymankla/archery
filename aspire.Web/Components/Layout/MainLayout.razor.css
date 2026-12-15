@@ -12,20 +12,30 @@ header {
 
 main {
     flex: 1;
-    padding: 2rem 2rem 2rem 3rem;
+    padding: 2rem clamp(0.75rem, 3vw, 3rem);
 }
 
+/* One flat sheet on the turf, like a score card on the field: no shadow, a thin edge. */
 .content {
-    background: rgba(238, 243, 237, 0.93);
-    border-radius: 14px;
-    padding: 2rem 2.5rem;
-    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.25);
     max-width: 1200px;
-    color: #1a1a2e;
+    padding: 2rem 2.5rem;
+    background: var(--card);
+    border: 1px solid var(--card-edge);
+    border-radius: 6px;
+}
+
+@media (max-width: 767.98px) {
+    main {
+        padding-top: 1rem;
+    }
+
+    .content {
+        padding: 1.25rem 1rem;
+    }
 }
 
 #blazor-error-ui {
-    background: lightyellow;
+    background: #fff4d1;
     bottom: 0;
     box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
     display: none;
